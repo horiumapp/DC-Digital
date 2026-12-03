@@ -773,8 +773,6 @@ export default function PortalAluno() {
                   turma_ano: alunoData.turma_ano,
                   ensino_modalidade: alunoData.ensino_modalidade,
                 }}
-                notas={notas}
-                frequencias={frequencias}
               />
             )}
             {alunoData && secao === 'boletim' && (
