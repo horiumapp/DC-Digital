@@ -141,11 +141,6 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-horario-toolbar h2{font-size:22px}
 .aluno-horario-sheet{padding:14px}
 }
-@media print{
-.aluno-horario-toolbar{display:none!important}
-.aluno-card.is-panel{box-shadow:none;border:0;padding:0;background:#fff}
-.aluno-horario-sheet{box-shadow:none;border:0;padding:0}
-}
 .aluno-foot{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;padding:16px 28px;background:#2c2558;color:#e7e2f6}
 .aluno-foot-school{display:flex;align-items:center;gap:12px;min-width:0}
 .aluno-foot-school img{width:42px;height:42px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
@@ -173,7 +168,10 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-foot-version{justify-self:center}
 }
 @media print{
-.aluno-top,.aluno-accent,.aluno-nav,.aluno-motifs,.aluno-foot{display:none!important}
-.aluno-shell,.aluno-stage{background:#fff!important;color:#222c45}
-.aluno-card.is-panel{width:100%;margin:0;padding:0;box-shadow:none;background:#fff}
+.aluno-top,.aluno-accent,.aluno-nav,.aluno-motifs,.aluno-foot,.no-print{display:none!important}
+.aluno-shell,.aluno-stage{background:#fff!important;color:#000}
+.aluno-card.is-panel{width:100%;margin:0;padding:0;box-shadow:none;background:#fff;border-radius:0}
+.aluno-horario-doc{display:block!important;color:#000}
+.aluno-horario-doc-title{background:transparent}
+.aluno-horario-doc-grid .aluno-horario-scroll{overflow:visible;border:0}
 }

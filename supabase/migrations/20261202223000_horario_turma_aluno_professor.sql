@@ -1,5 +1,7 @@
 -- Inclui o nome do professor no horário consultado pelo aluno.
 
+DROP FUNCTION IF EXISTS public.get_horario_turma_aluno();
+
 CREATE OR REPLACE FUNCTION public.get_horario_turma_aluno()
 RETURNS TABLE (
   dia_semana integer,
