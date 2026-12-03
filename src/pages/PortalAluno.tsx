@@ -1,11 +1,10 @@
-import { PortalBrand, PageHeading, Metric } from '../components/common/PortalUI';
+import { PortalBrand } from '../components/common/PortalUI';
 import { readAllRows } from '../services/pagination';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { BookOpen, CalendarCheck, BarChart3, Loader2, LogOut, User, ChevronRight, ChevronDown, Calendar, Shield } from 'lucide-react';
-import PrivacyLinksFooter from '../components/PrivacyLinksFooter';
+import { Apple, Atom, Backpack, BarChart3, BookOpen, Bus, Calculator, Calendar, CalendarCheck, ChevronDown, ChevronRight, Clock, FlaskConical, Globe, GraduationCap, Grid3x3, Heart, Home, Lightbulb, Loader2, LogOut, Microscope, Music, Newspaper, Palette, Pencil, Ruler, Shapes, Shield, Star, User, type LucideIcon } from 'lucide-react';
 import { APP_CONFIG } from '../config/appConfig';
 import { formatMatriculaCpf } from '../utils/formatters';
 import { retratoPorSexo } from '../utils/retratoAluno';
@@ -13,6 +12,7 @@ import { calcularFrequenciaLdb, classificarEtapaFrequencia } from '../utils/regr
 import { classeElipseNota } from '../utils/corNota';
 
 import BoletimTab from '../components/portal/BoletimTab';
+import HorarioTab from '../components/portal/HorarioTab';
 import { getEscolaLogo } from '../utils/escolaUtils';
 
 interface AlunoData {
@@ -51,13 +51,65 @@ interface FrequenciaItem {
   participacao: string;
 }
 
+type SecaoAluno = 'inicio' | 'horario' | 'boletim' | 'historico' | 'diario' | 'atividades' | 'declaracao' | 'notas' | 'frequencia';
+
+const SECOES_ALUNO: { id: SecaoAluno; label: string; icon: LucideIcon }[] = [
+  { id: 'inicio', label: 'Início', icon: Home },
+  { id: 'horario', label: 'Horário', icon: Clock },
+  { id: 'boletim', label: 'Boletim', icon: Grid3x3 },
+  { id: 'historico', label: 'Histórico', icon: BookOpen },
+  { id: 'diario', label: 'Diário digital', icon: BookOpen },
+  { id: 'atividades', label: 'Atividades da turma', icon: BookOpen },
+  { id: 'declaracao', label: 'Declaração', icon: Newspaper },
+];
+
+const SECOES_SEM_FUNCAO = new Set<SecaoAluno>(['historico', 'diario', 'atividades', 'declaracao']);
+
+const MOTIVOS_ALUNO: { Icon: LucideIcon; top: string; left: string; rot: number; size: number }[] = [
+  { Icon: BookOpen, top: '7%', left: '4%', rot: -16, size: 54 },
+  { Icon: Pencil, top: '22%', left: '14%', rot: 24, size: 42 },
+  { Icon: Globe, top: '16%', left: '16%', rot: -8, size: 46 },
+  { Icon: Calculator, top: '34%', left: '40%', rot: 12, size: 40 },
+  { Icon: FlaskConical, top: '40%', left: '70%', rot: -20, size: 46 },
+  { Icon: Ruler, top: '18%', left: '84%', rot: 32, size: 44 },
+  { Icon: Atom, top: '12%', left: '93%', rot: -10, size: 46 },
+  { Icon: Music, top: '30%', left: '88%', rot: 18, size: 40 },
+  { Icon: GraduationCap, top: '46%', left: '6%', rot: -12, size: 52 },
+  { Icon: Apple, top: '58%', left: '18%', rot: 14, size: 38 },
+  { Icon: Palette, top: '70%', left: '8%', rot: -22, size: 44 },
+  { Icon: Lightbulb, top: '78%', left: '24%', rot: 8, size: 42 },
+  { Icon: Microscope, top: '48%', left: '84%', rot: -14, size: 48 },
+  { Icon: Bus, top: '64%', left: '90%', rot: 10, size: 46 },
+  { Icon: Backpack, top: '80%', left: '78%', rot: -8, size: 44 },
+  { Icon: Clock, top: '84%', left: '58%', rot: 16, size: 40 },
+  { Icon: Shapes, top: '72%', left: '46%', rot: -18, size: 42 },
+  { Icon: Heart, top: '86%', left: '38%', rot: 12, size: 36 },
+  { Icon: Star, top: '62%', left: '30%', rot: -20, size: 34 },
+  { Icon: BookOpen, top: '50%', left: '52%', rot: 20, size: 46 },
+];
+
+function AlunoMotifs() {
+  return (
+    <div className="aluno-motifs" aria-hidden="true">
+      {MOTIVOS_ALUNO.map((item, index) => (
+        <item.Icon
+          key={index}
+          strokeWidth={1.25}
+          style={{ top: item.top, left: item.left, width: item.size, height: item.size, transform: `rotate(${item.rot}deg)` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function PortalAluno() {
   const { user, logout } = useAuth();
   const [alunoData, setAlunoData] = useState<AlunoData | null>(null);
   const [notas, setNotas] = useState<NotaItem[]>([]);
   const [frequencias, setFrequencias] = useState<FrequenciaItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'notas' | 'frequencia' | 'boletim'>('notas');
+  const [secao, setSecao] = useState<SecaoAluno>('inicio');
+  const [painelInicio, setPainelInicio] = useState<'avaliacoes' | 'frequencia'>('avaliacoes');
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set());
   const [expandedDisciplinas, setExpandedDisciplinas] = useState<Set<string>>(new Set());
 
@@ -106,7 +158,7 @@ export default function PortalAluno() {
 
     const { data: alunos, error: alunoError } = await supabase
       .from('alunos')
-      .select('id, nome, data_nascimento, sexo, nome_responsavel, endereco, turma_id, escola_id, status, matricula, escolas(id, nome, logo_url, inep, diretor, distrito, secretario), turmas(id, nome, turno, escola_id, ano_letivo)')
+      .select('id, nome, data_nascimento, sexo, nome_responsavel, endereco, turma_id, escola_id, status, matricula, escolas(id, nome, logo_url, inep, diretor, distrito, secretario), turmas(id, nome, turno, ensino, escola_id, ano_letivo)')
       .eq('id', proprio.id)
       .limit(1);
 
@@ -400,83 +452,102 @@ export default function PortalAluno() {
 
   const retrato = retratoPorSexo(alunoData?.sexo);
 
+  const nomeExibicao = alunoData?.nome || user?.name || 'estudante';
+  const disciplinasInicio = Object.keys(notasPorDisciplina);
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#6354c7] animate-spin" />
+      <div className="aluno-shell">
+        <div className="aluno-stage aluno-stage-loading">
+          <Loader2 className="w-8 h-8 text-[#6354c7] animate-spin" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="portal-student min-h-screen bg-slate-50">
-      <header className="portal-student-top"><PortalBrand/><div className="portal-student-account">            <Link
-              to="/minha-privacidade"
-              className="p-2.5 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/10 flex items-center justify-center text-white"
-              title="Minha Privacidade"
-            >
-              <Shield className="w-5 h-5" />
-            </Link>
-            <button
-              onClick={logout}
-              className="p-2.5 bg-white/10 hover:bg-white/20 rounded-xl transition-all border border-white/10 cursor-pointer"
-              title="Sair"
-            >
-              <LogOut className="w-5 h-5" />
-            </button></div></header>
-
-      <main className="portal-page portal-student-page">
-        <PageHeading eyebrow="SUA JORNADA DE APRENDIZAGEM" title={'Você está construindo o futuro, '+(alunoData?.nome||user?.name||'estudante').split(' ')[0]+'.'} description="Cada presença, cada descoberta e cada conquista têm seu lugar aqui."/>
-        {alunoData&&<><section className="portal-student-identity"><div><span className="portal-eyebrow">SEU ESPAÇO ACADÊMICO</span><h2>{alunoData.nome}</h2><p>{alunoData.escola_nome}</p></div>{retrato ? <img className="portal-student-portrait" src={retrato} alt="" /> : <span className="portal-student-flower" aria-hidden="true">✳</span>}</section><div className="portal-metrics"><Metric label="Sua presença" value={avaliacaoFrequencia.frequenciaExibicao} detail={avaliacaoFrequencia.calculada ? presencas+' de '+totalAulas+' tempos de aula' : 'Frequência não calculada'} tone="mint"/><Metric label="Componentes" value={Object.keys(notasPorDisciplina).length} detail="Com avaliações registradas" tone="violet"/><Metric label="Minha turma" value={alunoData.turma_nome} detail={'Matrícula: '+(alunoData.matricula||'—')} tone="apricot"/></div></>}
-        {!alunoData && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 shadow-sm text-center">
-            <User className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-            <h2 className="text-lg font-bold text-slate-600 mb-2">Dados não encontrados</h2>
-            <p className="text-sm text-slate-400">Não foi possível localizar seus dados acadêmicos. Contate a secretaria da sua escola.</p>
+    <div className="aluno-shell">
+      <header className="aluno-top">
+        <PortalBrand />
+        <div className="aluno-account">
+          <div className="aluno-account-copy">
+            <span>Ano {alunoData?.turma_ano || APP_CONFIG.YEAR}</span>
+            <strong>{nomeExibicao}</strong>
           </div>
+          {retrato ? <img className="aluno-avatar" src={retrato} alt="" /> : <span className="aluno-avatar" aria-hidden="true">{nomeExibicao.slice(0, 1)}</span>}
+          <Link to="/minha-privacidade" className="aluno-icon-button" title="Minha privacidade" aria-label="Minha privacidade">
+            <Shield size={18} />
+          </Link>
+          <button type="button" onClick={logout} className="aluno-icon-button" title="Sair" aria-label="Sair">
+            <LogOut size={18} />
+          </button>
+        </div>
+      </header>
+      <div className="aluno-accent" />
+
+      <div className="aluno-stage">
+        <AlunoMotifs />
+        <nav className="aluno-nav no-print" aria-label="Seções do portal do aluno">
+          {SECOES_ALUNO.map(item => (
+            <button key={item.id} type="button" aria-current={secao === item.id ? 'page' : undefined} onClick={() => setSecao(item.id)}>
+              <span className="aluno-nav-icon"><item.icon strokeWidth={1.35} /></span>
+              <span className="aluno-nav-label">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        {secao === 'inicio' && (
+          <section className="aluno-card is-home" aria-label="Bem-vindo">
+            <h1>Bem-vindo</h1>
+            {alunoData && <p className="aluno-card-sub">{alunoData.turma_nome}{alunoData.turma_turno ? ` · ${alunoData.turma_turno}` : ''}</p>}
+            <div className="aluno-card-tabs" role="tablist" aria-label="Resumo do aluno">
+              <button type="button" role="tab" aria-selected={painelInicio === 'avaliacoes'} onClick={() => setPainelInicio('avaliacoes')}>Avaliações</button>
+              <button type="button" role="tab" aria-selected={painelInicio === 'frequencia'} onClick={() => setPainelInicio('frequencia')}>Frequência</button>
+            </div>
+            {painelInicio === 'avaliacoes' && (
+              disciplinasInicio.length > 0 ? (
+                <>
+                <ul className="aluno-preview">
+                  {disciplinasInicio.slice(0, 4).map(disciplina => (
+                    <li key={disciplina}><span>{disciplina}</span><small>{notasPorDisciplina[disciplina].length} {notasPorDisciplina[disciplina].length === 1 ? 'nota' : 'notas'}</small></li>
+                  ))}
+                </ul>
+                <button type="button" className="aluno-card-more" onClick={() => setSecao('notas')}>Ver todas as notas</button>
+                </>
+              ) : (
+                <p className="aluno-card-note">{alunoData ? 'Nenhuma avaliação registrada ainda.' : 'Não foi possível localizar seus dados acadêmicos. Contate a secretaria da sua escola.'}</p>
+              )
+            )}
+            {painelInicio === 'frequencia' && (
+              <p className="aluno-card-note">
+                {alunoData
+                  ? (avaliacaoFrequencia.calculada ? `${avaliacaoFrequencia.frequenciaExibicao} de presença · ${presencas} de ${totalAulas} tempos de aula` : 'Frequência não calculada')
+                  : 'Não foi possível localizar seus dados acadêmicos. Contate a secretaria da sua escola.'}
+              </p>
+            )}
+            {alunoData && painelInicio === 'frequencia' && (
+              <button type="button" className="aluno-card-more" onClick={() => setSecao('frequencia')}>Ver frequência completa</button>
+            )}
+            {alunoData && (
+              <div className="aluno-home-stats">
+                <div><span>Presença</span><strong>{avaliacaoFrequencia.frequenciaExibicao}</strong></div>
+                <div><span>Componentes</span><strong>{disciplinasInicio.length}</strong></div>
+                <div><span>Turma</span><strong>{alunoData.turma_nome}</strong></div>
+              </div>
+            )}
+          </section>
         )}
 
-        {/* Tabs */}
-        {alunoData && (
-          <>
-            <div className="portal-student-tabs no-print">
-              <button
-                aria-pressed={activeTab === 'notas'} onClick={() => setActiveTab('notas')}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${
-                  activeTab === 'notas'
-                    ? 'bg-[#6354c7] text-white shadow-md'
-                    : 'text-slate-500 hover:text-[#6354c7] hover:bg-slate-50'
-                }`}
-              >
-                <BarChart3 className="w-4 h-4" />
-                Minhas Notas
-              </button>
-              <button
-                aria-pressed={activeTab === 'frequencia'} onClick={() => setActiveTab('frequencia')}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${
-                  activeTab === 'frequencia'
-                    ? 'bg-[#6354c7] text-white shadow-md'
-                    : 'text-slate-500 hover:text-[#6354c7] hover:bg-slate-50'
-                }`}
-              >
-                <CalendarCheck className="w-4 h-4" />
-                Minha Frequência
-              </button>
-              <button
-                aria-pressed={activeTab === 'boletim'} onClick={() => setActiveTab('boletim')}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${
-                  activeTab === 'boletim'
-                    ? 'bg-[#6354c7] text-white shadow-md'
-                    : 'text-slate-500 hover:text-[#6354c7] hover:bg-slate-50'
-                }`}
-              >
-                <BookOpen className="w-4 h-4" />
-                Boletim
-              </button>
-            </div>
-
-            {/* Notas */}
-            {activeTab === 'notas' && (
+        {secao !== 'inicio' && (
+          <section className="aluno-card is-panel">
+            {!alunoData && !SECOES_SEM_FUNCAO.has(secao) && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-12 shadow-sm text-center">
+                <User className="w-16 h-16 text-slate-200 mx-auto mb-4" />
+                <h2 className="text-lg font-bold text-slate-600 mb-2">Dados não encontrados</h2>
+                <p className="text-sm text-slate-400">Não foi possível localizar seus dados acadêmicos. Contate a secretaria da sua escola.</p>
+              </div>
+            )}
+            {alunoData && secao === 'notas' && (
               <div className="space-y-4">
                 {Object.keys(notasPorDisciplina).length > 0 ? (
                   Object.entries(notasPorDisciplina).map(([disciplina, notasDisc]: [string, NotaItem[]]) => {
@@ -542,7 +613,7 @@ export default function PortalAluno() {
             )}
 
             {/* Frequência */}
-            {activeTab === 'frequencia' && (
+            {alunoData && secao === 'frequencia' && (
               <div className="space-y-4">
                 {/* Resumo */}
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
@@ -671,18 +742,52 @@ export default function PortalAluno() {
               </div>
             )}
 
-            {activeTab === 'boletim' && (
-              <BoletimTab 
-                alunoData={alunoData} 
-                notas={notas} 
-                frequencias={frequencias} 
+            {alunoData && secao === 'horario' && (
+              <HorarioTab
+                aluno={{
+                  nome: alunoData.nome,
+                  matricula: alunoData.matricula,
+                  numero_aluno: alunoData.numero_aluno,
+                  escola_nome: alunoData.escola_nome,
+                  turma_nome: alunoData.turma_nome,
+                  turma_turno: alunoData.turma_turno,
+                  turma_ano: alunoData.turma_ano,
+                  ensino_modalidade: alunoData.ensino_modalidade,
+                }}
               />
             )}
-          </>
+            {alunoData && secao === 'boletim' && (
+              <BoletimTab
+                alunoData={alunoData}
+                notas={notas}
+                frequencias={frequencias}
+              />
+            )}
+            {SECOES_SEM_FUNCAO.has(secao) && (
+              <div className="aluno-soon">
+                <h2>{SECOES_ALUNO.find(item => item.id === secao)?.label}</h2>
+                <p>Esta área ainda não está disponível.</p>
+              </div>
+            )}
+          </section>
         )}
-      </main>
+      </div>
 
-      <PrivacyLinksFooter className="py-6" />
+      <footer className="aluno-foot">
+        <div className="aluno-foot-school">
+          {alunoData?.escola_logo_url && <img src={alunoData.escola_logo_url} alt="" />}
+          <strong>{alunoData?.escola_nome || 'DC Digital'}</strong>
+        </div>
+        <div className="aluno-foot-links">
+          <p>© {APP_CONFIG.YEAR} Diário Digital. Todos os direitos reservados.</p>
+          <div>
+            <Link to="/politica-de-privacidade">Política de Privacidade</Link>
+            <Link to="/termos-de-uso">Termos de Uso</Link>
+            <Link to="/solicitacao-lgpd">Solicitação LGPD</Link>
+          </div>
+        </div>
+        <span className="aluno-foot-version">V {APP_CONFIG.VERSION}</span>
+      </footer>
     </div>
   );
 }
