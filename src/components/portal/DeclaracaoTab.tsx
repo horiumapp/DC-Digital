@@ -432,9 +432,9 @@ export default function DeclaracaoTab({
             )}
           </div>
 
-          <div className="aluno-declaracao-doc-assinaturas">
+          <div className="aluno-doc-assinaturas">
             <p className="aluno-doc-cidade-data">{cidadeData}</p>
-            <div className="aluno-declaracao-doc-linhas">
+            <div className="aluno-doc-assinaturas-linhas">
               <div>
                 <span className="dec-assinatura-linha" />
                 <small>DIRETOR(A)</small>

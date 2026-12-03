@@ -398,7 +398,21 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
           ))
         )}
 
-        <p className="aluno-doc-cidade-data">Lábrea-AM, {dataEmissao}</p>
+        <div className="aluno-doc-assinaturas">
+          <p className="aluno-doc-cidade-data">Lábrea-AM, {dataEmissao}</p>
+          <div className="aluno-doc-assinaturas-linhas">
+            <div>
+              <span className="dec-assinatura-linha" />
+              <small>DIRETOR(A)</small>
+              <em>{diretorExibicao || '—'}</em>
+            </div>
+            <div>
+              <span className="dec-assinatura-linha" />
+              <small>SECRETÁRIO(A) ESCOLAR</small>
+              <em>{secretarioExibicao || '—'}</em>
+            </div>
+          </div>
+        </div>
         <p className="aluno-horario-doc-foot">
           Documento gerado em {dataEmissao} às {horaEmissao} — DC Digital
         </p>

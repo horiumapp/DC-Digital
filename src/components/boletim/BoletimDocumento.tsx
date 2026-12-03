@@ -293,15 +293,21 @@ export default function BoletimDocumento({
         </div>
       </div>
 
-      {/* Rodapé do Boletim - Assinaturas */}
-      <div className="mt-16 grid grid-cols-2 gap-12">
-        <div className="text-center pt-2 border-t border-black">
-          <p className="text-[8px] font-bold uppercase mb-0.5">{diretorExibicao || 'DIRETOR(A)'}</p>
-          <p className="text-[7px] text-slate-500 uppercase">DIRETOR(A)</p>
-        </div>
-        <div className="text-center pt-2 border-t border-black">
-          <p className="text-[8px] font-bold uppercase mb-0.5">{secretarioExibicao || 'SECRETÁRIO(A)'}</p>
-          <p className="text-[7px] text-slate-500 uppercase">SECRETÁRIO(A) ESCOLAR</p>
+      <div className="aluno-doc-assinaturas">
+        <p className="aluno-doc-cidade-data">
+          Lábrea-AM, {new Date().toLocaleDateString('pt-BR')}
+        </p>
+        <div className="aluno-doc-assinaturas-linhas">
+          <div>
+            <span className="dec-assinatura-linha" />
+            <small>DIRETOR(A)</small>
+            <em>{diretorExibicao || '—'}</em>
+          </div>
+          <div>
+            <span className="dec-assinatura-linha" />
+            <small>SECRETÁRIO(A) ESCOLAR</small>
+            <em>{secretarioExibicao || '—'}</em>
+          </div>
         </div>
       </div>
     </div>
