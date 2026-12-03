@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { getBimestrePorData } from '../../utils/dateUtils';
 import { classeElipseNota, classeTextoNota, limitePontosBimestre } from '../../utils/corNota';
 import BoletimDocumento, { AlunoBoletimData, NotaBoletimItem, FrequenciaBoletimItem } from '../boletim/BoletimDocumento';
@@ -64,10 +64,6 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
     }
   };
 
-  const handlePrint = () => {
-    void salvarPdf();
-  };
-
   const resumoDisciplinas = disciplinas.map(disciplina => {
     const notasDisciplina = notas.filter(nota => nota.disciplina === disciplina);
     const frequenciasDisciplina = frequencias.filter(frequencia => frequencia.disciplina === disciplina);
@@ -101,15 +97,6 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
         >
           <Download className="w-4 h-4" /> {gerandoPdf ? 'Gerando PDF…' : 'Salvar PDF'}
         </button>
-        {!previaIndisponivel && (
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm cursor-pointer"
-          >
-            <Printer className="w-4 h-4" /> Imprimir Boletim
-          </button>
-        )}
       </div>
       {erroPdf && <p className="text-sm font-semibold text-rose-700 no-print">{erroPdf}</p>}
 
