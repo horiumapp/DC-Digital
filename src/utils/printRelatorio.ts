@@ -22,13 +22,87 @@ export function nomeArquivoRelatorioAluno(tipo: string, nomeAluno?: string | nul
 export function imprimirComNomeArquivo(nomeArquivo: string): void {
   const tituloAnterior = document.title;
   document.title = nomeArquivo;
+  let restaurado = false;
   const restaurar = () => {
+    if (restaurado) return;
+    restaurado = true;
     document.title = tituloAnterior;
     window.removeEventListener('afterprint', restaurar);
   };
   window.addEventListener('afterprint', restaurar);
   window.print();
-  window.setTimeout(restaurar, 1500);
+  // Só restaura bem depois, para o "Salvar como PDF" ainda ver o título.
+  window.setTimeout(restaurar, 120000);
+}
+
+/** Gera PDF com nome de arquivo explícito (não depende do diálogo de impressão). */
+export async function salvarElementoComoPdf(
+  elementId: string,
+  nomeArquivo: string,
+): Promise<void> {
+  const elemento = document.getElementById(elementId);
+  if (!elemento) {
+    throw new Error('Documento ainda não está pronto para salvar.');
+  }
+
+  const estiloAnterior = {
+    display: elemento.style.display,
+    position: elemento.style.position,
+    left: elemento.style.left,
+    top: elemento.style.top,
+    width: elemento.style.width,
+    zIndex: elemento.style.zIndex,
+    background: elemento.style.background,
+    padding: elemento.style.padding,
+  };
+
+  elemento.style.display = 'block';
+  elemento.style.position = 'fixed';
+  elemento.style.left = '-10000px';
+  elemento.style.top = '0';
+  elemento.style.width = '210mm';
+  elemento.style.zIndex = '-1';
+  elemento.style.background = '#fff';
+  elemento.style.padding = '12mm';
+  elemento.setAttribute('data-pdf-capture', 'true');
+
+  try {
+    const html2canvas = (await import('html2canvas-pro')).default;
+    const { jsPDF } = await import('jspdf');
+    const canvas = await html2canvas(elemento, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+    });
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const largura = pdf.internal.pageSize.getWidth();
+    const alturaPagina = pdf.internal.pageSize.getHeight();
+    const alturaImagem = (canvas.height * largura) / canvas.width;
+    const imagem = canvas.toDataURL('image/jpeg', 0.95);
+    let restante = alturaImagem;
+    let posicao = 0;
+    pdf.addImage(imagem, 'JPEG', 0, posicao, largura, alturaImagem);
+    restante -= alturaPagina;
+    while (restante > 0) {
+      posicao = restante - alturaImagem;
+      pdf.addPage();
+      pdf.addImage(imagem, 'JPEG', 0, posicao, largura, alturaImagem);
+      restante -= alturaPagina;
+    }
+    const nome = nomeArquivo.toLowerCase().endsWith('.pdf') ? nomeArquivo : `${nomeArquivo}.pdf`;
+    pdf.save(nome);
+  } finally {
+    elemento.style.display = estiloAnterior.display;
+    elemento.style.position = estiloAnterior.position;
+    elemento.style.left = estiloAnterior.left;
+    elemento.style.top = estiloAnterior.top;
+    elemento.style.width = estiloAnterior.width;
+    elemento.style.zIndex = estiloAnterior.zIndex;
+    elemento.style.background = estiloAnterior.background;
+    elemento.style.padding = estiloAnterior.padding;
+    elemento.removeAttribute('data-pdf-capture');
+  }
 }
 
 /**

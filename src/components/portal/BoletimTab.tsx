@@ -3,7 +3,7 @@ import { Download, Printer } from 'lucide-react';
 import { getBimestrePorData } from '../../utils/dateUtils';
 import { classeElipseNota, classeTextoNota, limitePontosBimestre } from '../../utils/corNota';
 import BoletimDocumento, { AlunoBoletimData, NotaBoletimItem, FrequenciaBoletimItem } from '../boletim/BoletimDocumento';
-import { imprimirComNomeArquivo, nomeArquivoRelatorioAluno } from '../../utils/printRelatorio';
+import { nomeArquivoRelatorioAluno } from '../../utils/printRelatorio';
 
 export type AlunoData = AlunoBoletimData;
 export type NotaItem = NotaBoletimItem;
@@ -15,16 +15,10 @@ interface BoletimTabProps {
   frequencias: FrequenciaItem[];
 }
 
-function navegadorSemPreviaDeImpressao() {
-  if (typeof navigator === 'undefined') return false;
-  return /Electron|Cursor/i.test(navigator.userAgent);
-}
-
 export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTabProps) {
   const bimestres = ['1º', '2º', '3º', '4º'];
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [erroPdf, setErroPdf] = useState('');
-  const previaIndisponivel = navegadorSemPreviaDeImpressao();
 
   // Agrupar disciplinas únicas para a visão mobile
   const disciplinas = Array.from(new Set([
@@ -71,11 +65,7 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
   };
 
   const handlePrint = () => {
-    if (previaIndisponivel) {
-      void salvarPdf();
-      return;
-    }
-    imprimirComNomeArquivo(nomeArquivoRelatorioAluno('Boletim', alunoData.nome));
+    void salvarPdf();
   };
 
   const resumoDisciplinas = disciplinas.map(disciplina => {

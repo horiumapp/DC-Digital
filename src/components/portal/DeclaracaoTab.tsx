@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getEscolaLogo, isNomeValido, LOGO_PADRAO_SEMED } from '../../utils/escolaUtils';
-import { imprimirComNomeArquivo, nomeArquivoRelatorioAluno } from '../../utils/printRelatorio';
+import { nomeArquivoRelatorioAluno, salvarElementoComoPdf } from '../../utils/printRelatorio';
 import type { AvaliacaoFrequencia } from '../../utils/regraFrequenciaLdb';
 
 export interface DeclaracaoAlunoInfo {
@@ -96,6 +96,7 @@ export default function DeclaracaoTab({
   const [documento, setDocumento] = useState<DocumentoId | null>(null);
   const [historico, setHistorico] = useState<AnoHistorico[]>([]);
   const [imprimindo, setImprimindo] = useState(false);
+  const [erroPdf, setErroPdf] = useState('');
 
   const logoEscola = getEscolaLogo({
     logo_url: aluno.escola_logo_url,
@@ -142,18 +143,26 @@ export default function DeclaracaoTab({
     const meta = DOCUMENTOS.find(item => item.id === id);
     if (!meta || imprimindo) return;
     setImprimindo(true);
+    setErroPdf('');
     setDocumento(id);
 
-    let lista = historico;
-    if (id.startsWith('historico') || id === 'transferencia') {
-      const { data } = await supabase.rpc('get_historico_aluno');
-      lista = mapearHistorico(data);
-      setHistorico(lista);
-    }
+    try {
+      if (id.startsWith('historico') || id === 'transferencia') {
+        const { data } = await supabase.rpc('get_historico_aluno');
+        setHistorico(mapearHistorico(data));
+      }
 
-    await new Promise(resolve => window.setTimeout(resolve, 180));
-    imprimirComNomeArquivo(nomeArquivoRelatorioAluno(meta.label, aluno.nome));
-    window.setTimeout(() => setImprimindo(false), 1600);
+      // Espera o React pintar o documento oculto antes de capturar.
+      await new Promise(resolve => window.setTimeout(resolve, 250));
+      await salvarElementoComoPdf(
+        'aluno-declaracao-print',
+        nomeArquivoRelatorioAluno(meta.label, aluno.nome),
+      );
+    } catch {
+      setErroPdf('Não foi possível gerar o PDF. Tente de novo.');
+    } finally {
+      setImprimindo(false);
+    }
   };
 
   const cabecalho = (
@@ -269,9 +278,9 @@ export default function DeclaracaoTab({
         <ul className="aluno-declaracao-lista">
           {DOCUMENTOS.map(item => (
             <li key={item.id}>
-              <button type="button" onClick={() => baixar(item.id)} disabled={imprimindo && documento === item.id}>
+              <button type="button" onClick={() => baixar(item.id)} disabled={imprimindo}>
                 {imprimindo && documento === item.id ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Preparando…</>
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Gerando PDF…</>
                 ) : (
                   <><Download className="w-4 h-4" /> {item.label}</>
                 )}
@@ -279,6 +288,7 @@ export default function DeclaracaoTab({
             </li>
           ))}
         </ul>
+        {erroPdf && <p className="aluno-declaracao-erro">{erroPdf}</p>}
       </div>
 
       {documento && docMeta && (

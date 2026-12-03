@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getEscolaLogo, isNomeValido, LOGO_PADRAO_SEMED } from '../../utils/escolaUtils';
-import { imprimirComNomeArquivo, nomeArquivoRelatorioAluno } from '../../utils/printRelatorio';
+import { nomeArquivoRelatorioAluno, salvarElementoComoPdf } from '../../utils/printRelatorio';
 
 export interface HorarioAlunoInfo {
   nome: string;
@@ -88,6 +88,7 @@ export default function HorarioTab({ aluno }: HorarioTabProps) {
   const [slots, setSlots] = useState<SlotHorario[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
+  const [gerandoPdf, setGerandoPdf] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -147,8 +148,17 @@ export default function HorarioTab({ aluno }: HorarioTabProps) {
   const dataEmissao = emitidoEm.toLocaleDateString('pt-BR');
   const horaEmissao = emitidoEm.toLocaleTimeString('pt-BR');
 
-  const baixarPdf = () => {
-    imprimirComNomeArquivo(nomeArquivoRelatorioAluno('Horario', aluno.nome));
+  const baixarPdf = async () => {
+    if (gerandoPdf) return;
+    setGerandoPdf(true);
+    try {
+      await salvarElementoComoPdf(
+        'aluno-horario-print',
+        nomeArquivoRelatorioAluno('Horario', aluno.nome),
+      );
+    } finally {
+      setGerandoPdf(false);
+    }
   };
 
   if (loading) {
@@ -204,8 +214,9 @@ export default function HorarioTab({ aluno }: HorarioTabProps) {
           <span className="portal-eyebrow">GRADE DA TURMA</span>
           <h2>Horário escolar</h2>
         </div>
-        <button type="button" className="portal-button" onClick={baixarPdf}>
-          <Download size={16} /> Baixar em PDF
+        <button type="button" className="portal-button" onClick={() => void baixarPdf()} disabled={gerandoPdf}>
+          {gerandoPdf ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+          {gerandoPdf ? 'Gerando…' : 'Baixar em PDF'}
         </button>
       </div>
 

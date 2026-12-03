@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Download, Construction, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getEscolaLogo, isNomeValido, LOGO_PADRAO_SEMED } from '../../utils/escolaUtils';
-import { imprimirComNomeArquivo, nomeArquivoRelatorioAluno } from '../../utils/printRelatorio';
+import { nomeArquivoRelatorioAluno, salvarElementoComoPdf } from '../../utils/printRelatorio';
 
 export interface HistoricoAlunoInfo {
   nome: string;
@@ -66,6 +66,7 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
   const [anoAberto, setAnoAberto] = useState<string | null>(null);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -122,8 +123,17 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
     setAnoAberto(atual => (atual === chave ? null : chave));
   };
 
-  const baixarPdf = () => {
-    imprimirComNomeArquivo(nomeArquivoRelatorioAluno('Historico', aluno.nome));
+  const baixarPdf = async () => {
+    if (gerandoPdf || anos.length === 0) return;
+    setGerandoPdf(true);
+    try {
+      await salvarElementoComoPdf(
+        'aluno-historico-print',
+        nomeArquivoRelatorioAluno('Historico', aluno.nome),
+      );
+    } finally {
+      setGerandoPdf(false);
+    }
   };
 
   if (loading) {
@@ -142,8 +152,9 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
           <span className="portal-eyebrow">TRAJETÓRIA ESCOLAR</span>
           <h2>Histórico escolar</h2>
         </div>
-        <button type="button" className="portal-button" onClick={baixarPdf} disabled={anos.length === 0}>
-          <Download size={16} /> Baixar em PDF
+        <button type="button" className="portal-button" onClick={() => void baixarPdf()} disabled={anos.length === 0 || gerandoPdf}>
+          {gerandoPdf ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+          {gerandoPdf ? 'Gerando…' : 'Baixar em PDF'}
         </button>
       </div>
 

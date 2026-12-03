@@ -96,6 +96,7 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-declaracao-lista button{display:inline-flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 4px;background:none;color:#5142ad;font-size:16px;font-weight:650;text-align:left;border-bottom:1px solid #efeaff}
 .aluno-declaracao-lista button:hover{color:#6354c7;text-decoration:underline}
 .aluno-declaracao-lista button:disabled{opacity:.65;text-decoration:none}
+.aluno-declaracao-erro{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#fcebf1;color:#9b4060;font-size:13px;font-weight:650}
 .aluno-declaracao-doc{display:none}
 .aluno-declaracao-doc-corpo{margin:16px 0}
 .aluno-declaracao-doc-texto{margin:0 0 14px;font-size:12px;line-height:1.7;color:#222;text-align:justify}
