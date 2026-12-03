@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { getEscolaLogo, isNomeValido } from '../../utils/escolaUtils';
-import { LOGO_PADRAO_SEMED } from '../../utils/escolaUtils';
+import { getEscolaLogo, isNomeValido, LOGO_PADRAO_SEMED } from '../../utils/escolaUtils';
 
 export interface HorarioAlunoInfo {
   nome: string;
