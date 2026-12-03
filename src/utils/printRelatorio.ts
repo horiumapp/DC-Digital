@@ -1,8 +1,13 @@
 /** Nome sugerido ao salvar PDF: Tipo_Nome do Aluno */
 export function nomeArquivoRelatorioAluno(tipo: string, nomeAluno?: string | null): string {
   const tipoLimpo = String(tipo || 'Relatorio')
-    .replace(/[\\/:*?"<>|]+/g, '')
-    .replace(/\s+/g, '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/[()[\]]+/g, '')
+    .replace(/\s+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
     .trim() || 'Relatorio';
   const nome = String(nomeAluno || 'Aluno')
     .normalize('NFD')

@@ -48,13 +48,13 @@ interface AnoHistorico {
   disciplinas: DisciplinaHistorico[];
 }
 
-const DOCUMENTOS: { id: DocumentoId; label: string; arquivo: string; titulo: string }[] = [
-  { id: 'frequencia', label: 'Declaração de Frequência', arquivo: 'DeclaracaoFrequencia', titulo: 'Declaração de Frequência' },
-  { id: 'conclusao-fundamental', label: 'Declaração de Conclusão (Fundamental)', arquivo: 'DeclaracaoConclusaoFundamental', titulo: 'Declaração de Conclusão — Ensino Fundamental' },
-  { id: 'conclusao-medio', label: 'Declaração de Conclusão (Médio)', arquivo: 'DeclaracaoConclusaoMedio', titulo: 'Declaração de Conclusão — Ensino Médio' },
-  { id: 'historico-fundamental', label: 'Histórico Escolar (Fundamental)', arquivo: 'HistoricoEscolarFundamental', titulo: 'Histórico Escolar — Ensino Fundamental' },
-  { id: 'historico-medio', label: 'Histórico Escolar (Médio)', arquivo: 'HistoricoEscolarMedio', titulo: 'Histórico Escolar — Ensino Médio' },
-  { id: 'transferencia', label: 'Guia de Transferência', arquivo: 'GuiaTransferencia', titulo: 'Guia de Transferência' },
+const DOCUMENTOS: { id: DocumentoId; label: string; titulo: string }[] = [
+  { id: 'frequencia', label: 'Declaração de Frequência', titulo: 'Declaração de Frequência' },
+  { id: 'conclusao-fundamental', label: 'Declaração de Conclusão (Fundamental)', titulo: 'Declaração de Conclusão — Ensino Fundamental' },
+  { id: 'conclusao-medio', label: 'Declaração de Conclusão (Médio)', titulo: 'Declaração de Conclusão — Ensino Médio' },
+  { id: 'historico-fundamental', label: 'Histórico Escolar (Fundamental)', titulo: 'Histórico Escolar — Ensino Fundamental' },
+  { id: 'historico-medio', label: 'Histórico Escolar (Médio)', titulo: 'Histórico Escolar — Ensino Médio' },
+  { id: 'transferencia', label: 'Guia de Transferência', titulo: 'Guia de Transferência' },
 ];
 
 interface DeclaracaoTabProps {
@@ -152,7 +152,7 @@ export default function DeclaracaoTab({
     }
 
     await new Promise(resolve => window.setTimeout(resolve, 180));
-    imprimirComNomeArquivo(nomeArquivoRelatorioAluno(meta.arquivo, aluno.nome));
+    imprimirComNomeArquivo(nomeArquivoRelatorioAluno(meta.label, aluno.nome));
     window.setTimeout(() => setImprimindo(false), 1600);
   };
 
