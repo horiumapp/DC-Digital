@@ -53,11 +53,15 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-motifs{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:rgba(99,84,199,.16)}
 .aluno-motifs svg{position:absolute}
 .aluno-nav{position:relative;z-index:1;display:flex;justify-content:safe center;gap:2px;padding:22px 12px 8px;overflow-x:auto;scrollbar-width:none}
-.aluno-nav button{width:112px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;color:#6354c7;font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;text-align:center;line-height:1.25}
+.aluno-nav>button,.aluno-nav-item>button{width:112px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;color:#6354c7;font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;text-align:center;line-height:1.25}
+.aluno-nav-item{position:relative;flex:none}
 .aluno-nav-label{max-width:108px}
 .aluno-nav-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:18px}
 .aluno-nav-icon svg{width:34px;height:34px}
-.aluno-nav button[aria-current=page] .aluno-nav-icon{background:#efeaff;box-shadow:inset 0 0 0 1px #e0d8f6}
+.aluno-nav button[aria-current=page] .aluno-nav-icon,.aluno-nav-item.is-active>button .aluno-nav-icon{background:#efeaff;box-shadow:inset 0 0 0 1px #e0d8f6}
+.aluno-nav-menu{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);min-width:148px;padding:8px;border-radius:14px;background:#fff;border:1px solid #ebe6f8;box-shadow:0 16px 36px rgba(67,52,140,.18);display:grid;gap:2px;z-index:20}
+.aluno-nav-menu button{width:100%;min-height:38px;padding:8px 12px;border-radius:10px;background:transparent;color:#2c2853;font-size:12px;font-weight:700;text-align:left;text-transform:none;letter-spacing:0;display:block}
+.aluno-nav-menu button:hover,.aluno-nav-menu button.is-current{background:#f4f0ff;color:#5142ad}
 .aluno-card{position:relative;z-index:1}
 .aluno-card.is-home{width:min(860px,calc(100% - 32px));margin:18px auto 32px;padding:28px 30px 22px;border-radius:18px;background:#f4f1fb;border:1px solid #e4defa;box-shadow:0 14px 40px rgba(67,52,140,.08);color:#222c45}
 .aluno-card.is-home h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.04em;color:#2c2853}
@@ -77,6 +81,11 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-soon{padding:48px 20px;text-align:center}
 .aluno-soon h2{margin:0 0 8px;font-size:22px;font-weight:700;color:#222c45}
 .aluno-soon p{margin:0;font-size:14px;color:#697188}
+.aluno-diario{display:grid;gap:16px}
+.aluno-diario-toolbar h2{margin:6px 0 0;font-size:24px;font-weight:700;color:#2c2853}
+.aluno-diario-loading,.aluno-diario-empty{display:grid;place-items:center;gap:10px;padding:48px 16px;color:#6b6490;font-size:14px;text-align:center}
+.aluno-diario-erro{margin:0;padding:12px 14px;border-radius:10px;background:#fcebf1;color:#9b4060;font-size:13px;font-weight:650}
+.aluno-diario-panel{min-width:0}
 .aluno-horario{display:grid;gap:16px}
 .aluno-horario-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .aluno-horario-toolbar h2{margin:6px 0 0;font-size:24px;font-weight:700;color:#2c2853}
@@ -216,9 +225,10 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-account-copy strong{max-width:132px;font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .aluno-account-copy span{display:none}
 .aluno-nav{justify-content:flex-start;padding:16px 10px 6px}
-.aluno-nav button{width:92px;font-size:9px}
+.aluno-nav>button,.aluno-nav-item>button{width:92px;font-size:9px}
 .aluno-nav-icon{width:48px;height:48px}
 .aluno-nav-icon svg{width:28px;height:28px}
+.aluno-nav-menu{min-width:132px}
 .aluno-card.is-home{padding:22px 16px 16px}
 .aluno-card.is-home h1{font-size:26px}
 .aluno-foot{grid-template-columns:1fr;justify-items:center;text-align:center;padding:18px 14px}
