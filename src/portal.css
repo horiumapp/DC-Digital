@@ -40,13 +40,38 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-top .portal-brand{color:#222c45}
 .aluno-top .portal-brand-light{color:#6354c7}
 .aluno-top .portal-brand small{color:#697188}
-.aluno-account{display:flex;align-items:center;gap:10px;min-width:0}
+.aluno-account{position:relative;display:flex;align-items:center;gap:10px;min-width:0;z-index:50}
+.aluno-account-trigger{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 4px 4px 10px;border-radius:999px;background:transparent;border:1px solid transparent;color:inherit}
+.aluno-account-trigger:hover{background:#f7f5fd;border-color:#ebe6f8}
+.aluno-account-trigger[aria-expanded=true]{background:#f4f1fb;border-color:#e4defa}
 .aluno-account-copy{display:flex;flex-direction:column;align-items:flex-end;min-width:0;text-align:right}
 .aluno-account-copy span{font-size:11px;color:#697188;line-height:1.2}
-.aluno-account-copy strong{font-size:14px;font-weight:750;line-height:1.25;color:#222c45;max-width:220px}
+.aluno-account-copy strong{font-size:14px;font-weight:750;line-height:1.25;color:#222c45;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aluno-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#efeaff;color:#6354c7;display:grid;place-items:center;font-weight:750;flex:none;border:2px solid #e4defa}
-.aluno-icon-button{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:#6354c7;background:#f4f1fb;border:1px solid #e4defa}
-.aluno-icon-button:hover{background:#ece7f8}
+.aluno-account-menu{position:absolute;top:calc(100% + 10px);right:0;width:min(280px,calc(100vw - 24px));padding:18px 16px 14px;border-radius:16px;background:#fff;border:1px solid #ebe6f8;box-shadow:0 18px 40px rgba(67,52,140,.18);display:grid;justify-items:center;gap:8px;z-index:60}
+.aluno-account-menu:before{content:'';position:absolute;top:-7px;right:18px;width:12px;height:12px;background:#fff;border-left:1px solid #ebe6f8;border-top:1px solid #ebe6f8;transform:rotate(45deg)}
+.aluno-account-menu-avatar{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#efeaff;color:#6354c7;display:grid;place-items:center;font-size:24px;font-weight:750;border:2px solid #e4defa}
+.aluno-account-menu-email{margin:2px 0 6px;font-size:12px;line-height:1.4;color:#6b6490;text-align:center;overflow-wrap:anywhere}
+.aluno-account-menu-actions{width:100%;display:grid;gap:4px}
+.aluno-account-menu-actions button,.aluno-account-menu-actions a{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:40px;padding:8px 12px;border-radius:10px;background:#f7f5fd;color:#5142ad;font-size:13px;font-weight:700;text-decoration:none}
+.aluno-account-menu-actions button:hover,.aluno-account-menu-actions a:hover{background:#efeaff}
+.aluno-account-menu-foot{width:100%;margin-top:6px;padding-top:10px;border-top:1px solid #efeaff;display:flex;justify-content:flex-end}
+.aluno-account-sair{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:8px 14px;border-radius:10px;background:#6354c7;color:#fff;font-size:13px;font-weight:700}
+.aluno-account-sair:hover{background:#5142ad}
+.aluno-cadastro{display:grid;gap:14px}
+.aluno-cadastro-hero{display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:#fff;border:1px solid #e4defa}
+.aluno-cadastro-avatar{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#efeaff;color:#6354c7;display:grid;place-items:center;font-size:26px;font-weight:750;flex:none;border:2px solid #e4defa}
+.aluno-cadastro-hero-copy{min-width:0}
+.aluno-cadastro-hero-copy h2{margin:0;font-size:clamp(18px,4vw,24px);font-weight:750;color:#2c2853;line-height:1.25;overflow-wrap:anywhere}
+.aluno-cadastro-hero-copy p{margin:6px 0 0;font-size:12px;color:#6b6490;font-weight:650}
+.aluno-cadastro-block{padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #e4defa}
+.aluno-cadastro-block h3{margin:0 0 12px;font-size:12px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;color:#6b6490}
+.aluno-cadastro-block dl{margin:0;display:grid;grid-template-columns:1fr;gap:10px}
+.aluno-cadastro-block dt{margin:0 0 2px;font-size:11px;font-weight:700;color:#8990a5}
+.aluno-cadastro-block dd{margin:0;font-size:14px;font-weight:650;color:#2c2853;line-height:1.4;overflow-wrap:anywhere}
+@media(min-width:640px){
+.aluno-cadastro-block dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+}
 .aluno-accent{height:7px;background:linear-gradient(90deg,#5142ad 0%,#6354c7 42%,#9281d9 100%);flex:none}
 .aluno-stage{position:relative;flex:1;display:flex;flex-direction:column;background:#fff}
 .aluno-stage-loading{align-items:center;justify-content:center;color:#6354c7}
@@ -65,20 +90,17 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-nav-menu button{width:100%;min-height:38px;padding:8px 12px;border-radius:10px;background:transparent;color:#2c2853;font-size:12px;font-weight:700;text-align:left;text-transform:none;letter-spacing:0;display:block}
 .aluno-nav-menu button:hover,.aluno-nav-menu button.is-current{background:#f4f0ff;color:#5142ad}
 .aluno-card{position:relative;z-index:1}
-.aluno-card.is-home{width:min(860px,calc(100% - 32px));margin:18px auto 32px;padding:28px 30px 22px;border-radius:18px;background:#f4f1fb;border:1px solid #e4defa;box-shadow:0 14px 40px rgba(67,52,140,.08);color:#222c45}
-.aluno-card.is-home h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.04em;color:#2c2853}
-.aluno-card-sub{margin:8px 0 0;font-size:13px;color:#6b6490}
-.aluno-card-tabs{display:grid;grid-template-columns:1fr 1fr;margin:22px 0 16px;border-radius:10px;overflow:hidden;background:#ebe6f8;padding:4px;gap:4px}
-.aluno-card-tabs button{width:100%;min-height:42px;background:transparent;color:#6b6490;font-size:12px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;border-radius:8px}
-.aluno-card-tabs button[aria-selected=true]{background:#6354c7;color:#fff;box-shadow:0 4px 12px rgba(99,84,199,.28)}
-.aluno-card-note{margin:4px 0 8px;font-size:14px;line-height:1.6;color:#505970}
-.aluno-card-more{margin-top:12px;background:none;color:#6354c7;font-size:12px;font-weight:700;text-decoration:underline;min-height:36px}
-.aluno-preview{list-style:none;margin:0;padding:0;display:grid;gap:0}
-.aluno-preview li{display:flex;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid #e4defa;font-size:14px;color:#222c45;font-weight:600}
-.aluno-preview small{color:#6b6490;font-size:12px;font-weight:650;flex:none}
-.aluno-home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px;padding-top:16px;border-top:1px solid #e4defa}
-.aluno-home-stats span{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6b6490}
-.aluno-home-stats strong{display:block;margin-top:4px;font-size:18px;font-weight:700;color:#2c2853;overflow-wrap:anywhere}
+.aluno-card.is-home{width:min(860px,calc(100% - 32px));margin:18px auto 32px;padding:28px 30px 24px;border-radius:18px;background:#f4f1fb;border:1px solid #e4defa;box-shadow:0 14px 40px rgba(67,52,140,.08);color:#222c45}
+.aluno-home-date{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:capitalize;color:#6b6490}
+.aluno-card.is-home h1{margin:0;font-size:clamp(26px,5vw,32px);font-weight:700;letter-spacing:-.04em;color:#2c2853;overflow-wrap:anywhere}
+.aluno-card-note{margin:10px 0 0;font-size:14px;line-height:1.6;color:#505970}
+.aluno-home-resumo{display:grid;grid-template-columns:1fr;gap:10px;margin:20px 0 0;padding:0}
+.aluno-home-resumo>div{margin:0;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #e4defa}
+.aluno-home-resumo dt{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6b6490}
+.aluno-home-resumo dd{margin:0;font-size:14px;font-weight:650;line-height:1.35;color:#2c2853;overflow-wrap:anywhere}
+@media(min-width:560px){
+.aluno-home-resumo{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
 .aluno-card.is-panel{width:min(1080px,calc(100% - 28px));margin:12px auto 32px;padding:22px;border-radius:18px;background:#f7f8fb;color:#222c45;box-shadow:0 18px 50px rgba(24,16,58,.28)}
 .aluno-soon{padding:48px 20px;text-align:center}
 .aluno-soon h2{margin:0 0 8px;font-size:22px;font-weight:700;color:#222c45}
@@ -249,16 +271,21 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-top{padding-inline:12px;min-height:64px;gap:8px}
 .aluno-top .portal-brand-copy{display:none}
 .aluno-account{gap:6px;min-width:0}
-.aluno-account-copy{min-width:0}
-.aluno-account-copy strong{max-width:132px;font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.aluno-account-copy span{display:none}
+.aluno-account-trigger{padding:2px}
+.aluno-account-copy{display:none}
+.aluno-account-menu{right:0;width:min(260px,calc(100vw - 20px))}
+.aluno-cadastro-hero{padding:14px;gap:12px}
+.aluno-cadastro-avatar{width:60px;height:60px;font-size:22px}
+.aluno-cadastro-block{padding:12px 14px}
 .aluno-nav{justify-content:flex-start;padding:16px 10px 6px}
 .aluno-nav>button,.aluno-nav-item>button{width:92px;font-size:9px}
 .aluno-nav-icon{width:48px;height:48px}
 .aluno-nav-icon svg{width:28px;height:28px}
 .aluno-nav-menu{min-width:132px}
-.aluno-card.is-home{padding:22px 16px 16px}
-.aluno-card.is-home h1{font-size:26px}
+.aluno-card.is-home{padding:20px 14px 16px;width:min(860px,calc(100% - 20px))}
+.aluno-home-resumo{gap:8px;margin-top:16px}
+.aluno-home-resumo>div{padding:10px 12px;border-radius:10px}
+.aluno-home-resumo dd{font-size:13px}
 .aluno-foot{grid-template-columns:1fr;justify-items:center;text-align:center;padding:18px 14px}
 .aluno-foot-school{flex-direction:column}
 .aluno-foot-version{justify-self:center}

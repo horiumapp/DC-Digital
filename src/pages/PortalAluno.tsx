@@ -1,6 +1,6 @@
 import { PortalBrand } from '../components/common/PortalUI';
 import { readAllRows } from '../services/pagination';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -15,6 +15,7 @@ import HorarioTab from '../components/portal/HorarioTab';
 import HistoricoTab from '../components/portal/HistoricoTab';
 import DiarioTab, { type DiarioAba } from '../components/portal/DiarioTab';
 import DeclaracaoTab from '../components/portal/DeclaracaoTab';
+import CadastroTab from '../components/portal/CadastroTab';
 import { getEscolaLogo } from '../utils/escolaUtils';
 
 interface AlunoData {
@@ -31,6 +32,7 @@ interface AlunoData {
   matricula: string;
   data_nascimento: string;
   nome_responsavel: string;
+  telefone: string;
   endereco: string;
   sexo: string;
   numero_aluno: number;
@@ -53,7 +55,7 @@ interface FrequenciaItem {
   participacao: string;
 }
 
-type SecaoAluno = 'inicio' | 'horario' | 'boletim' | 'historico' | 'diario' | 'atividades' | 'declaracao' | 'notas' | 'frequencia';
+type SecaoAluno = 'inicio' | 'horario' | 'boletim' | 'historico' | 'diario' | 'atividades' | 'declaracao' | 'cadastro' | 'notas' | 'frequencia';
 
 const SECOES_ALUNO: { id: SecaoAluno; label: string; icon: LucideIcon }[] = [
   { id: 'inicio', label: 'Início', icon: Home },
@@ -117,9 +119,10 @@ export default function PortalAluno() {
   const [frequencias, setFrequencias] = useState<FrequenciaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [secao, setSecao] = useState<SecaoAluno>('inicio');
-  const [painelInicio, setPainelInicio] = useState<'avaliacoes' | 'frequencia'>('avaliacoes');
   const [diarioAba, setDiarioAba] = useState<DiarioAba>('conteudo');
   const [menuDiarioAberto, setMenuDiarioAberto] = useState(false);
+  const [menuContaAberto, setMenuContaAberto] = useState(false);
+  const contaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (user?.id) {
@@ -142,10 +145,38 @@ export default function PortalAluno() {
     };
   }, [menuDiarioAberto]);
 
+  useEffect(() => {
+    if (!menuContaAberto) return;
+    const onPointer = (event: MouseEvent) => {
+      if (contaRef.current && !contaRef.current.contains(event.target as Node)) {
+        setMenuContaAberto(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuContaAberto(false);
+    };
+    const timer = window.setTimeout(() => {
+      window.addEventListener('mousedown', onPointer);
+      window.addEventListener('keydown', onKey);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('mousedown', onPointer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menuContaAberto]);
+
   const abrirDiario = (aba: DiarioAba) => {
     setDiarioAba(aba);
     setSecao('diario');
     setMenuDiarioAberto(false);
+    setMenuContaAberto(false);
+  };
+
+  const abrirCadastro = () => {
+    setMenuDiarioAberto(false);
+    setMenuContaAberto(false);
+    setSecao('cadastro');
   };
 
   async function fetchAlunoData() {
@@ -161,7 +192,7 @@ export default function PortalAluno() {
 
     const { data: alunos, error: alunoError } = await supabase
       .from('alunos')
-      .select('id, nome, data_nascimento, sexo, nome_responsavel, endereco, turma_id, escola_id, status, matricula, escolas(id, nome, logo_url, inep, diretor, distrito, secretario), turmas(id, nome, turno, ensino, escola_id, ano_letivo)')
+      .select('id, nome, data_nascimento, sexo, nome_responsavel, telefone, endereco, turma_id, escola_id, status, matricula, escolas(id, nome, logo_url, inep, diretor, distrito, secretario), turmas(id, nome, turno, ensino, escola_id, ano_letivo)')
       .eq('id', proprio.id)
       .limit(1);
 
@@ -290,6 +321,7 @@ export default function PortalAluno() {
       matricula: formatMatriculaCpf(alunoEncontrado.cpf),
       data_nascimento: alunoEncontrado.data_nascimento || '---',
       nome_responsavel: alunoEncontrado.nome_responsavel || '---',
+      telefone: alunoEncontrado.telefone || '',
       endereco: alunoEncontrado.endereco || '---',
       sexo: alunoEncontrado.sexo || '---',
       numero_aluno: numeroAluno,
@@ -349,16 +381,15 @@ export default function PortalAluno() {
   const faltasJustificadas = avaliacaoFrequencia.cargaJustificadaNaoAbonada;
   const frequenciaEmAlerta = Boolean(avaliacaoFrequencia.alerta);
 
-  const notasPorDisciplina = notas.reduce((acc, nota) => {
-    if (!acc[nota.disciplina]) acc[nota.disciplina] = [];
-    acc[nota.disciplina].push(nota);
-    return acc;
-  }, {} as Record<string, NotaItem[]>);
-
   const retrato = retratoPorSexo(alunoData?.sexo);
 
   const nomeExibicao = alunoData?.nome || user?.name || 'estudante';
-  const disciplinasInicio = Object.keys(notasPorDisciplina);
+  const primeiroNome = nomeExibicao.trim().split(/\s+/)[0] || 'estudante';
+  const dataHoje = new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+  });
 
   if (loading) {
     return (
@@ -374,18 +405,57 @@ export default function PortalAluno() {
     <div className="aluno-shell">
       <header className="aluno-top">
         <PortalBrand />
-        <div className="aluno-account">
-          <div className="aluno-account-copy">
-            <span>Ano {alunoData?.turma_ano || APP_CONFIG.YEAR}</span>
-            <strong>{nomeExibicao}</strong>
-          </div>
-          {retrato ? <img className="aluno-avatar" src={retrato} alt="" /> : <span className="aluno-avatar" aria-hidden="true">{nomeExibicao.slice(0, 1)}</span>}
-          <Link to="/minha-privacidade" className="aluno-icon-button" title="Minha privacidade" aria-label="Minha privacidade">
-            <Shield size={18} />
-          </Link>
-          <button type="button" onClick={logout} className="aluno-icon-button" title="Sair" aria-label="Sair">
-            <LogOut size={18} />
+        <div className="aluno-account" ref={contaRef}>
+          <button
+            type="button"
+            className="aluno-account-trigger"
+            aria-expanded={menuContaAberto}
+            aria-haspopup="menu"
+            aria-label="Abrir menu da conta"
+            onClick={() => {
+              setMenuDiarioAberto(false);
+              setMenuContaAberto(aberto => !aberto);
+            }}
+          >
+            <div className="aluno-account-copy">
+              <span>Ano {alunoData?.turma_ano || APP_CONFIG.YEAR}</span>
+              <strong>{nomeExibicao}</strong>
+            </div>
+            {retrato ? (
+              <img className="aluno-avatar" src={retrato} alt="" />
+            ) : (
+              <span className="aluno-avatar" aria-hidden="true">{nomeExibicao.slice(0, 1)}</span>
+            )}
           </button>
+          {menuContaAberto && (
+            <div className="aluno-account-menu" role="menu" aria-label="Conta do aluno">
+              {retrato ? (
+                <img className="aluno-account-menu-avatar" src={retrato} alt="" />
+              ) : (
+                <span className="aluno-account-menu-avatar" aria-hidden="true">{nomeExibicao.slice(0, 1)}</span>
+              )}
+              <p className="aluno-account-menu-email">{user?.email || '—'}</p>
+              <div className="aluno-account-menu-actions">
+                <button type="button" role="menuitem" onClick={abrirCadastro}>
+                  Meu cadastro
+                </button>
+                <Link
+                  to="/minha-privacidade"
+                  role="menuitem"
+                  onClick={() => setMenuContaAberto(false)}
+                >
+                  <Shield size={14} aria-hidden="true" />
+                  Privacidade
+                </Link>
+              </div>
+              <div className="aluno-account-menu-foot">
+                <button type="button" className="aluno-account-sair" onClick={logout}>
+                  <LogOut size={14} aria-hidden="true" />
+                  Sair
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </header>
       <div className="aluno-accent" />
@@ -404,6 +474,7 @@ export default function PortalAluno() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    setMenuContaAberto(false);
                     setMenuDiarioAberto(aberto => !aberto);
                   }}
                 >
@@ -433,6 +504,7 @@ export default function PortalAluno() {
                 aria-current={secao === item.id ? 'page' : undefined}
                 onClick={() => {
                   setMenuDiarioAberto(false);
+                  setMenuContaAberto(false);
                   setSecao(item.id);
                 }}
               >
@@ -444,43 +516,33 @@ export default function PortalAluno() {
         </nav>
 
         {secao === 'inicio' && (
-          <section className="aluno-card is-home" aria-label="Bem-vindo">
-            <h1>Bem-vindo</h1>
-            {alunoData && <p className="aluno-card-sub">{alunoData.turma_nome}{alunoData.turma_turno ? ` · ${alunoData.turma_turno}` : ''}</p>}
-            <div className="aluno-card-tabs" role="tablist" aria-label="Resumo do aluno">
-              <button type="button" role="tab" aria-selected={painelInicio === 'avaliacoes'} onClick={() => setPainelInicio('avaliacoes')}>Avaliações</button>
-              <button type="button" role="tab" aria-selected={painelInicio === 'frequencia'} onClick={() => setPainelInicio('frequencia')}>Frequência</button>
-            </div>
-            {painelInicio === 'avaliacoes' && (
-              disciplinasInicio.length > 0 ? (
-                <>
-                <ul className="aluno-preview">
-                  {disciplinasInicio.slice(0, 4).map(disciplina => (
-                    <li key={disciplina}><span>{disciplina}</span><small>{notasPorDisciplina[disciplina].length} {notasPorDisciplina[disciplina].length === 1 ? 'nota' : 'notas'}</small></li>
-                  ))}
-                </ul>
-                <button type="button" className="aluno-card-more" onClick={() => abrirDiario('avaliacao')}>Ver todas as notas</button>
-                </>
-              ) : (
-                <p className="aluno-card-note">{alunoData ? 'Nenhuma avaliação registrada ainda.' : 'Não foi possível localizar seus dados acadêmicos. Contate a secretaria da sua escola.'}</p>
-              )
-            )}
-            {painelInicio === 'frequencia' && (
+          <section className="aluno-card is-home" aria-label="Início">
+            <p className="aluno-home-date">{dataHoje}</p>
+            <h1>Olá, {primeiroNome}</h1>
+            {!alunoData && (
               <p className="aluno-card-note">
-                {alunoData
-                  ? (avaliacaoFrequencia.calculada ? `${avaliacaoFrequencia.frequenciaExibicao} de presença · ${presencas} de ${totalAulas} tempos de aula` : 'Frequência não calculada')
-                  : 'Não foi possível localizar seus dados acadêmicos. Contate a secretaria da sua escola.'}
+                Não foi possível localizar seus dados acadêmicos. Contate a secretaria da sua escola.
               </p>
             )}
-            {alunoData && painelInicio === 'frequencia' && (
-              <button type="button" className="aluno-card-more" onClick={() => abrirDiario('frequencia')}>Ver frequência completa</button>
-            )}
             {alunoData && (
-              <div className="aluno-home-stats">
-                <div><span>Presença</span><strong>{avaliacaoFrequencia.frequenciaExibicao}</strong></div>
-                <div><span>Componentes</span><strong>{disciplinasInicio.length}</strong></div>
-                <div><span>Turma</span><strong>{alunoData.turma_nome}</strong></div>
-              </div>
+              <dl className="aluno-home-resumo" aria-label="Dados da matrícula">
+                <div>
+                  <dt>Escola</dt>
+                  <dd>{alunoData.escola_nome}</dd>
+                </div>
+                <div>
+                  <dt>Turma</dt>
+                  <dd>{alunoData.turma_nome}{alunoData.turma_turno ? ` · ${alunoData.turma_turno}` : ''}</dd>
+                </div>
+                <div>
+                  <dt>Ano letivo</dt>
+                  <dd>{alunoData.turma_ano}</dd>
+                </div>
+                <div>
+                  <dt>Matrícula</dt>
+                  <dd>{formatMatriculaCpf(alunoData.matricula) || alunoData.matricula || '—'}</dd>
+                </div>
+              </dl>
             )}
           </section>
         )}
@@ -576,6 +638,25 @@ export default function PortalAluno() {
                 totalAulas={totalAulas}
                 faltas={faltas}
                 faltasJustificadas={faltasJustificadas}
+              />
+            )}
+            {alunoData && secao === 'cadastro' && (
+              <CadastroTab
+                aluno={{
+                  nome: alunoData.nome,
+                  matricula: alunoData.matricula,
+                  data_nascimento: alunoData.data_nascimento,
+                  sexo: alunoData.sexo,
+                  nome_responsavel: alunoData.nome_responsavel,
+                  telefone: alunoData.telefone,
+                  endereco: alunoData.endereco,
+                  escola_nome: alunoData.escola_nome,
+                  turma_nome: alunoData.turma_nome,
+                  turma_turno: alunoData.turma_turno,
+                  turma_ano: alunoData.turma_ano,
+                  ensino_modalidade: alunoData.ensino_modalidade,
+                  numero_aluno: alunoData.numero_aluno,
+                }}
               />
             )}
             {SECOES_SEM_FUNCAO.has(secao) && (
