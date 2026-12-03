@@ -94,8 +94,35 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-horario-grid tbody th{background:#f7f4ff;min-width:110px;text-align:left;padding-left:12px}
 .aluno-horario-grid tbody th strong{display:block;font-size:12px;color:#2c2853}
 .aluno-horario-grid th:last-child,.aluno-horario-grid td:last-child{border-right:0}
-.aluno-horario-chip{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:34px;padding:6px 8px;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.04em}
+.aluno-horario-chip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:72px;min-height:42px;padding:6px 8px;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.04em;line-height:1.15}
+.aluno-horario-chip b{font:inherit}
+.aluno-horario-chip small{display:block;max-width:90px;font-size:8px;font-weight:600;letter-spacing:0;text-transform:uppercase;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aluno-horario-empty{color:#c4bdd8;font-size:14px}
+.aluno-horario-doc{display:none}
+.aluno-horario-doc-header{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:2px solid #000;padding-bottom:14px;margin-bottom:14px}
+.aluno-horario-doc-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.aluno-horario-doc-brand img{width:72px;height:72px;object-fit:contain;flex:none}
+.aluno-horario-doc-brand h2{margin:0;font-size:14px;font-weight:900;text-transform:uppercase;line-height:1.25}
+.aluno-horario-doc-divider{align-self:stretch;width:1px;background:#0003;flex:none}
+.aluno-horario-doc-escola{flex:1;text-align:right;font-size:10px;line-height:1.55}
+.aluno-horario-doc-escola strong{font-size:9px}
+.aluno-horario-doc-title{border-block:1px solid #000;padding:8px;text-align:center;font-size:14px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;margin-bottom:14px;background:#f7f4ff}
+.aluno-horario-doc-aluno{border-top:1px solid #000;border-left:1px solid #000;margin-bottom:14px}
+.aluno-horario-doc-aluno .row{display:flex;width:100%}
+.aluno-horario-doc-aluno .cell{border-right:1px solid #000;border-bottom:1px solid #000;padding:8px}
+.aluno-horario-doc-aluno .cell span{display:block;font-size:8px;font-weight:800;color:#697188;text-transform:uppercase;margin-bottom:4px}
+.aluno-horario-doc-aluno .cell strong{display:block;font-size:11px;font-weight:800;text-transform:uppercase;overflow-wrap:anywhere}
+.aluno-horario-doc-aluno .w-matricula{width:18%}.aluno-horario-doc-aluno .w-numero{width:10%;text-align:center}
+.aluno-horario-doc-aluno .w-inep{width:16%}.aluno-horario-doc-aluno .w-ano,.aluno-horario-doc-aluno .w-fase,.aluno-horario-doc-aluno .w-turma,.aluno-horario-doc-aluno .w-turno{width:12%;text-align:center}
+.aluno-horario-doc-aluno .flex-1{flex:1;min-width:0}
+.aluno-horario-doc-grid .aluno-horario-grid{min-width:0;width:100%}
+.aluno-horario-doc-grid .aluno-horario-grid thead th{background:#efeaff;color:#000;border:1px solid #000}
+.aluno-horario-doc-grid .aluno-horario-grid th,.aluno-horario-doc-grid .aluno-horario-grid td{border:1px solid #000;padding:8px 4px}
+.aluno-horario-doc-grid .aluno-horario-chip{min-width:0;width:100%;border-radius:0;background:transparent!important;color:#000!important;box-shadow:none}
+.aluno-horario-doc-grid .aluno-horario-chip small{max-width:100%;white-space:normal;opacity:1;color:#333}
+.aluno-horario-doc-legend{margin-top:12px;font-size:9px;line-height:1.6;color:#222}
+.aluno-horario-doc-legend strong{margin-right:6px}
+.aluno-horario-doc-foot{margin:18px 0 0;text-align:center;font-size:9px;color:#505970}
 .aluno-horario-chip.tone-lilac-a,.aluno-horario-legend i.tone-lilac-a{background:#ece7fb;color:#5142ad}
 .aluno-horario-chip.tone-lilac-b,.aluno-horario-legend i.tone-lilac-b{background:#e3f0ea;color:#2f6d57}
 .aluno-horario-chip.tone-lilac-c,.aluno-horario-legend i.tone-lilac-c{background:#f8e9dc;color:#9a6230}
