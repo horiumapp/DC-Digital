@@ -131,8 +131,14 @@ export default function PortalAluno() {
   useEffect(() => {
     if (!menuDiarioAberto) return;
     const fechar = () => setMenuDiarioAberto(false);
-    window.addEventListener('click', fechar);
-    return () => window.removeEventListener('click', fechar);
+    // Depois do clique que abre, para não fechar no mesmo evento.
+    const timer = window.setTimeout(() => {
+      window.addEventListener('click', fechar);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('click', fechar);
+    };
   }, [menuDiarioAberto]);
 
   const abrirDiario = (aba: DiarioAba) => {
@@ -385,7 +391,7 @@ export default function PortalAluno() {
 
       <div className="aluno-stage">
         <AlunoMotifs />
-        <nav className="aluno-nav no-print" aria-label="Seções do portal do aluno">
+        <nav className={`aluno-nav no-print${menuDiarioAberto ? ' is-menu-open' : ''}`} aria-label="Seções do portal do aluno">
           {SECOES_ALUNO.map(item => (
             item.id === 'diario' ? (
               <div key={item.id} className={`aluno-nav-item has-menu${menuDiarioAberto || secao === 'diario' ? ' is-active' : ''}`}>
@@ -395,6 +401,7 @@ export default function PortalAluno() {
                   aria-expanded={menuDiarioAberto}
                   aria-haspopup="menu"
                   onClick={(e) => {
+                    e.preventDefault();
                     e.stopPropagation();
                     setMenuDiarioAberto(aberto => !aberto);
                   }}

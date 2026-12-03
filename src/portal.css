@@ -52,14 +52,16 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-stage-loading{align-items:center;justify-content:center;color:#6354c7}
 .aluno-motifs{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:rgba(99,84,199,.16)}
 .aluno-motifs svg{position:absolute}
-.aluno-nav{position:relative;z-index:1;display:flex;justify-content:safe center;gap:2px;padding:22px 12px 8px;overflow-x:auto;scrollbar-width:none}
+.aluno-nav{position:relative;z-index:30;display:flex;justify-content:safe center;gap:2px;padding:22px 12px 8px;overflow-x:auto;scrollbar-width:none}
+.aluno-nav.is-menu-open{overflow:visible}
 .aluno-nav>button,.aluno-nav-item>button{width:112px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;color:#6354c7;font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;text-align:center;line-height:1.25}
-.aluno-nav-item{position:relative;flex:none}
+.aluno-nav-item{position:relative;flex:none;z-index:1}
+.aluno-nav-item.has-menu{z-index:2}
 .aluno-nav-label{max-width:108px}
 .aluno-nav-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:18px}
 .aluno-nav-icon svg{width:34px;height:34px}
 .aluno-nav button[aria-current=page] .aluno-nav-icon,.aluno-nav-item.is-active>button .aluno-nav-icon{background:#efeaff;box-shadow:inset 0 0 0 1px #e0d8f6}
-.aluno-nav-menu{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);min-width:148px;padding:8px;border-radius:14px;background:#fff;border:1px solid #ebe6f8;box-shadow:0 16px 36px rgba(67,52,140,.18);display:grid;gap:2px;z-index:20}
+.aluno-nav-menu{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);min-width:148px;padding:8px;border-radius:14px;background:#fff;border:1px solid #ebe6f8;box-shadow:0 16px 36px rgba(67,52,140,.18);display:grid;gap:2px;z-index:40}
 .aluno-nav-menu button{width:100%;min-height:38px;padding:8px 12px;border-radius:10px;background:transparent;color:#2c2853;font-size:12px;font-weight:700;text-align:left;text-transform:none;letter-spacing:0;display:block}
 .aluno-nav-menu button:hover,.aluno-nav-menu button.is-current{background:#f4f0ff;color:#5142ad}
 .aluno-card{position:relative;z-index:1}
