@@ -293,33 +293,40 @@ export default function DeclaracaoTab({
           <div className="dec-corpo">
             {documento === 'frequencia' && (
               <>
-                <p className="dec-texto is-destaque">
-                  Declaramos para os devidos fins que o(a) aluno(a) acima identificado(a),
-                  encontra-se matriculado(a) e frequentando este Estabelecimento de Ensino.
+                <p className="dec-texto">
+                  Declaramos, para os devidos fins, que o(a) estudante <strong>{aluno.nome}</strong>,
+                  matrícula <strong>{aluno.matricula || '—'}</strong>, encontra-se regularmente matriculado(a)
+                  nesta unidade de ensino, na turma <strong>{aluno.turma_nome}</strong>, turno <strong>{aluno.turma_turno || '—'}</strong>,
+                  no ano letivo de <strong>{aluno.turma_ano}</strong>.
                 </p>
-                {avaliacaoFrequencia.calculada && (
-                  <p className="dec-texto is-secundario">
-                    Frequência registrada no diário digital até a presente data:{' '}
-                    <strong>{avaliacaoFrequencia.frequenciaExibicao}</strong>
-                    {' '}({totalAulas} tempos · {faltas} faltas · {faltasJustificadas} justificadas).
-                  </p>
-                )}
+                <p className="dec-texto">
+                  Conforme os registros do diário digital até a presente data, a frequência escolar calculada é de{' '}
+                  <strong>{avaliacaoFrequencia.frequenciaExibicao}</strong>
+                  {avaliacaoFrequencia.calculada
+                    ? `, com ${totalAulas} tempo(s) de aula registrados, ${faltas} falta(s) e ${faltasJustificadas} falta(s) justificada(s).`
+                    : '.'}
+                </p>
+                <p className="dec-texto">
+                  Esta declaração é emitida a pedido do(a) interessado(a) e tem validade para comprovação de frequência escolar.
+                </p>
               </>
             )}
 
             {documento === 'conclusao-fundamental' && (
-              <p className="dec-texto is-destaque">
-                Declaramos para os devidos fins que o(a) aluno(a) acima identificado(a)
-                concluiu ou encontra-se em processo de conclusão do Ensino Fundamental,
-                conforme os registros escolares disponíveis neste Estabelecimento de Ensino.
+              <p className="dec-texto">
+                Declaramos, para os devidos fins, que o(a) estudante <strong>{aluno.nome}</strong>,
+                nascido(a) em <strong>{formatDataBr(aluno.data_nascimento)}</strong>, matrícula <strong>{aluno.matricula || '—'}</strong>,
+                concluiu ou encontra-se em processo de conclusão do <strong>Ensino Fundamental</strong>,
+                conforme os registros escolares disponíveis nesta instituição para o ano letivo de <strong>{aluno.turma_ano}</strong>.
               </p>
             )}
 
             {documento === 'conclusao-medio' && (
-              <p className="dec-texto is-destaque">
-                Declaramos para os devidos fins que o(a) aluno(a) acima identificado(a)
-                concluiu ou encontra-se em processo de conclusão do Ensino Médio,
-                conforme os registros escolares disponíveis neste Estabelecimento de Ensino.
+              <p className="dec-texto">
+                Declaramos, para os devidos fins, que o(a) estudante <strong>{aluno.nome}</strong>,
+                nascido(a) em <strong>{formatDataBr(aluno.data_nascimento)}</strong>, matrícula <strong>{aluno.matricula || '—'}</strong>,
+                concluiu ou encontra-se em processo de conclusão do <strong>Ensino Médio</strong>,
+                conforme os registros escolares disponíveis nesta instituição para o ano letivo de <strong>{aluno.turma_ano}</strong>.
               </p>
             )}
 
@@ -329,9 +336,9 @@ export default function DeclaracaoTab({
 
             {documento === 'transferencia' && (
               <>
-                <p className="dec-texto is-destaque">
-                  Guia de transferência do(a) aluno(a) acima identificado(a),
-                  regularmente vinculado(a) a este Estabelecimento de Ensino.
+                <p className="dec-texto">
+                  Guia de transferência do(a) estudante <strong>{aluno.nome}</strong>, matrícula <strong>{aluno.matricula || '—'}</strong>,
+                  regularmente vinculado(a) a esta unidade de ensino.
                 </p>
                 <table className="dec-transfer">
                   <tbody>
@@ -357,12 +364,14 @@ export default function DeclaracaoTab({
             <p>{cidadeData}</p>
             <div className="aluno-declaracao-doc-linhas">
               <div>
-                <span />
-                <small>Diretor(a)</small>
+                <span className="dec-assinatura-linha" />
+                <small>DIRETOR(A)</small>
+                <em>{diretorExibicao || '—'}</em>
               </div>
               <div>
-                <span />
-                <small>Secretário(a) Escolar</small>
+                <span className="dec-assinatura-linha" />
+                <small>SECRETÁRIO(A) ESCOLAR</small>
+                <em>{secretarioExibicao || '—'}</em>
               </div>
             </div>
           </div>
