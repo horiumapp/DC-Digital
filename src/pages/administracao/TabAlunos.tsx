@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
-import { Search, Edit2, Trash2, Building2, Users, GraduationCap, ChevronRight, ArrowLeft, ArrowRightLeft, KeyRound, Download, Upload, Printer, FileHeart } from 'lucide-react';
+import { Search, Edit2, Trash2, Building2, Users, GraduationCap, ChevronRight, ArrowLeft, ArrowRightLeft, KeyRound, Download, Upload, Printer, FileHeart, ScrollText } from 'lucide-react';
 import AtestadoMedicoModal from '../../components/AtestadoMedicoModal';
 import RemanejarAlunoModal from '../../components/RemanejarAlunoModal';
+import HistoricoAlunoModal from '../../components/HistoricoAlunoModal';
 import NovoAlunoModal from '../../components/NovoAlunoModal';
 import ConfirmActionModal from '../../components/ConfirmActionModal';
 import ImportCsvModal, { type PreviewColumn } from '../../components/common/ImportCsvModal';
@@ -66,7 +67,9 @@ export default function TabAlunos() {
   const [alunoParaExcluir, setAlunoParaExcluir] = useState<AlunoRow | null>(null);
   const [alunoParaRemanejar, setAlunoParaRemanejar] = useState<AlunoRow | null>(null);
   const [alunoParaAtestado, setAlunoParaAtestado] = useState<AlunoRow | null>(null);
+  const [alunoParaHistorico, setAlunoParaHistorico] = useState<AlunoRow | null>(null);
   const podeLancarAtestado = user?.role === 'ADMIN' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO';
+  const podeGerirHistorico = user?.role === 'ADMIN' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO';
   const [alunos, setAlunos] = useState<AlunoRow[]>([]);
   const [escolas, setEscolas] = useState<EscolaItem[]>([]);
   const [selectedEscola, setSelectedEscola] = useState<EscolaItem | null>(null);
@@ -942,6 +945,15 @@ export default function TabAlunos() {
                                                   <FileHeart className="w-4 h-4" />
                                                 </button>
                                               )}
+                                              {podeGerirHistorico && (
+                                                <button
+                                                  onClick={() => setAlunoParaHistorico(aluno)}
+                                                  className="p-2 text-slate-400 hover:text-[#6354c7] hover:bg-violet-50 rounded-lg transition-colors"
+                                                  title="Histórico escolar"
+                                                >
+                                                  <ScrollText className="w-4 h-4" />
+                                                </button>
+                                              )}
                                               <button 
                                                 onClick={() => navigate(`/relatorio-boletins?turmaId=${aluno.turma_id}&alunoId=${aluno.id}`)}
                                                 className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
@@ -1055,6 +1067,15 @@ export default function TabAlunos() {
                             </td>
                             <td className="px-6 py-4 text-right">
                               <div className="flex items-center justify-end gap-1">
+                                              {podeGerirHistorico && (
+                                                <button
+                                                  onClick={() => setAlunoParaHistorico(aluno)}
+                                                  className="p-2 text-slate-400 hover:text-[#6354c7] hover:bg-violet-50 rounded-lg transition-colors"
+                                                  title="Histórico escolar"
+                                                >
+                                                  <ScrollText className="w-4 h-4" />
+                                                </button>
+                                              )}
                                               <button onClick={() => handleResetSenhaAluno(aluno)} className="p-2 text-slate-400 hover:text-violet-700 hover:bg-violet-50 rounded-lg transition-colors" title="Redefinir senha do portal"><KeyRound className="w-4 h-4" /></button>
                                               <button onClick={() => setAlunoParaRemanejar(aluno)} className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-2 text-xs font-bold text-amber-700 hover:bg-amber-100 transition-colors" title="Remanejar aluno">
                                                 <ArrowRightLeft className="w-4 h-4" /><span className="hidden xl:inline">Remanejar</span>
@@ -1102,8 +1123,12 @@ export default function TabAlunos() {
       <AtestadoMedicoModal
         aluno={alunoParaAtestado && selectedEscola ? { id: alunoParaAtestado.id, nome: alunoParaAtestado.nome, escolaId: alunoParaAtestado.escola_id || selectedEscola.id } : null}
         onClose={() => setAlunoParaAtestado(null)}
-      />      
-      
+      />
+      <HistoricoAlunoModal
+        aluno={alunoParaHistorico}
+        onClose={() => setAlunoParaHistorico(null)}
+      />
+
       <ConfirmActionModal
         isOpen={!!alunoParaExcluir}
         onClose={() => setAlunoParaExcluir(null)}

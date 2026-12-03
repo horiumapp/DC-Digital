@@ -1,11 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Download, Construction, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { getEscolaLogo, isNomeValido, LOGO_PADRAO_SEMED } from '../../utils/escolaUtils';
 
 export interface HistoricoAlunoInfo {
   nome: string;
   matricula: string;
+  numero_aluno?: number;
   escola_nome: string;
+  escola_inep?: string;
+  escola_endereco?: string;
+  escola_diretor?: string;
+  escola_secretario?: string;
+  escola_logo_url?: string;
   turma_nome: string;
   turma_turno: string;
   turma_ano: string;
@@ -43,6 +50,14 @@ function agruparPorEnsino(anos: AnoHistorico[]) {
     mapa.set(chave, lista);
   });
   return [...mapa.entries()];
+}
+
+function chaveAno(item: AnoHistorico) {
+  return `${item.ano_letivo}|${item.escola_nome}|${item.fase}`;
+}
+
+function formatNota(nota: number | null) {
+  return nota !== null && nota !== undefined ? Number(nota).toFixed(1) : '—';
 }
 
 export default function HistoricoTab({ aluno }: HistoricoTabProps) {
@@ -83,7 +98,7 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
       }));
       setAnos(lista);
       if (lista[0]) {
-        setAnoAberto(`${lista[0].ano_letivo}|${lista[0].escola_nome}|${lista[0].fase}`);
+        setAnoAberto(chaveAno(lista[0]));
       }
       setLoading(false);
     })();
@@ -92,10 +107,22 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
 
   const grupos = useMemo(() => agruparPorEnsino(anos), [anos]);
 
-  const chaveAno = (item: AnoHistorico) => `${item.ano_letivo}|${item.escola_nome}|${item.fase}`;
+  const logoEscola = getEscolaLogo({
+    logo_url: aluno.escola_logo_url,
+    nome: aluno.escola_nome,
+  });
+  const diretorExibicao = isNomeValido(aluno.escola_diretor || '') ? (aluno.escola_diretor || '').trim() : '';
+  const secretarioExibicao = isNomeValido(aluno.escola_secretario || '') ? (aluno.escola_secretario || '').trim() : '';
+  const emitidoEm = new Date();
+  const dataEmissao = emitidoEm.toLocaleDateString('pt-BR');
+  const horaEmissao = emitidoEm.toLocaleTimeString('pt-BR');
 
   const toggleAno = (chave: string) => {
     setAnoAberto(atual => (atual === chave ? null : chave));
+  };
+
+  const baixarPdf = () => {
+    window.print();
   };
 
   if (loading) {
@@ -109,27 +136,27 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
 
   return (
     <div className="aluno-historico">
-      <div className="aluno-historico-toolbar">
+      <div className="aluno-historico-toolbar no-print">
         <div>
           <span className="portal-eyebrow">TRAJETÓRIA ESCOLAR</span>
           <h2>Histórico escolar</h2>
         </div>
-        <button type="button" className="portal-button" disabled title="PDF do histórico completo em breve">
+        <button type="button" className="portal-button" onClick={baixarPdf} disabled={anos.length === 0}>
           <Download size={16} /> Baixar em PDF
         </button>
       </div>
 
-      <div className="aluno-historico-banner" role="status">
+      <div className="aluno-historico-banner no-print" role="status">
         <Construction size={18} />
         <p>
           Clique no ano para ver disciplinas e notas daquele período.
-          Anos de escolas externas ainda podem ser cadastrados pela secretaria.
+          Anos de escolas externas podem ser cadastrados pela secretaria.
         </p>
       </div>
 
-      {erro && <p className="aluno-historico-erro">{erro}</p>}
+      {erro && <p className="aluno-historico-erro no-print">{erro}</p>}
 
-      <div className="aluno-historico-sheet">
+      <div className="aluno-historico-sheet no-print">
         <table className="aluno-historico-id">
           <thead>
             <tr>
@@ -205,7 +232,7 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
                                       <td>{linha.disciplina}</td>
                                       <td>{linha.carga_horaria}</td>
                                       <td>{linha.faltas}</td>
-                                      <td>{linha.nota !== null ? Number(linha.nota).toFixed(1) : '—'}</td>
+                                      <td>{formatNota(linha.nota)}</td>
                                       <td>
                                         <span className={`aluno-historico-status status-${linha.situacao === 'Aprovado' ? 'ok' : linha.situacao === 'Reprovado' ? 'bad' : 'wait'}`}>
                                           {linha.situacao}
@@ -228,6 +255,140 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
             </table>
           </section>
         ))}
+      </div>
+
+      {/* Documento oficial para impressão/PDF */}
+      <div id="aluno-historico-print" className="aluno-historico-doc">
+        <div className="aluno-horario-doc-header">
+          <div className="aluno-horario-doc-brand">
+            <img
+              src={logoEscola}
+              alt={`Logo da ${aluno.escola_nome}`}
+              onError={(e) => {
+                if (!e.currentTarget.src.endsWith(LOGO_PADRAO_SEMED)) {
+                  e.currentTarget.src = LOGO_PADRAO_SEMED;
+                }
+              }}
+            />
+            <h2>{aluno.escola_nome || 'Escola'}</h2>
+          </div>
+          <div className="aluno-horario-doc-divider" />
+          <div className="aluno-horario-doc-escola">
+            <p><strong>ESCOLA:</strong> {aluno.escola_nome}</p>
+            <p><strong>ENDEREÇO:</strong> {aluno.escola_endereco || '—'}</p>
+            <p><strong>INEP:</strong> {aluno.escola_inep || '—'}</p>
+            <p><strong>DIRETOR(A):</strong> {diretorExibicao || '—'}</p>
+            {secretarioExibicao && <p><strong>SECRETÁRIO(A):</strong> {secretarioExibicao}</p>}
+            <p><strong>DATA EMISSÃO:</strong> {dataEmissao}</p>
+          </div>
+        </div>
+
+        <div className="aluno-horario-doc-title">Histórico Escolar</div>
+
+        <div className="aluno-horario-doc-aluno">
+          <div className="row">
+            <div className="cell w-matricula">
+              <span>Matrícula</span>
+              <strong>{aluno.matricula || '—'}</strong>
+            </div>
+            <div className="cell w-numero">
+              <span>Nº Aluno</span>
+              <strong>{aluno.numero_aluno || '—'}</strong>
+            </div>
+            <div className="cell flex-1">
+              <span>Nome do Aluno</span>
+              <strong>{aluno.nome}</strong>
+            </div>
+            <div className="cell w-inep">
+              <span>INEP Escola</span>
+              <strong>{aluno.escola_inep || '—'}</strong>
+            </div>
+          </div>
+          <div className="row">
+            <div className="cell flex-1">
+              <span>Ensino / Projeto</span>
+              <strong>{aluno.ensino_modalidade}</strong>
+            </div>
+            <div className="cell w-ano">
+              <span>Ano atual</span>
+              <strong>{aluno.turma_ano}</strong>
+            </div>
+            <div className="cell w-turma">
+              <span>Turma</span>
+              <strong>{aluno.turma_nome || '—'}</strong>
+            </div>
+            <div className="cell w-turno">
+              <span>Turno</span>
+              <strong>{aluno.turma_turno || '—'}</strong>
+            </div>
+          </div>
+        </div>
+
+        {grupos.length === 0 ? (
+          <p className="aluno-historico-doc-empty">Não há registros de histórico escolar para este aluno.</p>
+        ) : (
+          grupos.map(([ensino, itens]) => (
+            <section className="aluno-historico-doc-block" key={`print-${ensino}`}>
+              <h3>{ensino}</h3>
+              <table className="aluno-historico-doc-anos">
+                <thead>
+                  <tr>
+                    <th>Ano</th>
+                    <th>Estabelecimento de Ensino</th>
+                    <th>Ensino</th>
+                    <th>Fase</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {itens.map(item => (
+                    <React.Fragment key={`print-${chaveAno(item)}`}>
+                      <tr>
+                        <td>{item.ano_letivo}</td>
+                        <td>{item.escola_nome}</td>
+                        <td>{item.ensino}</td>
+                        <td>{item.fase}</td>
+                      </tr>
+                      <tr>
+                        <td colSpan={4} className="aluno-historico-doc-detail-cell">
+                          {item.disciplinas.length > 0 ? (
+                            <table className="aluno-historico-doc-detail">
+                              <thead>
+                                <tr>
+                                  <th>Componente / Área do Conhecimento</th>
+                                  <th>CH</th>
+                                  <th>Faltas</th>
+                                  <th>Nota</th>
+                                  <th>Situação</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {item.disciplinas.map(linha => (
+                                  <tr key={`${item.ano_letivo}-${linha.disciplina}`}>
+                                    <td>{linha.disciplina}</td>
+                                    <td>{linha.carga_horaria}</td>
+                                    <td>{linha.faltas}</td>
+                                    <td>{formatNota(linha.nota)}</td>
+                                    <td>{linha.situacao}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          ) : (
+                            <p>Sem disciplinas registradas neste ano.</p>
+                          )}
+                        </td>
+                      </tr>
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          ))
+        )}
+
+        <p className="aluno-horario-doc-foot">
+          Documento gerado em {dataEmissao} às {horaEmissao} — DC Digital
+        </p>
       </div>
     </div>
   );
