@@ -13,6 +13,7 @@ import { classeElipseNota } from '../utils/corNota';
 
 import BoletimTab from '../components/portal/BoletimTab';
 import HorarioTab from '../components/portal/HorarioTab';
+import HistoricoTab from '../components/portal/HistoricoTab';
 import { getEscolaLogo } from '../utils/escolaUtils';
 
 interface AlunoData {
@@ -63,7 +64,7 @@ const SECOES_ALUNO: { id: SecaoAluno; label: string; icon: LucideIcon }[] = [
   { id: 'declaracao', label: 'Declaração', icon: Newspaper },
 ];
 
-const SECOES_SEM_FUNCAO = new Set<SecaoAluno>(['historico', 'diario', 'atividades', 'declaracao']);
+const SECOES_SEM_FUNCAO = new Set<SecaoAluno>(['diario', 'atividades', 'declaracao']);
 
 const MOTIVOS_ALUNO: { Icon: LucideIcon; top: string; left: string; rot: number; size: number }[] = [
   { Icon: BookOpen, top: '7%', left: '4%', rot: -16, size: 54 },
@@ -759,6 +760,21 @@ export default function PortalAluno() {
                   turma_ano: alunoData.turma_ano,
                   ensino_modalidade: alunoData.ensino_modalidade,
                 }}
+              />
+            )}
+            {alunoData && secao === 'historico' && (
+              <HistoricoTab
+                aluno={{
+                  nome: alunoData.nome,
+                  matricula: alunoData.matricula,
+                  escola_nome: alunoData.escola_nome,
+                  turma_nome: alunoData.turma_nome,
+                  turma_turno: alunoData.turma_turno,
+                  turma_ano: alunoData.turma_ano,
+                  ensino_modalidade: alunoData.ensino_modalidade,
+                }}
+                notas={notas}
+                frequencias={frequencias}
               />
             )}
             {alunoData && secao === 'boletim' && (
