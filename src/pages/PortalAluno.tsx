@@ -14,6 +14,7 @@ import BoletimTab from '../components/portal/BoletimTab';
 import HorarioTab from '../components/portal/HorarioTab';
 import HistoricoTab from '../components/portal/HistoricoTab';
 import DiarioTab, { type DiarioAba } from '../components/portal/DiarioTab';
+import DeclaracaoTab from '../components/portal/DeclaracaoTab';
 import { getEscolaLogo } from '../utils/escolaUtils';
 
 interface AlunoData {
@@ -64,7 +65,7 @@ const SECOES_ALUNO: { id: SecaoAluno; label: string; icon: LucideIcon }[] = [
   { id: 'declaracao', label: 'Declaração', icon: Newspaper },
 ];
 
-const SECOES_SEM_FUNCAO = new Set<SecaoAluno>(['atividades', 'declaracao']);
+const SECOES_SEM_FUNCAO = new Set<SecaoAluno>(['atividades']);
 
 const DIARIO_ITENS: { id: DiarioAba; label: string }[] = [
   { id: 'conteudo', label: 'Conteúdo' },
@@ -550,6 +551,31 @@ export default function PortalAluno() {
                 alunoData={alunoData}
                 notas={notas}
                 frequencias={frequencias}
+              />
+            )}
+            {alunoData && secao === 'declaracao' && (
+              <DeclaracaoTab
+                aluno={{
+                  nome: alunoData.nome,
+                  matricula: alunoData.matricula,
+                  numero_aluno: alunoData.numero_aluno,
+                  data_nascimento: alunoData.data_nascimento,
+                  nome_responsavel: alunoData.nome_responsavel,
+                  escola_nome: alunoData.escola_nome,
+                  escola_inep: alunoData.escola_inep,
+                  escola_endereco: alunoData.escola_endereco,
+                  escola_diretor: alunoData.escola_diretor,
+                  escola_secretario: alunoData.escola_secretario,
+                  escola_logo_url: alunoData.escola_logo_url,
+                  turma_nome: alunoData.turma_nome,
+                  turma_turno: alunoData.turma_turno,
+                  turma_ano: alunoData.turma_ano,
+                  ensino_modalidade: alunoData.ensino_modalidade,
+                }}
+                avaliacaoFrequencia={avaliacaoFrequencia}
+                totalAulas={totalAulas}
+                faltas={faltas}
+                faltasJustificadas={faltasJustificadas}
               />
             )}
             {SECOES_SEM_FUNCAO.has(secao) && (
