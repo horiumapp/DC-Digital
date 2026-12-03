@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getEscolaLogo, isNomeValido, LOGO_PADRAO_SEMED } from '../../utils/escolaUtils';
+import { imprimirComNomeArquivo, nomeArquivoRelatorioAluno } from '../../utils/printRelatorio';
 
 export interface HorarioAlunoInfo {
   nome: string;
@@ -147,7 +148,7 @@ export default function HorarioTab({ aluno }: HorarioTabProps) {
   const horaEmissao = emitidoEm.toLocaleTimeString('pt-BR');
 
   const baixarPdf = () => {
-    window.print();
+    imprimirComNomeArquivo(nomeArquivoRelatorioAluno('Horario', aluno.nome));
   };
 
   if (loading) {

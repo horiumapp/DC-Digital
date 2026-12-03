@@ -1,3 +1,31 @@
+/** Nome sugerido ao salvar PDF: Tipo_Nome do Aluno */
+export function nomeArquivoRelatorioAluno(tipo: string, nomeAluno?: string | null): string {
+  const tipoLimpo = String(tipo || 'Relatorio')
+    .replace(/[\\/:*?"<>|]+/g, '')
+    .replace(/\s+/g, '')
+    .trim() || 'Relatorio';
+  const nome = String(nomeAluno || 'Aluno')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || 'Aluno';
+  return `${tipoLimpo}_${nome}`;
+}
+
+/** Define o título do documento para o nome do PDF e imprime. */
+export function imprimirComNomeArquivo(nomeArquivo: string): void {
+  const tituloAnterior = document.title;
+  document.title = nomeArquivo;
+  const restaurar = () => {
+    document.title = tituloAnterior;
+    window.removeEventListener('afterprint', restaurar);
+  };
+  window.addEventListener('afterprint', restaurar);
+  window.print();
+  window.setTimeout(restaurar, 1500);
+}
+
 /**
  * Prepara a impressão de um relatório ocultando o app (#root) e movendo
  * o nó imprimível para o body — evita página em branco / cabeçalho no

@@ -3,6 +3,7 @@ import { Download, Printer } from 'lucide-react';
 import { getBimestrePorData } from '../../utils/dateUtils';
 import { classeElipseNota, classeTextoNota, limitePontosBimestre } from '../../utils/corNota';
 import BoletimDocumento, { AlunoBoletimData, NotaBoletimItem, FrequenciaBoletimItem } from '../boletim/BoletimDocumento';
+import { imprimirComNomeArquivo, nomeArquivoRelatorioAluno } from '../../utils/printRelatorio';
 
 export type AlunoData = AlunoBoletimData;
 export type NotaItem = NotaBoletimItem;
@@ -60,8 +61,7 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
         pdf.addImage(imagem, 'JPEG', 0, posicao, largura, alturaImagem);
         restante -= alturaPagina;
       }
-      const nomeArquivo = (alunoData.nome || 'Aluno').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim();
-      pdf.save(`Boletim-${nomeArquivo}.pdf`);
+      pdf.save(`${nomeArquivoRelatorioAluno('Boletim', alunoData.nome)}.pdf`);
     } catch {
       setErroPdf('Não foi possível gerar o PDF. Tente de novo.');
     } finally {
@@ -75,7 +75,7 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
       void salvarPdf();
       return;
     }
-    window.print();
+    imprimirComNomeArquivo(nomeArquivoRelatorioAluno('Boletim', alunoData.nome));
   };
 
   const resumoDisciplinas = disciplinas.map(disciplina => {

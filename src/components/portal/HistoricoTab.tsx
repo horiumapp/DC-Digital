@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Download, Construction, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getEscolaLogo, isNomeValido, LOGO_PADRAO_SEMED } from '../../utils/escolaUtils';
+import { imprimirComNomeArquivo, nomeArquivoRelatorioAluno } from '../../utils/printRelatorio';
 
 export interface HistoricoAlunoInfo {
   nome: string;
@@ -122,7 +123,7 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
   };
 
   const baixarPdf = () => {
-    window.print();
+    imprimirComNomeArquivo(nomeArquivoRelatorioAluno('Historico', aluno.nome));
   };
 
   if (loading) {
