@@ -398,6 +398,7 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
           ))
         )}
 
+        <p className="aluno-doc-cidade-data">Lábrea-AM, {dataEmissao}</p>
         <p className="aluno-horario-doc-foot">
           Documento gerado em {dataEmissao} às {horaEmissao} — DC Digital
         </p>

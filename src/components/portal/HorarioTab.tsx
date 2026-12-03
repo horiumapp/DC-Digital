@@ -333,6 +333,7 @@ export default function HorarioTab({ aluno }: HorarioTabProps) {
           </div>
         )}
 
+        <p className="aluno-doc-cidade-data">Lábrea-AM, {dataEmissao}</p>
         <p className="aluno-horario-doc-foot">
           Horário emitido através do Portal do Aluno em {dataEmissao} às {horaEmissao}.
         </p>

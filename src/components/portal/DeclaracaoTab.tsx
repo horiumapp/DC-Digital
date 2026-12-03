@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { getEscolaLogo, isNomeValido, LOGO_PADRAO_SEMED } from '../../utils/escolaUtils';
 import { nomeArquivoRelatorioAluno, salvarElementoComoPdf } from '../../utils/printRelatorio';
 import type { AvaliacaoFrequencia } from '../../utils/regraFrequenciaLdb';
+import { useToast } from '../common/Toast';
 
 export interface DeclaracaoAlunoInfo {
   nome: string;
@@ -86,6 +87,50 @@ function filtroEnsino(anos: AnoHistorico[], tipo: 'fundamental' | 'medio') {
   });
 }
 
+type EtapaCurso = 'fundamental' | 'medio' | 'pos_medio';
+
+/** Etapa atual do aluno — conclusão/histórico só após concluir a etapa. */
+function detectarEtapaCurso(modalidade: string, turmaNome: string): EtapaCurso {
+  const texto = `${modalidade} ${turmaNome}`
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (/concluinte|concluido|egresso|formado|pos[-\s]?medio/.test(texto)) {
+    return 'pos_medio';
+  }
+
+  const eMedio = /ensino medio|\bmedio\b|\bem\b|1[aa]\s*serie|2[aa]\s*serie|3[aa]\s*serie/.test(texto)
+    && !/fundamental|anos iniciais|anos finais|\bef[12]\b/.test(texto);
+
+  if (eMedio || (/medio/.test(texto) && !/fundamental/.test(texto))) {
+    return 'medio';
+  }
+
+  return 'fundamental';
+}
+
+function documentoDisponivel(id: DocumentoId, etapa: EtapaCurso): boolean {
+  if (id === 'frequencia' || id === 'transferencia' || id === 'historico-fundamental') {
+    return true;
+  }
+  // Conclusão do Fundamental: só depois de concluir (já no Médio).
+  if (id === 'conclusao-fundamental') {
+    return etapa === 'medio' || etapa === 'pos_medio';
+  }
+  // Histórico do Médio: a partir do Médio.
+  if (id === 'historico-medio') {
+    return etapa === 'medio' || etapa === 'pos_medio';
+  }
+  // Conclusão do Médio: só após concluir o Médio.
+  if (id === 'conclusao-medio') {
+    return etapa === 'pos_medio';
+  }
+  return true;
+}
+
+const AVISO_SEM_DADOS = 'Não foram encontrados dados para geração desta declaração.';
+
 export default function DeclaracaoTab({
   aluno,
   avaliacaoFrequencia,
@@ -93,6 +138,7 @@ export default function DeclaracaoTab({
   faltas,
   faltasJustificadas,
 }: DeclaracaoTabProps) {
+  const { showWarning } = useToast();
   const [documento, setDocumento] = useState<DocumentoId | null>(null);
   const [historico, setHistorico] = useState<AnoHistorico[]>([]);
   const [imprimindo, setImprimindo] = useState(false);
@@ -108,6 +154,14 @@ export default function DeclaracaoTab({
   const dataEmissao = emitidoEm.toLocaleDateString('pt-BR');
   const horaEmissao = emitidoEm.toLocaleTimeString('pt-BR');
   const cidadeData = `Lábrea-AM, ${dataEmissao}`;
+  const etapaCurso = useMemo(
+    () => detectarEtapaCurso(aluno.ensino_modalidade, aluno.turma_nome),
+    [aluno.ensino_modalidade, aluno.turma_nome],
+  );
+  const documentosVisiveis = useMemo(
+    () => DOCUMENTOS.filter(item => documentoDisponivel(item.id, etapaCurso)),
+    [etapaCurso],
+  );
 
   const docMeta = useMemo(
     () => DOCUMENTOS.find(item => item.id === documento) || null,
@@ -142,6 +196,12 @@ export default function DeclaracaoTab({
   const baixar = async (id: DocumentoId) => {
     const meta = DOCUMENTOS.find(item => item.id === id);
     if (!meta || imprimindo) return;
+
+    if (!documentoDisponivel(id, etapaCurso)) {
+      showWarning(AVISO_SEM_DADOS);
+      return;
+    }
+
     setImprimindo(true);
     setErroPdf('');
     setDocumento(id);
@@ -149,7 +209,19 @@ export default function DeclaracaoTab({
     try {
       if (id.startsWith('historico') || id === 'transferencia') {
         const { data } = await supabase.rpc('get_historico_aluno');
-        setHistorico(mapearHistorico(data));
+        const lista = mapearHistorico(data);
+        setHistorico(lista);
+
+        if (id === 'historico-fundamental' && filtroEnsino(lista, 'fundamental').length === 0) {
+          showWarning(AVISO_SEM_DADOS);
+          setImprimindo(false);
+          return;
+        }
+        if (id === 'historico-medio' && filtroEnsino(lista, 'medio').length === 0) {
+          showWarning(AVISO_SEM_DADOS);
+          setImprimindo(false);
+          return;
+        }
       }
 
       await new Promise(resolve => window.setTimeout(resolve, 280));
@@ -208,7 +280,7 @@ export default function DeclaracaoTab({
         <h2>Declaração</h2>
         <p>Clique no link abaixo para realizar o download do documento.</p>
         <ul className="aluno-declaracao-lista">
-          {DOCUMENTOS.map(item => (
+          {documentosVisiveis.map(item => (
             <li key={item.id}>
               <button type="button" onClick={() => baixar(item.id)} disabled={imprimindo}>
                 {imprimindo && documento === item.id ? (
@@ -361,7 +433,7 @@ export default function DeclaracaoTab({
           </div>
 
           <div className="aluno-declaracao-doc-assinaturas">
-            <p>{cidadeData}</p>
+            <p className="aluno-doc-cidade-data">{cidadeData}</p>
             <div className="aluno-declaracao-doc-linhas">
               <div>
                 <span className="dec-assinatura-linha" />
