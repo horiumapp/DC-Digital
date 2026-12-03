@@ -152,8 +152,7 @@ export default function DeclaracaoTab({
         setHistorico(mapearHistorico(data));
       }
 
-      // Espera o React pintar o documento oculto antes de capturar.
-      await new Promise(resolve => window.setTimeout(resolve, 250));
+      await new Promise(resolve => window.setTimeout(resolve, 280));
       await salvarElementoComoPdf(
         'aluno-declaracao-print',
         nomeArquivoRelatorioAluno(meta.label, aluno.nome),
@@ -165,82 +164,15 @@ export default function DeclaracaoTab({
     }
   };
 
-  const cabecalho = (
-    <div className="aluno-horario-doc-header">
-      <div className="aluno-horario-doc-brand">
-        <img
-          src={logoEscola}
-          alt={`Logo da ${aluno.escola_nome}`}
-          onError={(e) => {
-            if (!e.currentTarget.src.endsWith(LOGO_PADRAO_SEMED)) {
-              e.currentTarget.src = LOGO_PADRAO_SEMED;
-            }
-          }}
-        />
-        <h2>{aluno.escola_nome || 'Escola'}</h2>
-      </div>
-      <div className="aluno-horario-doc-divider" />
-      <div className="aluno-horario-doc-escola">
-        <p><strong>ESCOLA:</strong> {aluno.escola_nome}</p>
-        <p><strong>ENDEREÇO:</strong> {aluno.escola_endereco || '—'}</p>
-        <p><strong>INEP:</strong> {aluno.escola_inep || '—'}</p>
-        <p><strong>DIRETOR(A):</strong> {diretorExibicao || '—'}</p>
-        {secretarioExibicao && <p><strong>SECRETÁRIO(A):</strong> {secretarioExibicao}</p>}
-        <p><strong>DATA EMISSÃO:</strong> {dataEmissao}</p>
-      </div>
-    </div>
-  );
-
-  const blocoAluno = (
-    <div className="aluno-horario-doc-aluno">
-      <div className="row">
-        <div className="cell w-matricula">
-          <span>Matrícula</span>
-          <strong>{aluno.matricula || '—'}</strong>
-        </div>
-        <div className="cell w-numero">
-          <span>Nº Aluno</span>
-          <strong>{aluno.numero_aluno || '—'}</strong>
-        </div>
-        <div className="cell flex-1">
-          <span>Nome do Aluno</span>
-          <strong>{aluno.nome}</strong>
-        </div>
-        <div className="cell w-inep">
-          <span>Nascimento</span>
-          <strong>{formatDataBr(aluno.data_nascimento)}</strong>
-        </div>
-      </div>
-      <div className="row">
-        <div className="cell flex-1">
-          <span>Ensino / Projeto</span>
-          <strong>{aluno.ensino_modalidade}</strong>
-        </div>
-        <div className="cell w-ano">
-          <span>Ano</span>
-          <strong>{aluno.turma_ano}</strong>
-        </div>
-        <div className="cell w-turma">
-          <span>Turma</span>
-          <strong>{aluno.turma_nome || '—'}</strong>
-        </div>
-        <div className="cell w-turno">
-          <span>Turno</span>
-          <strong>{aluno.turma_turno || '—'}</strong>
-        </div>
-      </div>
-    </div>
-  );
-
   const tabelaHistorico = (
     anosHistorico.length === 0 ? (
-      <p className="aluno-declaracao-doc-texto">Não há registros de histórico escolar disponíveis para este filtro.</p>
+      <p className="dec-texto">Não há registros de histórico escolar disponíveis para este filtro.</p>
     ) : (
       anosHistorico.map(ano => (
-        <section key={`${ano.ano_letivo}-${ano.escola_nome}-${ano.fase}`} className="aluno-declaracao-doc-ano">
+        <section key={`${ano.ano_letivo}-${ano.escola_nome}-${ano.fase}`} className="dec-historico-ano">
           <h4>{ano.ano_letivo} — {ano.escola_nome} — {ano.fase}</h4>
           {ano.disciplinas.length > 0 ? (
-            <table className="aluno-historico-doc-detail">
+            <table className="dec-hist-table">
               <thead>
                 <tr>
                   <th>Componente</th>
@@ -293,101 +225,133 @@ export default function DeclaracaoTab({
 
       {documento && docMeta && (
         <div id="aluno-declaracao-print" className="aluno-declaracao-doc">
-          {cabecalho}
+          <div className="aluno-horario-doc-header">
+            <div className="aluno-horario-doc-brand">
+              <img
+                src={logoEscola}
+                alt={`Logo da ${aluno.escola_nome}`}
+                onError={(e) => {
+                  if (!e.currentTarget.src.endsWith(LOGO_PADRAO_SEMED)) {
+                    e.currentTarget.src = LOGO_PADRAO_SEMED;
+                  }
+                }}
+              />
+              <h2>{aluno.escola_nome || 'Escola'}</h2>
+            </div>
+            <div className="aluno-horario-doc-divider" />
+            <div className="aluno-horario-doc-escola">
+              <p><strong>ESCOLA:</strong> {aluno.escola_nome}</p>
+              <p><strong>ENDEREÇO:</strong> {aluno.escola_endereco || '—'}</p>
+              <p><strong>INEP:</strong> {aluno.escola_inep || '—'}</p>
+              <p><strong>DIRETOR(A):</strong> {diretorExibicao || '—'}</p>
+              {secretarioExibicao && <p><strong>SECRETÁRIO(A):</strong> {secretarioExibicao}</p>}
+              <p><strong>DATA EMISSÃO:</strong> {dataEmissao}</p>
+            </div>
+          </div>
+
           <div className="aluno-horario-doc-title">{docMeta.titulo}</div>
-          {blocoAluno}
 
-          {documento === 'frequencia' && (
-            <div className="aluno-declaracao-doc-corpo">
-              <p className="aluno-declaracao-doc-texto">
-                Declaramos, para os devidos fins, que o(a) estudante <strong>{aluno.nome}</strong>,
-                matrícula <strong>{aluno.matricula || '—'}</strong>, encontra-se regularmente matriculado(a)
-                nesta unidade de ensino, na turma <strong>{aluno.turma_nome}</strong>, turno <strong>{aluno.turma_turno || '—'}</strong>,
-                no ano letivo de <strong>{aluno.turma_ano}</strong>.
-              </p>
-              <p className="aluno-declaracao-doc-texto">
-                Conforme os registros do diário digital até a presente data, a frequência escolar calculada é de{' '}
-                <strong>{avaliacaoFrequencia.frequenciaExibicao}</strong>
-                {avaliacaoFrequencia.calculada
-                  ? `, com ${totalAulas} tempo(s) de aula registrados, ${faltas} falta(s) e ${faltasJustificadas} falta(s) justificada(s).`
-                  : '.'}
-              </p>
-              <p className="aluno-declaracao-doc-texto">
-                Esta declaração é emitida a pedido do(a) interessado(a) e tem validade para comprovação de frequência escolar.
-              </p>
+          <div className="aluno-horario-doc-aluno">
+            <div className="row">
+              <div className="cell w-matricula">
+                <span>Matrícula</span>
+                <strong>{aluno.matricula || '—'}</strong>
+              </div>
+              <div className="cell w-numero">
+                <span>Nº Aluno</span>
+                <strong>{aluno.numero_aluno || '—'}</strong>
+              </div>
+              <div className="cell flex-1">
+                <span>Nome do Aluno</span>
+                <strong>{aluno.nome}</strong>
+              </div>
+              <div className="cell w-inep">
+                <span>Nascimento</span>
+                <strong>{formatDataBr(aluno.data_nascimento)}</strong>
+              </div>
             </div>
-          )}
+            <div className="row">
+              <div className="cell flex-1">
+                <span>Ensino / Projeto</span>
+                <strong>{aluno.ensino_modalidade}</strong>
+              </div>
+              <div className="cell w-ano">
+                <span>Ano</span>
+                <strong>{aluno.turma_ano}</strong>
+              </div>
+              <div className="cell w-turma">
+                <span>Turma</span>
+                <strong>{aluno.turma_nome || '—'}</strong>
+              </div>
+              <div className="cell w-turno">
+                <span>Turno</span>
+                <strong>{aluno.turma_turno || '—'}</strong>
+              </div>
+            </div>
+          </div>
 
-          {documento === 'conclusao-fundamental' && (
-            <div className="aluno-declaracao-doc-corpo">
-              <p className="aluno-declaracao-doc-texto">
-                Declaramos, para os devidos fins, que o(a) estudante <strong>{aluno.nome}</strong>,
-                nascido(a) em <strong>{formatDataBr(aluno.data_nascimento)}</strong>, matrícula <strong>{aluno.matricula || '—'}</strong>,
-                concluiu ou encontra-se em processo de conclusão do <strong>Ensino Fundamental</strong>,
-                conforme os registros escolares disponíveis nesta instituição para o ano letivo de <strong>{aluno.turma_ano}</strong>.
-              </p>
-              <p className="aluno-declaracao-doc-texto">
-                Modalidade/etapa atual: <strong>{aluno.ensino_modalidade}</strong> — turma <strong>{aluno.turma_nome}</strong>.
-              </p>
-              <p className="aluno-declaracao-doc-texto">
-                A presente declaração não substitui o histórico escolar oficial, quando este for exigido pelo órgão solicitante.
-              </p>
-            </div>
-          )}
+          <div className="dec-corpo">
+            {documento === 'frequencia' && (
+              <>
+                <p className="dec-texto is-destaque">
+                  Declaramos para os devidos fins que o(a) aluno(a) acima identificado(a),
+                  encontra-se matriculado(a) e frequentando este Estabelecimento de Ensino.
+                </p>
+                {avaliacaoFrequencia.calculada && (
+                  <p className="dec-texto is-secundario">
+                    Frequência registrada no diário digital até a presente data:{' '}
+                    <strong>{avaliacaoFrequencia.frequenciaExibicao}</strong>
+                    {' '}({totalAulas} tempos · {faltas} faltas · {faltasJustificadas} justificadas).
+                  </p>
+                )}
+              </>
+            )}
 
-          {documento === 'conclusao-medio' && (
-            <div className="aluno-declaracao-doc-corpo">
-              <p className="aluno-declaracao-doc-texto">
-                Declaramos, para os devidos fins, que o(a) estudante <strong>{aluno.nome}</strong>,
-                nascido(a) em <strong>{formatDataBr(aluno.data_nascimento)}</strong>, matrícula <strong>{aluno.matricula || '—'}</strong>,
-                concluiu ou encontra-se em processo de conclusão do <strong>Ensino Médio</strong>,
-                conforme os registros escolares disponíveis nesta instituição para o ano letivo de <strong>{aluno.turma_ano}</strong>.
+            {documento === 'conclusao-fundamental' && (
+              <p className="dec-texto is-destaque">
+                Declaramos para os devidos fins que o(a) aluno(a) acima identificado(a)
+                concluiu ou encontra-se em processo de conclusão do Ensino Fundamental,
+                conforme os registros escolares disponíveis neste Estabelecimento de Ensino.
               </p>
-              <p className="aluno-declaracao-doc-texto">
-                Modalidade/etapa atual: <strong>{aluno.ensino_modalidade}</strong> — turma <strong>{aluno.turma_nome}</strong>.
-              </p>
-              <p className="aluno-declaracao-doc-texto">
-                A presente declaração não substitui o histórico escolar oficial, quando este for exigido pelo órgão solicitante.
-              </p>
-            </div>
-          )}
+            )}
 
-          {(documento === 'historico-fundamental' || documento === 'historico-medio') && (
-            <div className="aluno-declaracao-doc-corpo">
-              {tabelaHistorico}
-            </div>
-          )}
-
-          {documento === 'transferencia' && (
-            <div className="aluno-declaracao-doc-corpo">
-              <p className="aluno-declaracao-doc-texto">
-                Guia de transferência do(a) estudante <strong>{aluno.nome}</strong>, matrícula <strong>{aluno.matricula || '—'}</strong>,
-                regularmente vinculado(a) a esta unidade de ensino.
+            {documento === 'conclusao-medio' && (
+              <p className="dec-texto is-destaque">
+                Declaramos para os devidos fins que o(a) aluno(a) acima identificado(a)
+                concluiu ou encontra-se em processo de conclusão do Ensino Médio,
+                conforme os registros escolares disponíveis neste Estabelecimento de Ensino.
               </p>
-              <table className="aluno-declaracao-doc-tabela">
-                <tbody>
-                  <tr><th>Estabelecimento de origem</th><td>{aluno.escola_nome}</td></tr>
-                  <tr><th>INEP</th><td>{aluno.escola_inep || '—'}</td></tr>
-                  <tr><th>Endereço</th><td>{aluno.escola_endereco || '—'}</td></tr>
-                  <tr><th>Aluno(a)</th><td>{aluno.nome}</td></tr>
-                  <tr><th>Data de nascimento</th><td>{formatDataBr(aluno.data_nascimento)}</td></tr>
-                  <tr><th>Responsável</th><td>{aluno.nome_responsavel || '—'}</td></tr>
-                  <tr><th>Ano letivo</th><td>{aluno.turma_ano}</td></tr>
-                  <tr><th>Turma / Turno</th><td>{aluno.turma_nome} / {aluno.turma_turno || '—'}</td></tr>
-                  <tr><th>Ensino</th><td>{aluno.ensino_modalidade}</td></tr>
-                  <tr><th>Frequência atual</th><td>{avaliacaoFrequencia.frequenciaExibicao}</td></tr>
-                  <tr><th>Estabelecimento de destino</th><td>________________________________</td></tr>
-                  <tr><th>Motivo da transferência</th><td>________________________________</td></tr>
-                </tbody>
-              </table>
-              {anosHistorico.length > 0 && (
-                <>
-                  <h4 className="aluno-declaracao-doc-subtitulo">Resumo do histórico disponível</h4>
-                  {tabelaHistorico}
-                </>
-              )}
-            </div>
-          )}
+            )}
+
+            {(documento === 'historico-fundamental' || documento === 'historico-medio') && (
+              <div className="dec-historico-bloco">{tabelaHistorico}</div>
+            )}
+
+            {documento === 'transferencia' && (
+              <>
+                <p className="dec-texto is-destaque">
+                  Guia de transferência do(a) aluno(a) acima identificado(a),
+                  regularmente vinculado(a) a este Estabelecimento de Ensino.
+                </p>
+                <table className="dec-transfer">
+                  <tbody>
+                    <tr><th>Estabelecimento de origem</th><td>{aluno.escola_nome}</td></tr>
+                    <tr><th>INEP</th><td>{aluno.escola_inep || '—'}</td></tr>
+                    <tr><th>Responsável</th><td>{aluno.nome_responsavel || '—'}</td></tr>
+                    <tr><th>Frequência atual</th><td>{avaliacaoFrequencia.frequenciaExibicao}</td></tr>
+                    <tr><th>Estabelecimento de destino</th><td>________________________________</td></tr>
+                    <tr><th>Motivo da transferência</th><td>________________________________</td></tr>
+                  </tbody>
+                </table>
+                {anosHistorico.length > 0 && (
+                  <div className="dec-historico-bloco">
+                    <h4 className="dec-subtitulo">Resumo do histórico disponível</h4>
+                    {tabelaHistorico}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
           <div className="aluno-declaracao-doc-assinaturas">
             <p>{cidadeData}</p>

@@ -98,14 +98,17 @@ body{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transpa
 .aluno-declaracao-lista button:disabled{opacity:.65;text-decoration:none}
 .aluno-declaracao-erro{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#fcebf1;color:#9b4060;font-size:13px;font-weight:650}
 .aluno-declaracao-doc{display:none}
-.aluno-declaracao-doc-corpo{margin:16px 0}
-.aluno-declaracao-doc-texto{margin:0 0 14px;font-size:12px;line-height:1.7;color:#222;text-align:justify}
-.aluno-declaracao-doc-subtitulo{margin:18px 0 10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
-.aluno-declaracao-doc-ano{margin:0 0 14px}
-.aluno-declaracao-doc-ano h4{margin:0 0 8px;font-size:11px;font-weight:800}
-.aluno-declaracao-doc-tabela{width:100%;border-collapse:collapse;margin:12px 0 18px}
-.aluno-declaracao-doc-tabela th,.aluno-declaracao-doc-tabela td{border:1px solid #000;padding:8px 10px;font-size:11px;text-align:left;vertical-align:top}
-.aluno-declaracao-doc-tabela th{width:34%;background:#f7f4ff;font-weight:800;text-transform:uppercase;font-size:9px;letter-spacing:.04em}
+.dec-corpo{min-height:160px;padding:18px 4px 8px}
+.dec-texto{margin:0 0 14px;font-size:13px;line-height:1.65;color:#111}
+.dec-texto.is-destaque{text-align:center;max-width:520px;margin:36px auto 28px;font-size:14px;line-height:1.7}
+.dec-texto.is-secundario{text-align:center;font-size:11px;color:#333}
+.dec-transfer,.dec-hist-table{width:100%;border-collapse:collapse;margin:10px 0 16px}
+.dec-transfer th,.dec-transfer td,.dec-hist-table th,.dec-hist-table td{border:1px solid #000;padding:6px 8px;font-size:10px;text-align:left;vertical-align:top}
+.dec-transfer th{width:36%;background:#f3f3f3;font-size:8px;text-transform:uppercase;letter-spacing:.04em}
+.dec-hist-table th{background:#f3f3f3;font-size:8px;text-transform:uppercase}
+.dec-hist-table td:nth-child(2),.dec-hist-table td:nth-child(3),.dec-hist-table td:nth-child(4),.dec-hist-table td:nth-child(5),.dec-hist-table th:nth-child(2),.dec-hist-table th:nth-child(3),.dec-hist-table th:nth-child(4),.dec-hist-table th:nth-child(5){text-align:center;width:64px}
+.dec-historico-ano{margin:0 0 12px}
+.dec-historico-ano h4,.dec-subtitulo{margin:0 0 6px;font-size:10px;font-weight:800;text-transform:uppercase}
 .aluno-declaracao-doc-assinaturas{margin-top:28px;text-align:center}
 .aluno-declaracao-doc-assinaturas>p{margin:0 0 36px;font-size:12px}
 .aluno-declaracao-doc-linhas{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:520px;margin:0 auto}
