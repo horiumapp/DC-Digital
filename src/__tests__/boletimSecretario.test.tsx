@@ -45,8 +45,8 @@ describe('BoletimTab - Exibição de Secretário(a) e Diretor(a)', () => {
     // No cabeçalho deve exibir o secretário
     expect(screen.getByText(/SECRETÁRIO\(A\):/i)).toBeTruthy();
 
-    // No rodapé deve exibir o cargo do secretário e seu nome na assinatura
-    expect(screen.getByText('SECRETÁRIO(A) ESCOLAR')).toBeTruthy();
+    // No rodapé: Secretário(a) à esquerda e Diretor(a) à direita
+    expect(screen.getByText('SECRETÁRIO(A)')).toBeTruthy();
     const secNameElements = screen.getAllByText('Vinicius');
     expect(secNameElements.length).toBe(2); // 1 no cabeçalho e 1 na assinatura
 
@@ -69,9 +69,9 @@ describe('BoletimTab - Exibição de Secretário(a) e Diretor(a)', () => {
       />
     );
 
-    // Na assinatura do rodapé, quando não há nome, deve usar o fallback "SECRETÁRIO(A)"
-    expect(screen.getByText('SECRETÁRIO(A) ESCOLAR')).toBeTruthy();
+    // Na assinatura do rodapé, o cargo permanece SECRETÁRIO(A) (sem "ESCOLAR")
     expect(screen.getByText('SECRETÁRIO(A)')).toBeTruthy();
+    expect(screen.queryByText('SECRETÁRIO(A) ESCOLAR')).toBeNull();
 
     // No cabeçalho, não deve exibir a linha SECRETÁRIO(A):
     expect(screen.queryByText(/SECRETÁRIO\(A\):/i)).toBeNull();
@@ -99,9 +99,9 @@ describe('BoletimTab - Exibição de Secretário(a) e Diretor(a)', () => {
     expect(screen.getByText(/DIRETOR\(A\):/i)).toBeTruthy();
     expect(screen.queryByText(/SECRETÁRIO\(A\):/i)).toBeNull();
 
-    // Nas assinaturas: exibe os títulos institucionais como fallback
-    expect(screen.getByText('SECRETÁRIO(A) ESCOLAR')).toBeTruthy();
+    // Nas assinaturas: Secretário(a) à esquerda e Diretor(a) à direita, sem "ESCOLAR"
     expect(screen.getByText('SECRETÁRIO(A)')).toBeTruthy();
+    expect(screen.queryByText('SECRETÁRIO(A) ESCOLAR')).toBeNull();
     expect(screen.getAllByText('DIRETOR(A)').length).toBeGreaterThan(0);
   });
 
