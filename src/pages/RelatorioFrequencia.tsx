@@ -14,6 +14,8 @@ import {
   escolaTrabalhoRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
   nomeProfessorRelatorio,
+  nomeSecretarioRelatorio,
+  nomeDiretorRelatorio,
 } from '../utils/relatorioFiltro';
 import {
   calcularFrequenciaLdb,
@@ -695,8 +697,18 @@ export default function RelatorioFrequencia() {
           </table>
 
           <div className="signatures">
-            <div><div className="sig-line">ASSINATURA DO PROFESSOR(A)</div></div>
-            <div><div className="sig-line">ASSINATURA DA COORDENAÇÃO PEDAGÓGICA</div></div>
+            <div>
+              <div className="sig-line">SECRETÁRIO(A)</div>
+              {nomeSecretarioRelatorio(selectedTurmaObj, user) && (
+                <div className="text-[7px] text-center mt-0.5">{nomeSecretarioRelatorio(selectedTurmaObj, user)}</div>
+              )}
+            </div>
+            <div>
+              <div className="sig-line">DIRETOR(A)</div>
+              {nomeDiretorRelatorio(selectedTurmaObj, user) && (
+                <div className="text-[7px] text-center mt-0.5">{nomeDiretorRelatorio(selectedTurmaObj, user)}</div>
+              )}
+            </div>
           </div>
 
           <div className="print-footer">

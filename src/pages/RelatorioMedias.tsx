@@ -11,6 +11,8 @@ import {
   escolaTrabalhoRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
   nomeProfessorRelatorio,
+  nomeSecretarioRelatorio,
+  nomeDiretorRelatorio,
 } from '../utils/relatorioFiltro';
 import { useToast } from '../components/common/Toast';
 import { classeElipseNota, corNota, limitePontosBimestre } from '../utils/corNota';
@@ -465,12 +467,16 @@ export default function RelatorioMedias() {
             {/* Signatures Area */}
             <div className="signatures">
               <div className="sig-line">
-                {nomeProfessorRelatorio(selectedTurmaObj, user)}<br />
-                <span className="text-[7px] text-gray-500 font-normal uppercase">Professor(a)</span>
+                {nomeSecretarioRelatorio(selectedTurmaObj, user) || 'SECRETÁRIO(A)'}<br />
+                <span className="text-[7px] text-gray-500 font-normal uppercase">
+                  {nomeSecretarioRelatorio(selectedTurmaObj, user) ? 'Secretário(a)' : 'Assinatura'}
+                </span>
               </div>
               <div className="sig-line">
-                COORDENAÇÃO PEDAGÓGICA<br />
-                <span className="text-[7px] text-gray-500 font-normal uppercase">Assinatura</span>
+                {nomeDiretorRelatorio(selectedTurmaObj, user) || 'DIRETOR(A)'}<br />
+                <span className="text-[7px] text-gray-500 font-normal uppercase">
+                  {nomeDiretorRelatorio(selectedTurmaObj, user) ? 'Diretor(a)' : 'Assinatura'}
+                </span>
               </div>
             </div>
           </div>

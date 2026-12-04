@@ -145,7 +145,9 @@ export async function fetchTurmasRelatorio(user: { id: string; role: string; nam
             numero: numero,
             escolaId: t.escola_id || '',
             escolaNome: t.escola_nome || 'ESCOLA LOCAL',
-            professorNome: user.role === 'PROFESSOR' ? (user.name || null) : null
+            professorNome: user.role === 'PROFESSOR' ? (user.name || null) : null,
+            diretorNome: user.role === 'GESTOR' ? (user.name || null) : null,
+            secretarioNome: user.role === 'SECRETARIO' ? (user.name || null) : null
           });
         });
       });

@@ -1,5 +1,6 @@
 import { APP_CONFIG, getBimestreAtual } from '../config/appConfig';
 import { getBimestreNumero } from './dateUtils';
+import { isNomeValido } from './escolaUtils';
 
 export const MESES_RELATORIO = [
   'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
@@ -107,4 +108,30 @@ export function nomeProfessorRelatorio(
     if (nomeProf) return nomeProf.toUpperCase();
   }
   return 'NÃO IDENTIFICADO';
+}
+
+export function nomeSecretarioRelatorio(
+  turma?: { secretarioNome?: string | null } | null,
+  user?: { role?: string; name?: string | null } | null,
+): string {
+  const nome = (turma?.secretarioNome || '').trim();
+  if (isNomeValido(nome)) return nome.toUpperCase();
+  if (user?.role === 'SECRETARIO') {
+    const nomeUser = (user?.name || '').trim();
+    if (isNomeValido(nomeUser)) return nomeUser.toUpperCase();
+  }
+  return '';
+}
+
+export function nomeDiretorRelatorio(
+  turma?: { diretorNome?: string | null } | null,
+  user?: { role?: string; name?: string | null } | null,
+): string {
+  const nome = (turma?.diretorNome || '').trim();
+  if (isNomeValido(nome)) return nome.toUpperCase();
+  if (user?.role === 'GESTOR') {
+    const nomeUser = (user?.name || '').trim();
+    if (isNomeValido(nomeUser)) return nomeUser.toUpperCase();
+  }
+  return '';
 }

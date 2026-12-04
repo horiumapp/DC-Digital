@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { getBimestrePorData } from '../utils/dateUtils';
 import { Aluno, Avaliacao, Conteudo, Horario, Lancamento } from '../contexts/TurmaContext';
 import { isAlunoAtivo } from '../constants/authConstants';
+import { isNomeValido, obterEquipeEscolar } from '../utils/escolaUtils';
 
 /** Registro de frequência retornado pelo banco */
 export interface FrequenciaRecord {
@@ -40,18 +41,61 @@ export interface TurmaRelatorioInfo {
   escolaLogoUrl?: string | null;
   /** Nome do professor responsável pelo componente na turma (resolvido para relatórios). */
   professorNome?: string | null;
+  /** Nome do diretor(a) da escola (resolvido para assinaturas de relatórios). */
+  diretorNome?: string | null;
+  /** Nome do secretário(a) da escola (resolvido para assinaturas de relatórios). */
+  secretarioNome?: string | null;
 }
 
-function extrairEscolaJoin(escolas: unknown): { nome: string; logo_url: string | null } {
+function extrairEscolaJoin(escolas: unknown): {
+  nome: string;
+  logo_url: string | null;
+  diretor: string | null;
+  secretario: string | null;
+} {
   const row = Array.isArray(escolas) ? escolas[0] : escolas;
   const obj =
     row && typeof row === 'object'
-      ? (row as { nome?: string | null; logo_url?: string | null })
+      ? (row as {
+          nome?: string | null;
+          logo_url?: string | null;
+          diretor?: string | null;
+          secretario?: string | null;
+        })
       : null;
   return {
     nome: (obj?.nome || '').trim() || 'ESCOLA NÃO IDENTIFICADA',
     logo_url: obj?.logo_url ?? null,
+    diretor: obj?.diretor ?? null,
+    secretario: obj?.secretario ?? null,
   };
+}
+
+async function resolverEquipePorEscola(
+  turmasRaw: Array<{ escola_id?: string; escolas?: unknown }>,
+): Promise<Map<string, { diretorNome: string; secretarioNome: string }>> {
+  const escolaFallbacks = new Map<string, { diretor?: string | null; secretario?: string | null }>();
+  turmasRaw.forEach(t => {
+    if (!t.escola_id || escolaFallbacks.has(t.escola_id)) return;
+    const esc = extrairEscolaJoin(t.escolas);
+    escolaFallbacks.set(t.escola_id, { diretor: esc.diretor, secretario: esc.secretario });
+  });
+
+  const equipePorEscola = new Map<string, { diretorNome: string; secretarioNome: string }>();
+  await Promise.all(
+    Array.from(escolaFallbacks.entries()).map(async ([escolaId, fb]) => {
+      try {
+        const equipe = await obterEquipeEscolar(supabase, escolaId, fb.diretor, fb.secretario);
+        equipePorEscola.set(escolaId, equipe);
+      } catch {
+        equipePorEscola.set(escolaId, {
+          diretorNome: isNomeValido(fb.diretor) ? fb.diretor!.trim() : '',
+          secretarioNome: isNomeValido(fb.secretario) ? fb.secretario!.trim() : '',
+        });
+      }
+    }),
+  );
+  return equipePorEscola;
 }
 
 function extrairProfessorNomeJoin(professores: unknown): string | null {
@@ -614,7 +658,7 @@ export const TurmaService = {
     if (user.role === 'ADMIN' || user.role === 'GESTOR' || user.role === 'SECRETARIO') {
       let query = supabase
         .from('turmas')
-        .select('id, nome, turno, ensino, turma_codigo, escola_id, escolas(nome, logo_url)')
+        .select('id, nome, turno, ensino, turma_codigo, escola_id, escolas(nome, logo_url, diretor, secretario)')
         .order('nome');
 
       if (user.role === 'SECRETARIO' || user.role === 'GESTOR') {
@@ -717,6 +761,8 @@ export const TurmaService = {
         }
       }
 
+      const equipePorEscola = await resolverEquipePorEscola(todasTurmas);
+
       const finalTurmas: TurmaRelatorioInfo[] = [];
 
       todasTurmas.forEach(t => {
@@ -740,6 +786,7 @@ export const TurmaService = {
 
         comps.forEach(comp => {
           const escola = extrairEscolaJoin(t.escolas);
+          const equipe = equipePorEscola.get(t.escola_id);
           const compNorm = normalizarComponenteChave(comp);
           const turnoNorm = (t.turno || '').trim().toUpperCase();
           const profsSet =
@@ -763,6 +810,8 @@ export const TurmaService = {
             escolaNome: escola.nome,
             escolaLogoUrl: escola.logo_url,
             professorNome,
+            diretorNome: equipe?.diretorNome || null,
+            secretarioNome: equipe?.secretarioNome || null,
           });
         });
       });
@@ -806,13 +855,14 @@ export const TurmaService = {
           const orConditions = alocs.map(a => `and(escola_id.eq.${a.escola_id},turno.eq.${a.turno})`).join(',');
           const { data: turmasAlocadas, error: turmasError } = await supabase
             .from('turmas')
-            .select('*, escolas(nome, logo_url)')
+            .select('*, escolas(nome, logo_url, diretor, secretario)')
             .or(orConditions)
             .order('nome');
 
           if (turmasError) throw turmasError;
 
           if (turmasAlocadas) {
+            const equipePorEscola = await resolverEquipePorEscola(turmasAlocadas);
             const finalTurmas: TurmaRelatorioInfo[] = [];
             turmasAlocadas.forEach(t => {
               componentes.forEach(comp => {
@@ -829,6 +879,7 @@ export const TurmaService = {
                 }
 
                 const escola = extrairEscolaJoin(t.escolas);
+                const equipe = equipePorEscola.get(t.escola_id);
                 finalTurmas.push({
                   id: t.id,
                   nome: t.nome,
@@ -841,6 +892,8 @@ export const TurmaService = {
                   escolaNome: escola.nome,
                   escolaLogoUrl: escola.logo_url,
                   professorNome: profNome,
+                  diretorNome: equipe?.diretorNome || null,
+                  secretarioNome: equipe?.secretarioNome || null,
                 });
               });
             });

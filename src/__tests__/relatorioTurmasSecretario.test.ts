@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TurmaService } from '../services/turmaService';
-import { nomeProfessorRelatorio } from '../utils/relatorioFiltro';
+import {
+  nomeProfessorRelatorio,
+  nomeSecretarioRelatorio,
+  nomeDiretorRelatorio,
+} from '../utils/relatorioFiltro';
 import { supabase } from '../lib/supabase';
 
 vi.mock('../lib/supabase', () => ({
@@ -320,6 +324,77 @@ describe('Relatórios: fetchTurmasRelatorio e fetchAvaliacoes para SECRETARIO/GE
         { role: 'PROFESSOR', name: 'Maria Clara Souza' },
       ),
     ).toBe('MARIA CLARA SOUZA');
+  });
+
+  it('deve resolver diretorNome e secretarioNome da escola para assinaturas dos relatórios', async () => {
+    const mockSecretario = {
+      id: 'sec-123',
+      name: 'Vinicius',
+      role: 'SECRETARIO',
+      email: 'vinicius@escola.gov.br',
+      escola_id: 'escola-uuid-1',
+    };
+
+    const mockTurmas = [
+      {
+        id: 'turma-1',
+        nome: '1º Ano A',
+        turno: 'MANHÃ',
+        ensino: 'Ensino Fundamental',
+        turma_codigo: 'A',
+        escola_id: 'escola-uuid-1',
+        escolas: {
+          nome: 'Centro Esperança de Lábrea',
+          diretor: 'Diretor Fallback',
+          secretario: 'Secretário Fallback',
+        },
+      },
+    ];
+
+    (supabase.from as any).mockImplementation((table: string) => {
+      if (table === 'turmas') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn(paginar(mockTurmas)),
+          eq: vi.fn().mockReturnThis(),
+        };
+      }
+      if (table === 'professor_horarios' || table === 'avaliacoes') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          in: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn(paginar([])),
+        };
+      }
+      if (table === 'usuarios') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          in: vi.fn().mockReturnThis(),
+          order: vi.fn().mockResolvedValue({
+            data: [
+              { cargo: 'GESTOR', nome_completo: 'Ana Paula Diretora' },
+              { cargo: 'SECRETARIO', nome_completo: 'Vinicius Secretário' },
+            ],
+            error: null,
+          }),
+        };
+      }
+      return { select: vi.fn().mockReturnThis() };
+    });
+
+    const result = await TurmaService.fetchTurmasRelatorio(mockSecretario);
+    expect(result[0].diretorNome).toBe('Ana Paula Diretora');
+    expect(result[0].secretarioNome).toBe('Vinicius Secretário');
+
+    expect(nomeDiretorRelatorio(result[0], mockSecretario)).toBe('ANA PAULA DIRETORA');
+    expect(nomeSecretarioRelatorio(result[0], mockSecretario)).toBe('VINICIUS SECRETÁRIO');
+
+    // Para PROFESSOR sem dados da escola carregados, não assume nome do usuário como secretário/diretor
+    expect(nomeSecretarioRelatorio({ secretarioNome: null }, { role: 'PROFESSOR', name: 'Prof Teste' })).toBe('');
+    expect(nomeDiretorRelatorio({ diretorNome: null }, { role: 'PROFESSOR', name: 'Prof Teste' })).toBe('');
   });
 });
 
