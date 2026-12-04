@@ -3,7 +3,11 @@ import { Download } from 'lucide-react';
 import { getBimestrePorData } from '../../utils/dateUtils';
 import { classeElipseNota, classeTextoNota, limitePontosBimestre } from '../../utils/corNota';
 import BoletimDocumento, { AlunoBoletimData, NotaBoletimItem, FrequenciaBoletimItem } from '../boletim/BoletimDocumento';
-import { nomeArquivoRelatorioAluno } from '../../utils/printRelatorio';
+import {
+  coletarEstilosLinkParaClone,
+  nomeArquivoRelatorioAluno,
+  prepararEstilosNoCloneHtml2Canvas,
+} from '../../utils/printRelatorio';
 
 export type AlunoData = AlunoBoletimData;
 export type NotaItem = NotaBoletimItem;
@@ -39,7 +43,15 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
     try {
       const html2canvas = (await import('html2canvas-pro')).default;
       const { jsPDF } = await import('jspdf');
-      const canvas = await html2canvas(elemento, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      const estilosLink = coletarEstilosLinkParaClone();
+      const canvas = await html2canvas(elemento, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+        windowWidth: Math.max(document.documentElement.clientWidth, 1024),
+        onclone: (clonedDoc) => prepararEstilosNoCloneHtml2Canvas(clonedDoc, estilosLink),
+      });
       const pdf = new jsPDF('p', 'mm', 'a4');
       const largura = pdf.internal.pageSize.getWidth();
       const alturaPagina = pdf.internal.pageSize.getHeight();

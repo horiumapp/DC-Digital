@@ -12,7 +12,12 @@ import * as OfflineTurmaService from '../services/turmaServiceOffline';
 import BoletimDocumento, { AlunoBoletimData, NotaBoletimItem, FrequenciaBoletimItem } from '../components/boletim/BoletimDocumento';
 import { formatMatriculaCpf } from '../utils/formatters';
 import { getEscolaLogo, obterEquipeEscolar } from '../utils/escolaUtils';
-import { imprimirComNomeArquivo, nomeArquivoRelatorioAluno } from '../utils/printRelatorio';
+import {
+  coletarEstilosLinkParaClone,
+  imprimirComNomeArquivo,
+  nomeArquivoRelatorioAluno,
+  prepararEstilosNoCloneHtml2Canvas,
+} from '../utils/printRelatorio';
 import { useToast } from '../components/common/Toast';
 import { useTurma } from '../contexts/TurmaContext';
 import { ADMIN_ROLES } from '../constants/authConstants';
@@ -419,6 +424,8 @@ export default function RelatorioBoletins() {
     try {
       const html2canvas = (await import('html2canvas-pro')).default;
       const { jsPDF } = await import('jspdf');
+      const estilosLink = coletarEstilosLinkParaClone();
+      const windowWidth = Math.max(document.documentElement.clientWidth, 1024);
       const pdf = new jsPDF('p', 'mm', 'a4');
       const largura = pdf.internal.pageSize.getWidth();
       const alturaPagina = pdf.internal.pageSize.getHeight();
@@ -431,6 +438,8 @@ export default function RelatorioBoletins() {
           backgroundColor: '#ffffff',
           useCORS: true,
           logging: false,
+          windowWidth,
+          onclone: (clonedDoc) => prepararEstilosNoCloneHtml2Canvas(clonedDoc, estilosLink),
         });
         const alturaImagem = (canvas.height * largura) / canvas.width;
         const imagem = canvas.toDataURL('image/jpeg', 0.95);

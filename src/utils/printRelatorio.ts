@@ -35,6 +35,72 @@ export function imprimirComNomeArquivo(nomeArquivo: string): void {
   window.setTimeout(restaurar, 120000);
 }
 
+/** Coleta CSS já carregado de folhas <link rel="stylesheet"> para uso síncrono no clone do html2canvas. */
+export function coletarEstilosLinkParaClone(): Map<string, string> {
+  const mapaCssPorHref = new Map<string, string>();
+  for (const sheet of Array.from(document.styleSheets)) {
+    if (!sheet.href) continue;
+    try {
+      const regras = Array.from(sheet.cssRules || [])
+        .map((r) => r.cssText)
+        .join('\n');
+      if (regras) {
+        mapaCssPorHref.set(sheet.href, regras);
+      }
+    } catch {
+      // Folha cross-origin sem CORS será aguardada via load no clone
+    }
+  }
+  return mapaCssPorHref;
+}
+
+/**
+ * Materializa <link rel="stylesheet"> como <style> no clone do html2canvas,
+ * evitando que capturas em lote resolvam antes da aplicação do CSS no iframe.
+ */
+export async function prepararEstilosNoCloneHtml2Canvas(
+  clonedDoc: Document,
+  mapaPrecomputado?: Map<string, string>,
+): Promise<void> {
+  const mapa = mapaPrecomputado ?? coletarEstilosLinkParaClone();
+  const links = Array.from(clonedDoc.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'));
+  const pendentes: Promise<void>[] = [];
+
+  for (const link of links) {
+    const hrefResolvido = link.href || link.getAttribute('href') || '';
+    const hrefAttr = link.getAttribute('href') || '';
+    const cssInline =
+      mapa.get(hrefResolvido) ??
+      Array.from(mapa.entries()).find(
+        ([k]) => (hrefResolvido && k === hrefResolvido) || (hrefAttr && k.endsWith(hrefAttr)),
+      )?.[1];
+
+    if (cssInline) {
+      const style = clonedDoc.createElement('style');
+      style.setAttribute('data-html2canvas-inlined-link', hrefResolvido || hrefAttr);
+      style.textContent = cssInline;
+      link.parentNode?.insertBefore(style, link);
+      link.remove();
+    } else if (!link.sheet) {
+      pendentes.push(
+        new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, 3000);
+          const concluir = () => {
+            window.clearTimeout(timer);
+            resolve();
+          };
+          link.addEventListener('load', concluir, { once: true });
+          link.addEventListener('error', concluir, { once: true });
+        }),
+      );
+    }
+  }
+
+  if (pendentes.length > 0) {
+    await Promise.all(pendentes);
+  }
+}
+
 /** Gera PDF com nome de arquivo explícito (não depende do diálogo de impressão). */
 export async function salvarElementoComoPdf(
   elementId: string,
@@ -69,11 +135,13 @@ export async function salvarElementoComoPdf(
   try {
     const html2canvas = (await import('html2canvas-pro')).default;
     const { jsPDF } = await import('jspdf');
+    const estilosLink = coletarEstilosLinkParaClone();
     const canvas = await html2canvas(elemento, {
       scale: 2,
       backgroundColor: '#ffffff',
       useCORS: true,
       logging: false,
+      onclone: (clonedDoc) => prepararEstilosNoCloneHtml2Canvas(clonedDoc, estilosLink),
     });
     const pdf = new jsPDF('p', 'mm', 'a4');
     const largura = pdf.internal.pageSize.getWidth();
