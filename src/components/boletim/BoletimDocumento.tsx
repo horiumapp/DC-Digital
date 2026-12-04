@@ -301,13 +301,13 @@ export default function BoletimDocumento({
         <div className="aluno-doc-assinaturas-linhas">
           <div>
             <span className="dec-assinatura-linha" />
-            <small>DIRETOR(A)</small>
-            <em>{diretorExibicao || '—'}</em>
+            <small>SECRETÁRIO(A)</small>
+            <em>{secretarioExibicao || '—'}</em>
           </div>
           <div>
             <span className="dec-assinatura-linha" />
-            <small>SECRETÁRIO(A) ESCOLAR</small>
-            <em>{secretarioExibicao || '—'}</em>
+            <small>DIRETOR(A)</small>
+            <em>{diretorExibicao || '—'}</em>
           </div>
         </div>
       </div>
