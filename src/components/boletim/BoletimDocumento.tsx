@@ -99,7 +99,7 @@ export default function BoletimDocumento({
   return (
     <div
       id={id}
-      className={`bg-white border border-slate-300 p-8 shadow-sm max-w-[21cm] mx-auto print:shadow-none print:border-none print:p-0 print:m-0 print:break-inside-avoid ${
+      className={`boletim-doc bg-white border border-slate-300 p-8 shadow-sm max-w-[21cm] mx-auto print:shadow-none print:border-none print:p-0 print:m-0 print:max-w-none print:break-inside-avoid ${
         pageBreak ? 'boletim-page' : ''
       } ${className}`}
     >
@@ -191,12 +191,12 @@ export default function BoletimDocumento({
 
       {/* Tabela de Notas e Faltas */}
       <div className="border border-black">
-        <table className="w-full text-[10px] border-collapse">
+        <table className="boletim-tabela w-full text-[10px] border-collapse">
           <thead className="bg-transparent">
             {/* Bordas e fundo apenas nos <th>, nunca no <tr>: em html2canvas, tr com border-b ou bg-* pinta sobre a metade inferior das células com rowSpan */}
             <tr>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black p-2 text-left uppercase w-48 align-middle leading-tight">Área / Componente Curricular</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center w-12 text-[8px] align-middle leading-tight">CH Anual</th>
+              <th rowSpan={2} className="boletim-th-disciplina bg-slate-50 print:bg-transparent border-r border-b border-black p-2 text-left uppercase w-48 align-middle leading-tight">Área / Componente Curricular</th>
+              <th rowSpan={2} className="boletim-th-sm bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center w-12 text-[8px] align-middle leading-tight">CH Anual</th>
               {bimestres.map(bim => (
                 <th key={bim} colSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center uppercase align-middle">{bim} Bimestre</th>
               ))}
@@ -207,8 +207,8 @@ export default function BoletimDocumento({
             <tr className="text-[8px]">
               {bimestres.map(bim => (
                 <React.Fragment key={`${bim}-sub`}>
-                  <th className="bg-slate-50/50 print:bg-transparent border-r border-b border-black p-1 text-center">Nota</th>
-                  <th className="bg-slate-50/50 print:bg-transparent border-r border-b border-black p-1 text-center">Faltas</th>
+                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black p-1 text-center">Nota</th>
+                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black p-1 text-center">Faltas</th>
                 </React.Fragment>
               ))}
             </tr>
@@ -224,7 +224,7 @@ export default function BoletimDocumento({
 
               return (
                 <tr key={disc} className="border-b border-black last:border-0 h-[25px]">
-                  <td className="border-r border-black px-2 py-0.5 font-bold uppercase truncate max-w-[180px]">
+                  <td className="boletim-td-disciplina border-r border-black px-2 py-0.5 font-bold uppercase truncate max-w-[180px]">
                     {isEmpty ? '' : disc}
                   </td>
                   <td className="border-r border-black px-1 py-0.5 text-center text-slate-400">
@@ -265,7 +265,7 @@ export default function BoletimDocumento({
                   <td className="border-r border-black px-1 py-0.5 text-center font-black" style={!isEmpty && bimestresComNota >= 4 ? { color: corNota(somaMedias, 100) } : undefined}>
                     {!isEmpty && bimestresComNota >= 4 ? somaMedias.toFixed(1) : ''}
                   </td>
-                  <td className="px-1 py-0.5 text-center text-[8px] font-bold">
+                  <td className="boletim-td-resultado px-1 py-0.5 text-center text-[8px] font-bold">
                     {!isEmpty ? definirSituacaoPeriodo({
                       etapa: etapaFrequencia,
                       avaliacao: calcularFrequenciaLdb({
@@ -285,7 +285,7 @@ export default function BoletimDocumento({
         {/* Rodapé da Tabela com Total de Faltas */}
         <div className="flex border-t border-black">
           <div className="flex-1 bg-slate-50 print:bg-transparent"></div>
-          <div className="border-l border-black p-1.5 w-44 bg-white">
+          <div className="boletim-total-faltas-box border-l border-black p-1.5 w-44 bg-white">
             <p className="text-[7px] font-bold uppercase leading-none mb-1 text-slate-500">Total de Faltas</p>
             <p className="text-[11px] font-black leading-none text-right pr-2">
               {frequencias.filter(f => faltaNaCarga(f.status)).length}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { ArrowLeft, Printer, Users, GraduationCap, ChevronDown, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Printer, Download, Users, GraduationCap, ChevronDown, AlertCircle } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
@@ -12,6 +12,7 @@ import * as OfflineTurmaService from '../services/turmaServiceOffline';
 import BoletimDocumento, { AlunoBoletimData, NotaBoletimItem, FrequenciaBoletimItem } from '../components/boletim/BoletimDocumento';
 import { formatMatriculaCpf } from '../utils/formatters';
 import { getEscolaLogo, obterEquipeEscolar } from '../utils/escolaUtils';
+import { imprimirComNomeArquivo, nomeArquivoRelatorioAluno } from '../utils/printRelatorio';
 import { useToast } from '../components/common/Toast';
 import { useTurma } from '../contexts/TurmaContext';
 import { ADMIN_ROLES } from '../constants/authConstants';
@@ -100,7 +101,15 @@ export default function RelatorioBoletins() {
 
   const [loadingTurmas, setLoadingTurmas] = useState(true);
   const [loadingDados, setLoadingDados] = useState(false);
+  const [salvandoPdf, setSalvandoPdf] = useState(false);
   const [boletins, setBoletins] = useState<AlunoCompletoBoletim[]>([]);
+
+  useEffect(() => {
+    document.body.classList.add('printing-boletins-page');
+    return () => {
+      document.body.classList.remove('printing-boletins-page');
+    };
+  }, []);
 
   // Carregar lista de turmas acessíveis pelo usuário logado
   const carregarTurmas = useCallback(async () => {
@@ -378,12 +387,72 @@ export default function RelatorioBoletins() {
     return turmas.find(t => t.id === selectedTurmaId);
   }, [turmas, selectedTurmaId]);
 
+  const nomeArquivoBoletim = useMemo(() => {
+    if (boletinsFiltrados.length === 1) {
+      return nomeArquivoRelatorioAluno('Boletim', boletinsFiltrados[0].alunoData.nome);
+    }
+    return nomeArquivoRelatorioAluno('Boletins', turmaAtual?.nome || 'Turma');
+  }, [boletinsFiltrados, turmaAtual]);
+
   const handleImprimir = () => {
     if (boletinsFiltrados.length === 0) {
       showWarning('Nenhum boletim disponível para impressão.');
       return;
     }
-    window.print();
+    imprimirComNomeArquivo(nomeArquivoBoletim);
+  };
+
+  const handleSalvarPdf = async () => {
+    if (boletinsFiltrados.length === 0) {
+      showWarning('Nenhum boletim disponível para salvar.');
+      return;
+    }
+    const area = document.getElementById('boletim-impressao-area');
+    const docs = area ? Array.from(area.querySelectorAll<HTMLElement>('.boletim-doc')) : [];
+    if (docs.length === 0) {
+      showError('Não foi possível localizar o boletim para gerar o PDF.');
+      return;
+    }
+
+    setSalvandoPdf(true);
+    area?.classList.add('boletim-lote-captura');
+    try {
+      const html2canvas = (await import('html2canvas-pro')).default;
+      const { jsPDF } = await import('jspdf');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const largura = pdf.internal.pageSize.getWidth();
+      const alturaPagina = pdf.internal.pageSize.getHeight();
+
+      for (let i = 0; i < docs.length; i++) {
+        if (i > 0) pdf.addPage();
+        const docEl = docs[i];
+        const canvas = await html2canvas(docEl, {
+          scale: 2,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          logging: false,
+        });
+        const alturaImagem = (canvas.height * largura) / canvas.width;
+        const imagem = canvas.toDataURL('image/jpeg', 0.95);
+        let restante = alturaImagem;
+        let posicao = 0;
+        pdf.addImage(imagem, 'JPEG', 0, posicao, largura, alturaImagem);
+        restante -= alturaPagina;
+        while (restante > 2) {
+          posicao = restante - alturaImagem;
+          pdf.addPage();
+          pdf.addImage(imagem, 'JPEG', 0, posicao, largura, alturaImagem);
+          restante -= alturaPagina;
+        }
+      }
+
+      pdf.save(`${nomeArquivoBoletim}.pdf`);
+    } catch {
+      showError('Não foi possível gerar o PDF do boletim.');
+    } finally {
+      area?.classList.remove('boletim-lote-captura');
+      setSalvandoPdf(false);
+    }
   };
 
   const homePath = user?.role === 'PROFESSOR' ? '/turmas' : '/administracao';
@@ -394,7 +463,7 @@ export default function RelatorioBoletins() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 relative pb-16">
+    <div className="min-h-screen bg-slate-50 pb-16 print:min-h-0 print:bg-white print:p-0">
       {/* SubHeader / Navegação Superior */}
       <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 shadow-sm no-print">
         <div className="flex items-center gap-4">
@@ -416,8 +485,19 @@ export default function RelatorioBoletins() {
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
+            onClick={() => void handleSalvarPdf()}
+            disabled={loadingDados || salvandoPdf || boletinsFiltrados.length === 0}
+            className="flex items-center gap-2 px-5 py-2.5 bg-white text-[#6354c7] border border-[#6354c7] rounded-xl text-sm font-bold hover:bg-[#f5f3ff] transition-all shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            title="Salvar boletins em PDF padronizado"
+          >
+            <Download className="w-4 h-4" />
+            <span>{salvandoPdf ? 'Gerando PDF…' : 'Salvar PDF'}</span>
+          </button>
+          <button
+            type="button"
             onClick={handleImprimir}
-            disabled={loadingDados || boletinsFiltrados.length === 0}
+            disabled={loadingDados || salvandoPdf || boletinsFiltrados.length === 0}
             className="flex items-center gap-2 px-6 py-2.5 bg-[#6354c7] text-white rounded-xl text-sm font-bold hover:bg-[#5142ad] transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             title="Imprimir boletins visualizados"
           >
@@ -512,7 +592,7 @@ export default function RelatorioBoletins() {
       </div>
 
       {/* Conteúdo Principal / Visualização dos Boletins */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 mt-4">
+      <main className="max-w-7xl mx-auto px-4 sm:px-8 mt-4 print:max-w-none print:m-0 print:p-0">
         {loadingDados ? (
           <div className="p-16 text-center bg-white rounded-2xl border border-slate-200 shadow-sm no-print">
             <div className="animate-spin w-10 h-10 border-4 border-[#6354c7] border-t-transparent rounded-full mx-auto mb-4"></div>
@@ -550,8 +630,12 @@ export default function RelatorioBoletins() {
         )}
       </main>
 
-      {/* Regras CSS de Impressão */}
+      {/* Regras CSS de Impressão e Captura PDF */}
       <style dangerouslySetInnerHTML={{ __html: `
+        .boletim-lote-captura .boletim-doc {
+          width: 210mm !important;
+          max-width: 210mm !important;
+        }
         @media print {
           @page {
             size: A4 portrait;
@@ -561,19 +645,14 @@ export default function RelatorioBoletins() {
             background: white !important;
             height: auto !important;
             overflow: visible !important;
-          }
-          body * {
-            visibility: hidden;
-          }
-          #boletim-impressao-area,
-          #boletim-impressao-area * {
-            visibility: visible;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
           #boletim-impressao-area {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
+            position: static !important;
+            width: 100% !important;
             margin: 0 !important;
             padding: 0 !important;
             display: block !important;

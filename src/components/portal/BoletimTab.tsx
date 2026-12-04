@@ -39,7 +39,7 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
     try {
       const html2canvas = (await import('html2canvas-pro')).default;
       const { jsPDF } = await import('jspdf');
-      const canvas = await html2canvas(elemento, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+      const canvas = await html2canvas(elemento, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
       const pdf = new jsPDF('p', 'mm', 'a4');
       const largura = pdf.internal.pageSize.getWidth();
       const alturaPagina = pdf.internal.pageSize.getHeight();
@@ -49,7 +49,7 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
       let posicao = 0;
       pdf.addImage(imagem, 'JPEG', 0, posicao, largura, alturaImagem);
       restante -= alturaPagina;
-      while (restante > 0) {
+      while (restante > 2) {
         posicao = restante - alturaImagem;
         pdf.addPage();
         pdf.addImage(imagem, 'JPEG', 0, posicao, largura, alturaImagem);
@@ -150,23 +150,43 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
         }
         .boletim-captura {
           display: block !important;
-          position: absolute;
-          left: 0;
+          position: fixed;
+          left: -10000px;
           top: 0;
           width: 210mm;
-          z-index: 0;
+          z-index: -1;
+        }
+        .boletim-captura #boletim-view {
+          width: 210mm !important;
+          max-width: 210mm !important;
         }
         @media print {
-          body * { visibility: hidden; }
-          .boletim-oficial-host, .boletim-oficial-host * { visibility: visible; }
-          .boletim-oficial-host { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
-          #boletim-view { 
-            position: relative; 
-            left: 0; 
-            top: 0; 
-            width: 100%;
+          @page {
+            size: A4 portrait;
+            margin: 10mm;
+          }
+          html, body {
+            background: white !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .boletim-oficial-host {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          #boletim-view {
+            position: static !important;
+            width: 100% !important;
+            max-width: none !important;
             border: none !important;
             padding: 0 !important;
+            margin: 0 !important;
+            box-shadow: none !important;
             display: block !important;
           }
           .no-print, .boletim-mobile-view { display: none !important; }
