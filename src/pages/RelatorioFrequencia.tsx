@@ -464,15 +464,14 @@ export default function RelatorioFrequencia() {
                       {colunasDatas.map(col => {
                         const [data] = col.split('|');
                         return (
-                          <th key={col} className="px-2 py-3 font-black text-[9px] text-center border-r border-slate-200 min-w-[45px] leading-tight">
+                          <th key={col} className="px-1.5 py-3 font-black text-[10px] text-center border-r border-slate-200 w-11 min-w-[2.75rem] leading-tight tabular-nums">
                             {formatarDiaMes(data)}
                           </th>
                         );
                       })}
                       <th className="px-3 sm:px-4 py-3 font-bold text-[11px] text-center w-20 sm:w-24 border-r border-slate-200 bg-blue-50">FALTAS</th>
                       <th className="px-3 sm:px-4 py-3 font-bold text-[11px] text-center w-20 sm:w-24 border-r border-slate-200 bg-blue-50">FREQ.</th>
-                      <th className="px-3 sm:px-4 py-3 font-bold text-[11px] text-center w-20 sm:w-24 border-r border-slate-200 bg-blue-50">AUSÊNCIA</th>
-                      <th className="px-3 sm:px-4 py-3 font-bold text-[11px] text-center min-w-[140px] bg-blue-50">SITUAÇÃO</th>
+                      <th className="px-3 sm:px-4 py-3 font-bold text-[11px] text-center w-20 sm:w-24 bg-blue-50">AUSÊNCIA</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -483,7 +482,7 @@ export default function RelatorioFrequencia() {
                         {colunasDatas.map(col => {
                           const status = aluno.frequencias[col];
                           return (
-                            <td key={col} className="px-1 py-3 text-center border-r border-slate-100">
+                            <td key={col} className="px-1 py-3 text-center border-r border-slate-100 w-11 min-w-[2.75rem]">
                               <div className={`w-5 h-5 rounded-full mx-auto flex items-center justify-center text-[9px] font-black
                                   ${status === 'P' ? 'bg-green-500 text-white' :
                                   status === 'F' ? 'bg-red-500 text-white' :
@@ -502,7 +501,6 @@ export default function RelatorioFrequencia() {
                           </span>
                         </td>
                         <td className="px-3 sm:px-4 py-3 text-center text-xs font-bold text-slate-600">{aluno.avaliacao.ausenciaExibicao}</td>
-                        <td className="px-3 sm:px-4 py-3 text-center text-[11px] font-bold text-slate-700" title={aluno.avaliacao.alerta || aluno.avaliacao.observacao}>{aluno.avaliacao.rotulo}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -525,11 +523,33 @@ export default function RelatorioFrequencia() {
           #printable-relatorio .label { font-size: 6px; text-transform: uppercase; font-weight: normal; margin-bottom: 1px; color: #333; }
           #printable-relatorio .value { font-size: 9px; font-weight: bold; text-transform: uppercase; }
           #printable-relatorio .title-bar { border: 1px solid black; border-top: none; padding: 6px; text-align: center; font-weight: bold; font-size: 14px; text-transform: uppercase; }
-          #printable-relatorio .data-table { width: 100%; border-collapse: collapse; margin-top: 15px; border: 1px solid black; }
-          #printable-relatorio .data-table th, #printable-relatorio .data-table td { border: 1px solid black; font-size: 7px; text-align: center; padding: 2px; }
+          #printable-relatorio .data-table { width: 100%; border-collapse: collapse; margin-top: 12px; border: 1px solid black; table-layout: fixed; }
+          #printable-relatorio .data-table th, #printable-relatorio .data-table td { border: 1px solid black; font-size: 7px; text-align: center; padding: 2px 1px; vertical-align: middle; }
           #printable-relatorio .data-table th { background: #eee; font-weight: bold; }
-          #printable-relatorio .data-table .name-col { text-align: left; padding-left: 5px; font-size: 8px; font-weight: bold; }
-          #printable-relatorio .status-circle { width: 12px; height: 12px; border: 1px solid #777; border-radius: 50%; margin: 0 auto; line-height: 11px; font-size: 7px; font-weight: bold; }
+          #printable-relatorio .data-table .col-num { width: 3%; }
+          #printable-relatorio .data-table .col-aluno { width: 22%; }
+          #printable-relatorio .data-table .col-meta { width: 5.5%; }
+          #printable-relatorio .data-table .col-data {
+            padding: 4px 0;
+            font-size: 7px;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            line-height: 1.05;
+            vertical-align: bottom;
+          }
+          #printable-relatorio .data-table .col-data .date-label {
+            display: inline-block;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 7.5px;
+            font-weight: bold;
+            line-height: 1;
+            padding: 2px 0;
+          }
+          #printable-relatorio .data-table .name-col { text-align: left; padding-left: 5px; font-size: 8px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          #printable-relatorio .status-circle { width: 11px; height: 11px; border: 1px solid #777; border-radius: 50%; margin: 0 auto; line-height: 10px; font-size: 6.5px; font-weight: bold; }
           #printable-relatorio .status-P { background: #e6fffa; color: #234e52; border-color: #38b2ac; }
           #printable-relatorio .status-F { background: #fff5f5; color: #742a2a; border-color: #e53e3e; }
           #printable-relatorio .signatures { margin-top: 40px; display: flex; justify-content: space-around; page-break-inside: avoid; padding-bottom: 20px; }
@@ -624,22 +644,34 @@ export default function RelatorioFrequencia() {
           </div>
 
           <table className="data-table">
+            <colgroup>
+              <col className="col-num" />
+              <col className="col-aluno" />
+              {colunasDatas.map(col => (
+                <col
+                  key={`col-${col}`}
+                  style={{ width: `${Math.max(1.4, 61.5 / Math.max(colunasDatas.length, 1))}%` }}
+                />
+              ))}
+              <col className="col-meta" />
+              <col className="col-meta" />
+              <col className="col-meta" />
+            </colgroup>
             <thead>
               <tr>
-                <th style={{ width: '3%' }}>Nº</th>
-                <th style={{ width: '20%' }}>ALUNO</th>
+                <th className="col-num">Nº</th>
+                <th className="col-aluno">ALUNO</th>
                 {colunasDatas.map(col => {
                   const [data] = col.split('|');
                   return (
-                    <th key={col} className="text-[6px]" style={{ width: '2%' }}>
-                      {formatarDiaMes(data)}
+                    <th key={col} className="col-data">
+                      <span className="date-label">{formatarDiaMes(data)}</span>
                     </th>
                   );
                 })}
-                <th style={{ width: '5%' }}>FALTAS</th>
-                <th style={{ width: '6%' }}>FREQ.</th>
-                <th style={{ width: '6%' }}>AUSÊNCIA</th>
-                <th style={{ width: '10%' }}>SITUAÇÃO</th>
+                <th className="col-meta">FALTAS</th>
+                <th className="col-meta">FREQ.</th>
+                <th className="col-meta">AUSÊNCIA</th>
               </tr>
             </thead>
             <tbody>
@@ -648,7 +680,7 @@ export default function RelatorioFrequencia() {
                   <td>{String(i + 1).padStart(2, '0')}</td>
                   <td className="name-col">{aluno.nome.toUpperCase()}</td>
                   {colunasDatas.map(col => (
-                    <td key={col}>
+                    <td key={col} className="col-data">
                       <div className={`status-circle status-${aluno.frequencias[col]}`}>
                         {aluno.frequencias[col] || ''}
                       </div>
@@ -657,7 +689,6 @@ export default function RelatorioFrequencia() {
                   <td className="font-bold">{aluno.totalFaltas}</td>
                   <td className="font-bold">{aluno.avaliacao.frequenciaExibicao}</td>
                   <td className="font-bold">{aluno.avaliacao.ausenciaExibicao}</td>
-                  <td className="font-bold">{aluno.avaliacao.rotulo}</td>
                 </tr>
               ))}
             </tbody>
