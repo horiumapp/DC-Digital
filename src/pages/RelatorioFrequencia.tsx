@@ -13,6 +13,7 @@ import {
   escolherTurmaRelatorio,
   escolaTrabalhoRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
+  nomeProfessorRelatorio,
 } from '../utils/relatorioFiltro';
 import {
   calcularFrequenciaLdb,
@@ -596,7 +597,7 @@ export default function RelatorioFrequencia() {
                 <tr className="h-8">
                   <td colSpan={3} className="border-b-0 border-r-0">
                     <div className="label">Professor:</div>
-                    <div className="value">{user?.name?.toUpperCase() || 'NÃO IDENTIFICADO'}</div>
+                    <div className="value">{nomeProfessorRelatorio(selectedTurmaObj, user)}</div>
                   </td>
                 </tr>
               </tbody>

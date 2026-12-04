@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TurmaService } from '../services/turmaService';
+import { nomeProfessorRelatorio } from '../utils/relatorioFiltro';
 import { supabase } from '../lib/supabase';
 
 vi.mock('../lib/supabase', () => ({
@@ -215,6 +216,110 @@ describe('Relatórios: fetchTurmasRelatorio e fetchAvaliacoes para SECRETARIO/GE
     const filtered = conteudos.filter(c => matchFn(c, comp2));
     expect(filtered.length).toBe(1);
     expect(filtered[0].disciplina).toBe('MATEMÁTICA');
+  });
+
+  it('deve resolver professorNome por turma/componente via horários e alocações sem usar nome do secretário', async () => {
+    const mockSecretario = {
+      id: 'sec-123',
+      name: 'Vinicius',
+      role: 'SECRETARIO',
+      email: 'vinicius@escola.gov.br',
+      escola_id: 'escola-uuid-1',
+    };
+
+    const mockTurmas = [
+      {
+        id: 'turma-1',
+        nome: '1º Ano A',
+        turno: 'MANHÃ',
+        ensino: 'Ensino Fundamental',
+        turma_codigo: 'A',
+        escola_id: 'escola-uuid-1',
+        escolas: { nome: 'Centro Esperança de Lábrea' },
+      },
+    ];
+
+    const mockHorarios = [
+      {
+        turma_id: 'turma-1',
+        componente: 'MATEMÁTICA',
+        professores: { nome: 'Maria Clara Souza' },
+      },
+    ];
+
+    const mockAvaliacoes = [
+      { turma_id: 'turma-1', disciplina: 'CIÊNCIAS' },
+    ];
+
+    const mockAlocacoes = [
+      {
+        escola_id: 'escola-uuid-1',
+        turno: 'MANHÃ',
+        professores: { nome: 'Professor Inativo', status: 'Inativo', disciplinas: ['CIÊNCIAS'] },
+      },
+      {
+        escola_id: 'escola-uuid-1',
+        turno: 'MANHÃ',
+        professores: { nome: 'João Pedro Lima', status: 'Ativo', disciplinas: ['Ciências'] },
+      },
+    ];
+
+    (supabase.from as any).mockImplementation((table: string) => {
+      if (table === 'turmas') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn(paginar(mockTurmas)),
+          eq: vi.fn().mockReturnThis(),
+        };
+      }
+      if (table === 'professor_horarios') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          in: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn(paginar(mockHorarios)),
+        };
+      }
+      if (table === 'avaliacoes') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          in: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn(paginar(mockAvaliacoes)),
+        };
+      }
+      if (table === 'professor_alocacoes') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          in: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn(paginar(mockAlocacoes)),
+        };
+      }
+      return { select: vi.fn().mockReturnThis() };
+    });
+
+    const result = await TurmaService.fetchTurmasRelatorio(mockSecretario);
+
+    const mat = result.find(r => r.componente === 'MATEMÁTICA');
+    const cien = result.find(r => r.componente === 'CIÊNCIAS');
+
+    expect(mat?.professorNome).toBe('Maria Clara Souza');
+    expect(cien?.professorNome).toBe('João Pedro Lima');
+
+    // Secretário logado nunca aparece como professor
+    expect(nomeProfessorRelatorio(mat, mockSecretario)).toBe('MARIA CLARA SOUZA');
+    expect(nomeProfessorRelatorio(cien, mockSecretario)).toBe('JOÃO PEDRO LIMA');
+    expect(nomeProfessorRelatorio({ professorNome: null }, mockSecretario)).toBe('NÃO IDENTIFICADO');
+
+    // Quando o próprio professor está logado e não há professorNome na turma, usa o nome dele
+    expect(
+      nomeProfessorRelatorio(
+        { professorNome: null },
+        { role: 'PROFESSOR', name: 'Maria Clara Souza' },
+      ),
+    ).toBe('MARIA CLARA SOUZA');
   });
 });
 

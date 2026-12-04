@@ -66,7 +66,7 @@ export function setOnlineStatus(online: boolean): void {
 // LEITURAS — Servidor primeiro, fallback local
 // ============================================================
 
-export async function fetchTurmasRelatorio(user: { id: string; role: string; email?: string; escola_id?: string }): Promise<TurmaRelatorioInfo[]> {
+export async function fetchTurmasRelatorio(user: { id: string; role: string; name?: string; email?: string; escola_id?: string }): Promise<TurmaRelatorioInfo[]> {
   try {
     if (!_isOnline) throw new Error('Offline');
     const result = await TurmaService.fetchTurmasRelatorio(user);
@@ -144,7 +144,8 @@ export async function fetchTurmasRelatorio(user: { id: string; role: string; ema
             fase: fase,
             numero: numero,
             escolaId: t.escola_id || '',
-            escolaNome: t.escola_nome || 'ESCOLA LOCAL'
+            escolaNome: t.escola_nome || 'ESCOLA LOCAL',
+            professorNome: user.role === 'PROFESSOR' ? (user.name || null) : null
           });
         });
       });

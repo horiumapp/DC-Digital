@@ -9,6 +9,7 @@ import {
   avaliacaoNoPeriodo,
   escolaTrabalhoRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
+  nomeProfessorRelatorio,
 } from '../utils/relatorioFiltro';
 import { Aluno, Avaliacao, useTurma } from '../contexts/TurmaContext';
 import type { NotaRecord, TurmaRelatorioInfo } from '../services/turmaService';
@@ -538,7 +539,7 @@ export default function RelatorioNotas() {
                   <tr className="h-8">
                     <td colSpan={3} className="border-b-0 border-r-0">
                       <div className="label">Professor:</div>
-                      <div className="value">{user?.name?.toUpperCase() || 'NÃO IDENTIFICADO'}</div>
+                      <div className="value">{nomeProfessorRelatorio(selectedTurmaObj, user)}</div>
                     </td>
                   </tr>
                 </tbody>
@@ -631,7 +632,7 @@ export default function RelatorioNotas() {
             {/* Signatures Area */}
             <div className="signatures">
               <div className="sig-line">
-                {user?.name?.toUpperCase() || 'NÃO IDENTIFICADO'}<br />
+                {nomeProfessorRelatorio(selectedTurmaObj, user)}<br />
                 <span className="text-[7px] text-gray-500 font-normal uppercase">Professor(a)</span>
               </div>
               <div className="sig-line">

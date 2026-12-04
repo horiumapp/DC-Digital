@@ -90,3 +90,21 @@ export function avaliacaoNoPeriodo(bimestreAval: string | undefined, periodo: st
   const atual = getBimestreNumero(bimestreAval);
   return alvo !== null && atual === alvo;
 }
+
+/**
+ * Resolve o nome do professor responsável para exibição/assinatura nos relatórios.
+ * Quando o relatório é emitido por Secretário/Gestor/Admin, usa o professor alocado
+ * à turma/componente — nunca o nome do usuário logado.
+ */
+export function nomeProfessorRelatorio(
+  turma?: { professorNome?: string | null } | null,
+  user?: { role?: string; name?: string | null } | null,
+): string {
+  const nomeDaTurma = (turma?.professorNome || '').trim();
+  if (nomeDaTurma) return nomeDaTurma.toUpperCase();
+  if (user?.role === 'PROFESSOR') {
+    const nomeProf = (user?.name || '').trim();
+    if (nomeProf) return nomeProf.toUpperCase();
+  }
+  return 'NÃO IDENTIFICADO';
+}

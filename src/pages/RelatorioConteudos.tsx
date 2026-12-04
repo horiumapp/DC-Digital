@@ -14,6 +14,7 @@ import {
   escolherTurmaRelatorio,
   escolaTrabalhoRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
+  nomeProfessorRelatorio,
 } from '../utils/relatorioFiltro';
 import { useTurma } from '../contexts/TurmaContext';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
@@ -485,7 +486,7 @@ export default function RelatorioConteudos() {
                 <tr className="h-8">
                   <td colSpan={3} className="border-b-0 border-r-0">
                     <div className="label">Professor:</div>
-                    <div className="value">{user?.name?.toUpperCase() || 'NÃO IDENTIFICADO'}</div>
+                    <div className="value">{nomeProfessorRelatorio(selectedTurmaObj, user)}</div>
                   </td>
                 </tr>
               </tbody>
@@ -546,7 +547,9 @@ export default function RelatorioConteudos() {
           <div className="signatures">
             <div>
               <div className="sig-line">ASSINATURA DO PROFESSOR(A)</div>
-              <div className="text-[7px] text-center mt-0.5">{user?.name?.toUpperCase()}</div>
+              {nomeProfessorRelatorio(selectedTurmaObj, user) !== 'NÃO IDENTIFICADO' && (
+                <div className="text-[7px] text-center mt-0.5">{nomeProfessorRelatorio(selectedTurmaObj, user)}</div>
+              )}
             </div>
             <div>
               <div className="sig-line">ASSINATURA DA COORDENAÇÃO PEDAGÓGICA</div>

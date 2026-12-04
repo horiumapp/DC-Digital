@@ -10,6 +10,7 @@ import {
   escolherTurmaRelatorio,
   escolaTrabalhoRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
+  nomeProfessorRelatorio,
 } from '../utils/relatorioFiltro';
 import { useToast } from '../components/common/Toast';
 import { classeElipseNota, corNota, limitePontosBimestre } from '../utils/corNota';
@@ -387,7 +388,7 @@ export default function RelatorioMedias() {
                   <tr className="h-8">
                     <td colSpan={3} className="border-b-0 border-r-0">
                       <div className="label">Professor:</div>
-                      <div className="value">{user?.name?.toUpperCase() || 'NÃO IDENTIFICADO'}</div>
+                      <div className="value">{nomeProfessorRelatorio(selectedTurmaObj, user)}</div>
                     </td>
                   </tr>
                 </tbody>
@@ -464,7 +465,7 @@ export default function RelatorioMedias() {
             {/* Signatures Area */}
             <div className="signatures">
               <div className="sig-line">
-                {user?.name?.toUpperCase() || 'NÃO IDENTIFICADO'}<br />
+                {nomeProfessorRelatorio(selectedTurmaObj, user)}<br />
                 <span className="text-[7px] text-gray-500 font-normal uppercase">Professor(a)</span>
               </div>
               <div className="sig-line">

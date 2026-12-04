@@ -38,6 +38,8 @@ export interface TurmaRelatorioInfo {
   escolaNome: string;
   /** URL/caminho do logo cadastrado em escolas.logo_url (quando existir). */
   escolaLogoUrl?: string | null;
+  /** Nome do professor responsável pelo componente na turma (resolvido para relatórios). */
+  professorNome?: string | null;
 }
 
 function extrairEscolaJoin(escolas: unknown): { nome: string; logo_url: string | null } {
@@ -50,6 +52,21 @@ function extrairEscolaJoin(escolas: unknown): { nome: string; logo_url: string |
     nome: (obj?.nome || '').trim() || 'ESCOLA NÃO IDENTIFICADA',
     logo_url: obj?.logo_url ?? null,
   };
+}
+
+function extrairProfessorNomeJoin(professores: unknown): string | null {
+  const row = Array.isArray(professores) ? professores[0] : professores;
+  const obj = row && typeof row === 'object' ? (row as { nome?: string | null }) : null;
+  const nome = (obj?.nome || '').trim();
+  return nome || null;
+}
+
+function normalizarComponenteChave(v?: string | null): string {
+  return (v || '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
 }
 
 import { getTid, normalizarDataISO } from '../utils/turmaUtils';
@@ -591,7 +608,7 @@ export const TurmaService = {
     }
   },
 
-  fetchTurmasRelatorio: async (user: { id: string; role: string; email?: string; escola_id?: string }): Promise<TurmaRelatorioInfo[]> => {
+  fetchTurmasRelatorio: async (user: { id: string; role: string; name?: string; email?: string; escola_id?: string }): Promise<TurmaRelatorioInfo[]> => {
     if (!user) return [];
 
     if (user.role === 'ADMIN' || user.role === 'GESTOR' || user.role === 'SECRETARIO') {
@@ -611,11 +628,11 @@ export const TurmaService = {
 
       const turmaIds = todasTurmas.map(t => t.id);
 
-      // Buscar componentes reais dos horários e disciplinas das avaliações cadastradas em paralelo
+      // Buscar componentes reais dos horários (com nome do professor) e disciplinas das avaliações em paralelo
       const [horariosRes, avRowsRes] = await Promise.all([
         readRowsInBatches(turmaIds, batch => supabase
           .from('professor_horarios')
-          .select('turma_id, componente')
+          .select('turma_id, componente, professores(nome)')
           .in('turma_id', batch).order('id')),
         readRowsInBatches(turmaIds, batch => supabase
           .from('avaliacoes')
@@ -624,14 +641,24 @@ export const TurmaService = {
       ]);
 
       const componentesPorTurma = new Map<string, Set<string>>();
+      const professoresPorTurmaComp = new Map<string, Set<string>>();
 
-      (horariosRes.data || []).forEach(h => {
+      (horariosRes.data || []).forEach((h: { turma_id: string; componente?: string | null; professores?: unknown }) => {
         const comp = (h.componente || '').trim();
         if (comp) {
           if (!componentesPorTurma.has(h.turma_id)) {
             componentesPorTurma.set(h.turma_id, new Set());
           }
           componentesPorTurma.get(h.turma_id)!.add(comp);
+
+          const profNome = extrairProfessorNomeJoin(h.professores);
+          if (profNome) {
+            const chave = `${h.turma_id}||${normalizarComponenteChave(comp)}`;
+            if (!professoresPorTurmaComp.has(chave)) {
+              professoresPorTurmaComp.set(chave, new Set());
+            }
+            professoresPorTurmaComp.get(chave)!.add(profNome);
+          }
         }
       });
 
@@ -644,6 +671,51 @@ export const TurmaService = {
           componentesPorTurma.get(a.turma_id)!.add(disc);
         }
       });
+
+      // Fallback para componentes vindos apenas de avaliações (ou sem horário cadastrado):
+      // buscar professores alocados na(s) escola(s) e turno(s) correspondentes
+      const escolaIdsUnicos = Array.from(new Set(todasTurmas.map(t => t.escola_id).filter(Boolean)));
+      const faltaProfessor = todasTurmas.some(t => {
+        const comps = Array.from(componentesPorTurma.get(t.id) || []);
+        const lista = comps.length > 0 ? comps : ['POLIVALENTE'];
+        return lista.some(c => !professoresPorTurmaComp.has(`${t.id}||${normalizarComponenteChave(c)}`));
+      });
+
+      const professoresPorEscolaTurnoComp = new Map<string, Set<string>>();
+      if (faltaProfessor && escolaIdsUnicos.length > 0) {
+        try {
+          const { data: alocRows } = await readRowsInBatches(escolaIdsUnicos, batch => supabase
+            .from('professor_alocacoes')
+            .select('escola_id, turno, professores(nome, status, disciplinas)')
+            .in('escola_id', batch)
+            .order('id'));
+
+          (alocRows || []).forEach((row: { escola_id?: string; turno?: string; professores?: unknown }) => {
+            const profRaw = Array.isArray(row.professores) ? row.professores[0] : row.professores;
+            const prof = profRaw && typeof profRaw === 'object'
+              ? (profRaw as { nome?: string | null; status?: string | null; disciplinas?: string[] | null })
+              : null;
+            const nome = (prof?.nome || '').trim();
+            if (!nome || (prof?.status || '').toLowerCase() === 'inativo') return;
+            const escolaId = row.escola_id || '';
+            const turnoNorm = (row.turno || '').trim().toUpperCase();
+            const discs = Array.isArray(prof?.disciplinas) && prof.disciplinas.length > 0
+              ? prof.disciplinas
+              : ['POLIVALENTE'];
+            discs.forEach(d => {
+              const discNorm = normalizarComponenteChave(d);
+              if (!discNorm) return;
+              const chave = `${escolaId}||${turnoNorm}||${discNorm}`;
+              if (!professoresPorEscolaTurnoComp.has(chave)) {
+                professoresPorEscolaTurnoComp.set(chave, new Set());
+              }
+              professoresPorEscolaTurnoComp.get(chave)!.add(nome);
+            });
+          });
+        } catch {
+          // Fallback silencioso caso o ambiente/mock não exponha professor_alocacoes
+        }
+      }
 
       const finalTurmas: TurmaRelatorioInfo[] = [];
 
@@ -668,6 +740,17 @@ export const TurmaService = {
 
         comps.forEach(comp => {
           const escola = extrairEscolaJoin(t.escolas);
+          const compNorm = normalizarComponenteChave(comp);
+          const turnoNorm = (t.turno || '').trim().toUpperCase();
+          const profsSet =
+            professoresPorTurmaComp.get(`${t.id}||${compNorm}`) ??
+            professoresPorEscolaTurnoComp.get(`${t.escola_id}||${turnoNorm}||${compNorm}`) ??
+            professoresPorTurmaComp.get(`${t.id}||POLIVALENTE`) ??
+            professoresPorEscolaTurnoComp.get(`${t.escola_id}||${turnoNorm}||POLIVALENTE`);
+          const professorNome = profsSet && profsSet.size > 0
+            ? Array.from(profsSet).sort((a, b) => a.localeCompare(b, 'pt-BR')).join(' / ')
+            : null;
+
           finalTurmas.push({
             id: t.id,
             nome: t.nome,
@@ -679,6 +762,7 @@ export const TurmaService = {
             escolaId: t.escola_id,
             escolaNome: escola.nome,
             escolaLogoUrl: escola.logo_url,
+            professorNome,
           });
         });
       });
@@ -688,7 +772,7 @@ export const TurmaService = {
       const emailLimpo = (user.email || '').trim();
       let profQuery = supabase
         .from('professores')
-        .select('id, disciplinas');
+        .select('id, nome, disciplinas');
       if (user.id) {
         profQuery = profQuery.or(`usuario_id.eq.${user.id},email.ilike.${emailLimpo}`);
       } else {
@@ -707,6 +791,7 @@ export const TurmaService = {
         });
         let componentes = [...new Set(allDisciplinas)];
         if (componentes.length === 0) componentes = ['POLIVALENTE'];
+        const profNome = ((profs[0] as { nome?: string | null })?.nome || user.name || '').trim() || null;
 
         const profIds = profs.map(p => p.id);
 
@@ -755,6 +840,7 @@ export const TurmaService = {
                   escolaId: t.escola_id,
                   escolaNome: escola.nome,
                   escolaLogoUrl: escola.logo_url,
+                  professorNome: profNome,
                 });
               });
             });
