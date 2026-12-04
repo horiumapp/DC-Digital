@@ -193,21 +193,22 @@ export default function BoletimDocumento({
       <div className="border border-black">
         <table className="w-full text-[10px] border-collapse">
           <thead>
-            <tr className="border-b border-black bg-slate-50 print:bg-transparent">
-              <th rowSpan={2} className="border-r border-black p-2 text-left uppercase w-48">Área / Componente Curricular</th>
-              <th rowSpan={2} className="border-r border-black p-1 text-center w-12 text-[8px]">CH Anual</th>
+            {/* Bordas no <th>, não no <tr>: border-b no tr corta células com rowSpan no PDF/html2canvas */}
+            <tr className="bg-slate-50 print:bg-transparent">
+              <th rowSpan={2} className="border-r border-b border-black p-2 text-left uppercase w-48 align-middle leading-tight">Área / Componente Curricular</th>
+              <th rowSpan={2} className="border-r border-b border-black p-1 text-center w-12 text-[8px] align-middle leading-tight">CH Anual</th>
               {bimestres.map(bim => (
-                <th key={bim} colSpan={2} className="border-r border-black p-1 text-center uppercase">{bim} Bimestre</th>
+                <th key={bim} colSpan={2} className="border-r border-b border-black p-1 text-center uppercase align-middle">{bim} Bimestre</th>
               ))}
-              <th rowSpan={2} className="border-r border-black p-1 text-center uppercase w-14">Recup. Final</th>
-              <th rowSpan={2} className="border-r border-black p-1 text-center uppercase w-14">Total Final</th>
-              <th rowSpan={2} className="p-1 text-center uppercase w-16">Resultado</th>
+              <th rowSpan={2} className="border-r border-b border-black p-1 text-center uppercase w-14 align-middle leading-tight">Recup.<br />Final</th>
+              <th rowSpan={2} className="border-r border-b border-black p-1 text-center uppercase w-14 align-middle leading-tight">Total<br />Final</th>
+              <th rowSpan={2} className="border-b border-black p-1 text-center uppercase w-16 align-middle leading-tight">Resultado</th>
             </tr>
-            <tr className="border-b border-black bg-slate-50/50 print:bg-transparent text-[8px]">
+            <tr className="bg-slate-50/50 print:bg-transparent text-[8px]">
               {bimestres.map(bim => (
                 <React.Fragment key={`${bim}-sub`}>
-                  <th className="border-r border-black p-1 text-center">Nota</th>
-                  <th className="border-r border-black p-1 text-center">Faltas</th>
+                  <th className="border-r border-b border-black p-1 text-center">Nota</th>
+                  <th className="border-r border-b border-black p-1 text-center">Faltas</th>
                 </React.Fragment>
               ))}
             </tr>
