@@ -603,7 +603,7 @@ BEGIN
   END IF;
 
   IF coalesce(v_role, '') IS DISTINCT FROM 'ADMIN' THEN
-    RAISE EXCEPTION 'Apenas administradores podem gerenciar o currículo' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Permissão negada: apenas administradores podem gerenciar o currículo' USING ERRCODE = '42501';
   END IF;
 
   IF p_substituir THEN

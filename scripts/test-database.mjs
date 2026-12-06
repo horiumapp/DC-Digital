@@ -129,7 +129,7 @@ await db.exec(`INSERT INTO alunos(id,escola_id,turma_id,nome,data_nascimento,nom
 
 // Teste P1/P2: get_aluno_numero_chamada allowlist
 const pendingUser = '00000000-0000-0000-0000-000000000008';
-await db.exec(`INSERT INTO auth.users(id,email) VALUES('${pendingUser}','pending@test.local');
+await db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${pendingUser}','pending@test.local','{"role":"PENDENTE"}');
   INSERT INTO public.usuarios(id,email,nome_completo,cargo,escola_id) VALUES('${pendingUser}','pending@test.local','Pendente','PENDENTE','${ids.school}')
   ON CONFLICT(id) DO UPDATE SET cargo='PENDENTE',escola_id='${ids.school}';`);
 await asUser(pendingUser);
@@ -158,7 +158,7 @@ assert.equal((await db.query('SELECT count(*) as c FROM professor_alocacoes WHER
 
 // Secretário de outra escola não pode desvincular
 const otherSec = '00000000-0000-0000-0000-000000000009';
-await db.exec(`INSERT INTO auth.users(id,email) VALUES('${otherSec}','othersec@test.local');
+await db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${otherSec}','othersec@test.local','{"role":"SECRETARIO"}');
   INSERT INTO public.usuarios(id,email,nome_completo,cargo,escola_id) VALUES('${otherSec}','othersec@test.local','Outro Sec','SECRETARIO','${ids.otherSchool}')
   ON CONFLICT(id) DO UPDATE SET cargo='SECRETARIO',escola_id='${ids.otherSchool}';`);
 await asUser(otherSec);
@@ -215,7 +215,7 @@ await assert.rejects(
 // Teste Reauditoria 2: Fail-closed em SECURITY DEFINER contra usuário sem registro em usuarios (v_role IS NULL)
 await db.exec('RESET ROLE');
 const ghostUser = '00000000-0000-0000-0000-000000000099';
-await db.exec(`INSERT INTO auth.users(id,email) VALUES('${ghostUser}','ghost@test.local') ON CONFLICT DO NOTHING;
+await db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${ghostUser}','ghost@test.local','{"role":"PENDENTE"}') ON CONFLICT DO NOTHING;
   DELETE FROM public.usuarios WHERE id='${ghostUser}';`);
 await asUser(ghostUser);
 await assert.rejects(
@@ -352,7 +352,7 @@ const turmaMesmaEscola = '20000000-0000-0000-0000-000000000003';
 await db.exec('RESET ROLE');
 await db.query("SELECT set_config('request.jwt.claims',$1,false)", [JSON.stringify({ sub: ids.admin, role: 'authenticated', email: 'admin@test.local' })]);
 await db.exec(`
- INSERT INTO auth.users(id,email) VALUES ('${gestor}','gestor@test.local');
+ INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES ('${gestor}','gestor@test.local','{"role":"GESTOR"}');
  INSERT INTO public.usuarios(id,email,nome_completo,cargo,escola_id) VALUES
   ('${gestor}','gestor@test.local','Gestor A','GESTOR','${ids.school}')
   ON CONFLICT (id) DO UPDATE SET cargo='GESTOR', escola_id=EXCLUDED.escola_id, nome_completo=EXCLUDED.nome_completo, email=EXCLUDED.email;
@@ -714,7 +714,7 @@ await assert.rejects(
 await db.exec('RESET ROLE');
 
 // Regressão pós-auditoria (20261206000000_security_audit_hardening.sql)
-const nullRoleUser = '00000000-0000-0000-0000-000000000099';
+const nullRoleUser = '00000000-0000-0000-0000-000000000098';
 await db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${nullRoleUser}','nullrole@test.local','{"role":"PENDENTE"}')`);
 await db.exec(`DELETE FROM public.usuarios WHERE id='${nullRoleUser}'`);
 await asUser(nullRoleUser);
