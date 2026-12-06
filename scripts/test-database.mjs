@@ -865,7 +865,7 @@ await rejected(
   /row-level security/
 );
 await rejected(
-  `INSERT INTO public.frequencias(turma_id,aluno_id,data,tempo,disciplina,status,participacao) VALUES('${turmaMesmaEscola}','${ids.a}','2026-05-10','1','HIST','P','Presencial')`,
+  `INSERT INTO public.frequencias(turma_id,aluno_id,data,tempo,disciplina,status,participacao) VALUES('${ids.class}','${ids.a}','2026-03-01','1','HIST','P','Presencial')`,
   /row-level security/
 );
 await rejected(
