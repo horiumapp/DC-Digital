@@ -316,19 +316,20 @@ describe('offlineStorage Service', () => {
   });
 
   // ====== Alunos (Criptografia) ======
-  it('deve criptografar dados sensíveis de alunos no cache e descriptografar na busca', async () => {
+  it('deve criptografar dados sensíveis de alunos (incluindo matrícula) e falhar fechado sem chave', async () => {
     const originalAlunos = [
-      { id: 'a-1', nome: 'João da Silva', cpf: '123.456.789-00', turma_id: 't-1' },
+      { id: 'a-1', nome: 'João da Silva', cpf: '123.456.789-00', matricula: '12345678900', turma_id: 't-1' },
     ];
 
     // Salvar no cache (criptografa automaticamente)
     await cacheAlunos(originalAlunos);
 
-    // Verificar se no mock do BD o nome está criptografado (não legível direto)
+    // Verificar se no mock do BD o nome, cpf e matricula estão criptografados (não legíveis direto)
     const store = getMockStore();
     const rawInDb = store.alunos[0];
     expect(rawInDb.nome).not.toBe('João da Silva');
     expect(rawInDb.cpf).not.toBe('123.456.789-00');
+    expect(rawInDb.matricula).not.toBe('12345678900');
 
     // Recuperar (descriptografa automaticamente)
     const { alunos: retrieved, decryptionFailed } = await getCachedAlunos('t-1');
@@ -336,6 +337,13 @@ describe('offlineStorage Service', () => {
     expect(retrieved).toHaveLength(1);
     expect(retrieved[0].nome).toBe('João da Silva');
     expect(retrieved[0].cpf).toBe('123.456.789-00');
+    expect(retrieved[0].matricula).toBe('12345678900');
+
+    // Sem sessão/chave disponível, getCachedAlunos deve falhar fechado (não devolver registros crus)
+    currentUserId = '';
+    const withoutKey = await getCachedAlunos('t-1');
+    expect(withoutKey.decryptionFailed).toBe(true);
+    expect(withoutKey.alunos).toEqual([]);
   });
 
   // ====== Frequencias & Quota Recovery ======
