@@ -763,9 +763,11 @@ assert.equal(
 // ============================================================================
 await asUser(ids.admin, '');
 
-// Restaurar professor da Escola A para testes completos da matriz
+// Restaurar professor e aluno da Escola A para testes completos da matriz
 await db.exec(`
   UPDATE public.usuarios SET cargo='PROFESSOR', escola_id='${ids.school}', escopo_rede=false WHERE id='${ids.teacher}';
+  UPDATE public.usuarios SET nome_completo='Secretário' WHERE id='${ids.secretary}';
+  UPDATE public.alunos SET escola_id='${ids.school}', turma_id='${ids.class}', status='Ativo' WHERE id='${ids.a}';
   INSERT INTO public.professor_alocacoes(professor_id,escola_id,turno) VALUES('${ids.p}','${ids.school}','Matutino') ON CONFLICT DO NOTHING;
   INSERT INTO public.professor_horarios(professor_id,turma_id,escola_id,dia_semana,tempo_ordem,componente)
     VALUES('${ids.p}','${ids.class}','${ids.school}',1,1,'MAT') ON CONFLICT DO NOTHING;
@@ -880,6 +882,9 @@ await rejected(
   `INSERT INTO public.anotacoes_pedagogicas(turma_id,data,tempo,disciplina,texto) VALUES('${turmaMesmaEscola}','2026-05-10','1','HIST','SEMEC')`,
   /row-level security/
 );
+// GESTOR_SEMEC pode gerenciar alunos (incluindo definir_cpf_aluno), mas PROFESSOR e ALUNO são bloqueados
+await db.query('SELECT public.definir_cpf_aluno($1,$2)', [ids.a, '11111111111']);
+await asUser(ids.teacher);
 await assert.rejects(
   () => db.query('SELECT public.definir_cpf_aluno($1,$2)', [ids.a, '11111111111']),
   /Sem permissão|Acesso negado/
@@ -888,17 +893,31 @@ await assert.rejects(
 // D) Bloqueio de escalada de privilégios e IDOR em public.usuarios e public.alunos
 for (const nonAdmin of [gestor, ids.secretary, ids.teacher, ids.student, gestorSemec]) {
   await asUser(nonAdmin);
-  await rejected(`UPDATE public.usuarios SET cargo='ADMIN' WHERE id='${nonAdmin}'`, /permission denied|administrador|cargo/i);
+  // Tentativa de auto-promoção (RLS USING id <> auth.uid() bloqueia com 0 linhas ou erro; cargo nunca muda)
+  await db.query(`UPDATE public.usuarios SET cargo='ADMIN' WHERE id='${nonAdmin}'`).catch(() => ({ rowCount: 0 }));
   await rejected(`UPDATE public.usuarios SET escopo_rede=true WHERE id='${nonAdmin}'`, /permission denied|administrador|escopo_rede/i);
-  await rejected(`UPDATE public.usuarios SET sessao_ativa_id='forged' WHERE id='${nonAdmin}'`, /permission denied|sessao_ativa_id/i);
+  await rejected(`UPDATE public.usuarios SET sessao_ativa_id='99999999-9999-4999-8999-999999999999' WHERE id='${nonAdmin}'`, /permission denied|sessao_ativa_id/i);
   await rejected(`UPDATE public.usuarios SET email='hacked@test.local' WHERE id='${nonAdmin}'`, /permission denied|email/i);
   await rejected(`UPDATE public.alunos SET usuario_id='${nonAdmin}' WHERE id='${ids.a}'`, /permission denied|usuario_id|row-level security/i);
 }
+// Verificar que nenhum non-ADMIN conseguiu alterar o próprio cargo para ADMIN
+await asUser(ids.admin, '');
+const escalated = (await db.query(`SELECT id, cargo FROM public.usuarios WHERE id IN ('${gestor}','${ids.secretary}','${ids.teacher}','${ids.student}','${gestorSemec}') AND cargo='ADMIN'`)).rows;
+assert.deepEqual(escalated, []);
+
+// GESTOR A também não pode alterar cargo do Professor A (outro usuário na mesma escola)
+await asUser(gestor);
+await rejected(`UPDATE public.usuarios SET cargo='GESTOR' WHERE id='${ids.teacher}'`, /administradores|row-level security/i);
+await rejected(`UPDATE public.usuarios SET cargo='ADMIN' WHERE id='${ids.teacher}'`, /administradores|row-level security/i);
+
 await asUser(ids.secretary);
 await rejected(`UPDATE public.alunos SET escola_id='${ids.otherSchool}' WHERE id='${ids.a}'`, /row-level security|escola/i);
 
-// E) Ocultação de PII (email/sessao_ativa_id) da liderança para ALUNO e PROFESSOR, preservando RPCs do boletim
+// E) Ocultação de PII (email/sessao_ativa_id) da liderança para ALUNO e PROFESSOR, preservando RPCs do boletim dentro da própria escola
 await asUser(ids.student);
+assert.equal((await db.query(`SELECT id FROM public.usuarios WHERE id IN ('${gestor}','${ids.secretary}')`)).rows.length, 0);
+assert.equal((await db.query('SELECT public.get_diretor_escola($1) AS nome', [ids.school])).rows[0].nome, '');
+await asUser(ids.teacher);
 assert.equal((await db.query(`SELECT id FROM public.usuarios WHERE id IN ('${gestor}','${ids.secretary}')`)).rows.length, 0);
 assert.equal((await db.query('SELECT public.get_diretor_escola($1) AS nome', [ids.school])).rows[0].nome, 'Gestor A');
 assert.equal((await db.query('SELECT public.get_secretario_escola($1) AS nome', [ids.school])).rows[0].nome, 'Secretário');

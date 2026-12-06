@@ -325,12 +325,13 @@ GRANT UPDATE (
 CREATE OR REPLACE FUNCTION public.guard_alunos_integrity()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_role text := coalesce(public.get_user_role(), '');
 BEGIN
+  -- SECURITY INVOKER: current_user é 'authenticated'/'anon' apenas em DML direto,
+  -- e passa a ser o owner em RPCs SECURITY DEFINER legítimas (liberar/receber_transferencia_aluno).
   IF current_user IN ('authenticated', 'anon') THEN
     IF NEW.usuario_id IS DISTINCT FROM OLD.usuario_id THEN
       RAISE EXCEPTION 'O vínculo de acesso do aluno só pode ser alterado pelo provisionamento institucional' USING ERRCODE = '42501';
@@ -358,7 +359,6 @@ GRANT UPDATE (nome_completo, cargo, escola_id) ON TABLE public.usuarios TO authe
 CREATE OR REPLACE FUNCTION public.guard_usuarios_integrity()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
