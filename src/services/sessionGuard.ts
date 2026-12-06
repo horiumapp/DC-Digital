@@ -38,22 +38,33 @@ export async function claimActiveSession(): Promise<string | null> {
   return data;
 }
 
+/** Consulta o carimbo de sessão atual no servidor sem alterá-lo. */
+export async function getServerSessaoAtivaId(): Promise<{ value: string | null; error: boolean }> {
+  const { data, error } = await supabase.rpc('get_my_sessao_ativa');
+  if (error) {
+    console.warn('[sessionGuard] get_my_sessao_ativa falhou:', error.message);
+    return { value: null, error: true };
+  }
+  return { value: typeof data === 'string' && data ? data : null, error: false };
+}
+
 /**
  * @returns true se a sessão local ainda é a ativa no servidor
+ * @returns false se outra sessão estiver ativa ou o carimbo divergir
  * @returns null se não foi possível verificar (offline / erro)
  */
 export async function isLocalSessionStillActive(): Promise<boolean | null> {
   const localId = getLocalSessaoAtivaId();
-  if (!localId) return null;
-
-  const { data, error } = await supabase.rpc('get_my_sessao_ativa');
+  const { value: serverId, error } = await getServerSessaoAtivaId();
   if (error) {
-    console.warn('[sessionGuard] get_my_sessao_ativa falhou:', error.message);
     return null;
   }
+  if (!localId) {
+    return serverId == null ? true : false;
+  }
   // Sem carimbo no servidor ainda: tratar como ativo até o próximo claim.
-  if (data == null) return true;
-  return data === localId;
+  if (serverId == null) return true;
+  return serverId === localId;
 }
 
 export function sessionsMatch(localId: string | null, serverId: string | null | undefined): boolean {

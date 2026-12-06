@@ -146,7 +146,7 @@ async function getCryptoKey(): Promise<CryptoKey | null> {
   }
 }
 
-const SENSITIVE_ALUNO_FIELDS = ['nome', 'cpf', 'telefone', 'endereco', 'nome_responsavel'];
+const SENSITIVE_ALUNO_FIELDS = ['nome', 'cpf', 'matricula', 'telefone', 'endereco', 'nome_responsavel'];
 
 export async function cacheAlunos(alunos: Omit<LocalAluno, 'syncStatus' | 'updatedAt'>[]): Promise<void> {
   const key = await getCryptoKey();
@@ -173,7 +173,7 @@ export async function getCachedAlunos(turmaId: string): Promise<{ alunos: LocalA
   const key = await getCryptoKey();
   const tid = getTid(turmaId);
   const local = await db.alunos.where('turma_id').equals(tid).toArray();
-  if (!key) return { alunos: local, decryptionFailed: false };
+  if (!key) return { alunos: [], decryptionFailed: local.length > 0 };
   let anyDecryptionFailed = false;
   const result = await Promise.all(local.map(async a => {
     // FIX #3: decryptFields agora retorna { data, decryptionFailed }

@@ -3,6 +3,9 @@ import { Loader2, ArrowLeft } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import Background from '../components/Background';
 import { supabase } from '../lib/supabase';
+import { clearKeyCache } from '../lib/crypto';
+import { clearAllLocalData } from '../services/offlineStorage';
+import { clearLocalSessaoAtivaId } from '../services/sessionGuard';
 import { APP_CONFIG } from '../config/appConfig';
 import { translateSupabaseError } from '../utils/supabaseErrors';
 import CampoSenha from '../components/CampoSenha';
@@ -31,9 +34,10 @@ export default function RedefinirSenha() {
         const code = searchParams.get('code');
 
         if (code) {
-          // Trata troca do código PKCE recebido via parâmetro URL
-          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-          if (exchangeError) {
+          // Remove o código PKCE da barra de endereços antes de trocar pela sessão
+          window.history.replaceState({}, document.title, window.location.pathname);
+          const { data: exchangeData, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+          if (exchangeError || !exchangeData?.session) {
             console.error('[RedefinirSenha] Erro ao trocar código:', exchangeError);
             if (isMounted) {
               setError('O link de redefinição de senha é inválido ou expirou. Solicite um novo link de recuperação.');
@@ -41,17 +45,27 @@ export default function RedefinirSenha() {
             }
             return;
           }
+          if (isMounted) {
+            setIsSessionValid(true);
+            setError(null);
+          }
+          return;
         }
 
-        // Verifica se a sessão atual existe e é válida
-        const { data: { session } } = await supabase.auth.getSession();
-        if (isMounted) {
-          if (session) {
+        // Sem código PKCE na URL: só permite se o fluxo veio de evento PASSWORD_RECOVERY (ex: hash/redirect)
+        const hasRecoveryHash = window.location.hash.includes('type=recovery');
+        if (hasRecoveryHash) {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (isMounted && session) {
             setIsSessionValid(true);
-          } else {
-            setError('O link de redefinição de senha é inválido ou expirou. Solicite um novo link de recuperação.');
-            setIsSessionValid(false);
+            setError(null);
+            return;
           }
+        }
+
+        if (isMounted) {
+          setError('O link de redefinição de senha é inválido ou expirou. Solicite um novo link de recuperação.');
+          setIsSessionValid(false);
         }
       } catch (err) {
         console.error('[RedefinirSenha] Erro na verificação da sessão:', err);
@@ -69,7 +83,7 @@ export default function RedefinirSenha() {
     verifySessionAndCode();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session)) {
+      if (event === 'PASSWORD_RECOVERY' && session) {
         if (isMounted) {
           setIsSessionValid(true);
           setError(null);
@@ -116,7 +130,10 @@ export default function RedefinirSenha() {
 
       if (resetError) throw resetError;
 
-      // Sai e manda pro login
+      // Sai, limpa caches locais e manda pro login
+      clearKeyCache();
+      clearLocalSessaoAtivaId();
+      await clearAllLocalData(false, true).catch(() => {});
       await supabase.auth.signOut();
       
       // Passa uma mensagem de sucesso para a página de Login via state

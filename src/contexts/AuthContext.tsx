@@ -18,6 +18,7 @@ import {
   claimActiveSession,
   clearLocalSessaoAtivaId,
   getLocalSessaoAtivaId,
+  getServerSessaoAtivaId,
   isLocalSessionStillActive,
 } from '../services/sessionGuard';
 
@@ -190,18 +191,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         name = cacheResult.name;
       }
       const cached = cacheResult;
-      // Online, o cargo vem da tabela usuarios. Claim antigo do JWT não sustenta sessão sem esse registro.
-      if (isReallyOnline && userDataResult && !userDataResult.error) {
-        const cargoInstitucional = userDataResult.data?.cargo;
-        if (!cargoInstitucional) {
+      // Online, o cargo vem da tabela usuarios. Erro ou ausência de cargo falha fechado.
+      if (isReallyOnline) {
+        if (!userDataResult || userDataResult.error || !userDataResult.data?.cargo) {
           role = undefined as unknown as UserRole;
         } else {
-          role = cargoInstitucional as UserRole;
+          role = userDataResult.data.cargo as UserRole;
+          if (userDataResult.data.escola_id) {
+            escolaId = userDataResult.data.escola_id;
+          }
         }
-        if (userDataResult.data?.escola_id) {
-          escolaId = userDataResult.data.escola_id;
-        }
-      } else if (userDataResult.data?.cargo) {
+      } else if (userDataResult?.data?.cargo) {
         role = userDataResult.data.cargo as UserRole;
       }
 
@@ -271,7 +271,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               return false;
             }
           }
-          await clearAllLocalData(true, false);
+          await clearAllLocalData(true, true);
           clearKeyCache();
         }
         if (isCancelled()) return false;
@@ -295,13 +295,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isolationOk = await isolate();
       }
       if (!isolationOk || isCancelled()) return;
-      setUser(userObj);
 
-      // Sessão antiga sem carimbo local: assume esta sessão (derruba outros carimbos).
-      // Login já faz claim; isto cobre refresh de página / app aberto antes da feature.
+      // Sem carimbo local ao carregar online: só faz claim se o servidor ainda não tiver sessão ativa;
+      // se outro dispositivo já possui carimbo ativo, não rouba a sessão — desconecta localmente.
       if (isReallyOnline && !getLocalSessaoAtivaId()) {
-        await claimActiveSession().catch(() => null);
+        const serverStamp = await getServerSessaoAtivaId();
+        if (isCancelled()) return;
+        if (!serverStamp.error) {
+          if (serverStamp.value == null) {
+            await claimActiveSession().catch(() => null);
+          } else {
+            showToastWarningRef.current(
+              'Sua conta está ativa em outro dispositivo. Faça login novamente para continuar aqui.',
+            );
+            cancelSync();
+            clearKeyCache();
+            await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+            clearLocalSessaoAtivaId();
+            setUser(null);
+            return;
+          }
+        }
       }
+
+      setUser(userObj);
 
       // 3. Salvar/Atualizar no cache (reutiliza resultado do passo 1)
       try {
@@ -418,6 +435,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Evento que encerra a sessão — limpar estado imediatamente
       if (event === 'SIGNED_OUT') {
         cancelSync();
+        clearKeyCache();
         setOfflineOwner(null);
         clearLocalSessaoAtivaId();
         activeAbortController?.abort();
@@ -465,6 +483,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             'Sua conta foi acessada em outro dispositivo. Esta sessão foi encerrada.',
           );
           cancelSync();
+          clearKeyCache();
+          const pending = await getLocalPendingCount().catch(() => 0);
+          await clearAllLocalData(false, pending === 0).catch(() => {});
           await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
           clearLocalSessaoAtivaId();
           setUser(null);
@@ -534,10 +555,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (signOutSuccess) {
         // Assegurar remoção de tokens locais do Supabase no storage
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-        // Limpa dados locais e cache de chaves em memória
+        // Limpa dados locais, chaves criptográficas e cache em memória
         clearKeyCache();
-        // Preserva userSalts (indexado por userId) para permitir acesso a dados offline no re-login
-        await clearAllLocalData(true, false);
+        await clearAllLocalData(true, true);
         sessionStorage.removeItem('activeEscolaId');
         sessionStorage.removeItem('activeTurno');
         sessionStorage.removeItem(CHAVE_LOTACAO_CONFIRMADA);

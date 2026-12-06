@@ -242,7 +242,21 @@ export async function retryAllErrors(resetBackoff: boolean = false): Promise<num
  */
 export async function getDeadLetterItems(): Promise<SyncQueueItem[]> {
   const errors = await db.syncQueue.where('status').equals('error').filter(i => i.ownerUserId === offlineOwner()).toArray();
-  return errors.filter(item => item.lastError?.includes('[DEAD_LETTER]') || item.lastError?.includes('CONFLICT'));
+  return errors.filter(
+    item =>
+      item.lastError?.includes('[DEAD_LETTER]') ||
+      item.lastError?.includes('CONFLICT') ||
+      item.lastError?.includes('[QUARANTINE]'),
+  );
+}
+
+function safeParseMutationPayload(raw: string): MutationRecord {
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as MutationRecord) : {};
+  } catch {
+    return {};
+  }
 }
 
 /**
@@ -250,11 +264,11 @@ export async function getDeadLetterItems(): Promise<SyncQueueItem[]> {
  * Retorna a quantidade de itens removidos.
  */
 export async function discardDeadLetterItems(): Promise<number> {
-  return db.transaction('rw', [db.syncQueue, db.avaliacoes, db.notas, db.frequencias, db.conteudos, db.fechamentos], async () => {
+  return db.transaction('rw', [db.syncQueue, db.avaliacoes, db.notas, db.frequencias, db.conteudos, db.fechamentos, db.anotacoes], async () => {
     const deadItems = await getDeadLetterItems();
     for (const item of deadItems) {
       const table = getOperationalTable(item.table);
-      const body = JSON.parse(item.payload) as MutationRecord;
+      const body = safeParseMutationPayload(item.payload);
       const records = (Array.isArray(body.records) ? body.records : [body]) as MutationRecord[];
       const later = await db.syncQueue.where('table').equals(item.table)
         .filter(i => i.ownerUserId === offlineOwner() && i.id! > item.id!).toArray();
@@ -262,7 +276,7 @@ export async function discardDeadLetterItems(): Promise<number> {
         const locals = await table.toArray();
         for (const local of locals) {
           const newerEdit = later.some(queued => {
-            const next = JSON.parse(queued.payload) as MutationRecord;
+            const next = safeParseMutationPayload(queued.payload);
             const changes = (Array.isArray(next.records) ? next.records : [next]) as MutationRecord[];
             return changes.some(r => matchesMutation(item.table,local as unknown as MutationRecord,r));
           });
