@@ -34,18 +34,15 @@ async function loadSnapshotRows(
     const data = sample.data;
     const tempo = sample.tempo;
     const disciplina = sample.disciplina;
-    return (await localTable
+    return (await db.frequencias
       .where('turma_id').equals(tid)
-      .filter((row) => {
-        const r = row as unknown as MutationRecord;
-        return r.data === data && r.tempo === tempo && r.disciplina === disciplina;
-      })
+      .filter((row) => row.data === data && row.tempo === tempo && row.disciplina === disciplina)
       .toArray()) as unknown as MutationRecord[];
   }
 
   // Lotes de notas: só a avaliação afetada.
   if (table === 'notas' && sample?.avaliacao_id != null) {
-    return (await localTable
+    return (await db.notas
       .where('avaliacao_id').equals(String(sample.avaliacao_id))
       .toArray()) as unknown as MutationRecord[];
   }
@@ -59,9 +56,9 @@ async function loadSnapshotRows(
     payload.tempo != null &&
     payload.disciplina != null
   ) {
-    const match = await localTable
+    const match = await db.conteudos
       .where('[turma_id+data+tempo+disciplina]')
-      .equals([String(payload.turma_id), payload.data, payload.tempo, payload.disciplina])
+      .equals([String(payload.turma_id), String(payload.data), String(payload.tempo), String(payload.disciplina)])
       .first();
     return match ? [match as unknown as MutationRecord] : [];
   }

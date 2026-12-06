@@ -146,7 +146,16 @@ async function getCryptoKey(): Promise<CryptoKey | null> {
   }
 }
 
+function getCurrentOwnerId(): string | undefined {
+  try {
+    return offlineOwner() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const SENSITIVE_ALUNO_FIELDS = ['nome', 'cpf', 'matricula', 'telefone', 'endereco', 'nome_responsavel'];
+const SENSITIVE_USER_FIELDS = ['name', 'email'];
 
 export async function cacheAlunos(alunos: Omit<LocalAluno, 'syncStatus' | 'updatedAt'>[]): Promise<void> {
   const key = await getCryptoKey();
@@ -216,6 +225,7 @@ export async function saveFrequenciaLocal(data: Omit<LocalFrequencia, 'localId' 
     if (existing && existing.localId) {
       await db.frequencias.update(existing.localId, {
         ...normalizedData,
+        ownerUserId: getCurrentOwnerId() ?? existing.ownerUserId,
         historico: historicoAposAlteracao(existing, normalizedData, timestamp),
         syncStatus: 'pending',
         updatedAt: timestamp,
@@ -226,6 +236,7 @@ export async function saveFrequenciaLocal(data: Omit<LocalFrequencia, 'localId' 
 
     return await db.frequencias.add({
       ...normalizedData,
+      ownerUserId: getCurrentOwnerId(),
       historico: historicoAposAlteracao(undefined, normalizedData, timestamp),
       syncStatus: 'pending',
       createdAt: timestamp,
@@ -269,6 +280,7 @@ export async function saveFrequenciasBulk(
         existingMap.set(key, r);
       }
 
+      const ownerUserId = getCurrentOwnerId();
       // Uma única gravação em lote — evita N awaits por aluno na turma.
       const toWrite: LocalFrequencia[] = normalizedRecords.map(data => {
         const existing = existingMap.get(data.aluno_id);
@@ -276,6 +288,7 @@ export async function saveFrequenciasBulk(
           return {
             ...existing,
             ...data,
+            ownerUserId: ownerUserId ?? existing.ownerUserId,
             localId: existing.localId,
             historico: historicoAposAlteracao(existing, data, timestamp),
             syncStatus: 'pending' as const,
@@ -286,6 +299,7 @@ export async function saveFrequenciasBulk(
         }
         return {
           ...data,
+          ownerUserId,
           historico: historicoAposAlteracao(undefined, data, timestamp),
           syncStatus: 'pending' as const,
           createdAt: timestamp,
@@ -461,6 +475,7 @@ export async function saveConteudoLocal(data: Omit<LocalConteudo, 'localId' | 's
     if (existing && existing.localId) {
       await db.conteudos.update(existing.localId, {
         ...normalizedData,
+        ownerUserId: getCurrentOwnerId() ?? existing.ownerUserId,
         syncStatus: 'pending',
         updatedAt: timestamp,
         version: (existing.version || 0) + 1,
@@ -470,6 +485,7 @@ export async function saveConteudoLocal(data: Omit<LocalConteudo, 'localId' | 's
 
     return await db.conteudos.add({
       ...normalizedData,
+      ownerUserId: getCurrentOwnerId(),
       syncStatus: 'pending',
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -606,6 +622,7 @@ export async function saveAvaliacaoLocal(data: Omit<LocalAvaliacao, 'localId' | 
       if (existing?.localId) {
         await db.avaliacoes.update(existing.localId, {
           ...normalizedData,
+          ownerUserId: getCurrentOwnerId() ?? existing.ownerUserId,
           syncStatus: 'pending',
           updatedAt: timestamp,
           version: (existing.version || 0) + 1,
@@ -631,6 +648,7 @@ export async function saveAvaliacaoLocal(data: Omit<LocalAvaliacao, 'localId' | 
       if (existing?.localId) {
         await db.avaliacoes.update(existing.localId, {
           ...normalizedData,
+          ownerUserId: getCurrentOwnerId() ?? existing.ownerUserId,
           clientTempId: existing.clientTempId || tempIdToMatch,
           syncStatus: 'pending',
           updatedAt: timestamp,
@@ -642,6 +660,7 @@ export async function saveAvaliacaoLocal(data: Omit<LocalAvaliacao, 'localId' | 
 
     return await db.avaliacoes.add({
       ...normalizedData,
+      ownerUserId: getCurrentOwnerId(),
       syncStatus: 'pending',
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -821,6 +840,7 @@ export async function saveNotasLocal(records: Omit<LocalNota, 'localId' | 'syncS
         existingMap.set(key, r);
       }
 
+      const ownerUserId = getCurrentOwnerId();
       const toWrite: LocalNota[] = records.map(data => {
         const key = `${data.avaliacao_id}|${data.aluno_id}`;
         const existing = existingMap.get(key);
@@ -829,6 +849,7 @@ export async function saveNotasLocal(records: Omit<LocalNota, 'localId' | 'syncS
           return {
             ...existing,
             ...data,
+            ownerUserId: ownerUserId ?? existing.ownerUserId,
             localId: existing.localId,
             syncStatus: 'pending' as const,
             createdAt: existing.createdAt,
@@ -838,6 +859,7 @@ export async function saveNotasLocal(records: Omit<LocalNota, 'localId' | 'syncS
         }
         return {
           ...data,
+          ownerUserId,
           syncStatus: 'pending' as const,
           createdAt: timestamp,
           updatedAt: timestamp,
@@ -1048,6 +1070,7 @@ export async function saveFechamentoLocal(data: Omit<LocalFechamento, 'localId' 
     if (existing?.localId) {
       await db.fechamentos.update(existing.localId, {
         ...normalizedData,
+        ownerUserId: getCurrentOwnerId() ?? existing.ownerUserId,
         syncStatus: 'pending',
         updatedAt: timestamp,
         version: (existing.version || 0) + 1,
@@ -1057,6 +1080,7 @@ export async function saveFechamentoLocal(data: Omit<LocalFechamento, 'localId' 
 
     return await db.fechamentos.add({
       ...normalizedData,
+      ownerUserId: getCurrentOwnerId(),
       syncStatus: 'pending',
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -1126,26 +1150,41 @@ export async function cacheFechamentos(turmaId: string, disciplina: string, reco
 // ============================================================
 
 export async function cacheUser(user: CachedUser): Promise<void> {
-  await db.cachedUsers.put(user);
+  try {
+    const key = await getOrCreateKey(user.id);
+    const encrypted = await encryptFields(
+      user as unknown as Record<string, unknown>,
+      SENSITIVE_USER_FIELDS,
+      key,
+    );
+    await db.cachedUsers.put(encrypted as unknown as CachedUser);
+  } catch {
+    // Fallback somente quando WebCrypto/userSalts não está disponível no ambiente
+    await db.cachedUsers.put(user);
+  }
 }
 
 export async function getCachedUser(userId?: string): Promise<CachedUser | undefined> {
-  if (userId) {
-    return db.cachedUsers.get(userId);
-  }
-  // FIX A5: Sem userId explícito, retornamos o primeiro usuário do cache.
-  // Em dispositivos compartilhados (ex: computador de escola), pode haver múltiplos
-  // usuários cacheados. Se isso acontecer, lançamos um aviso para facilitar diagnóstico.
-  // A chave de criptografia é derivada do userId do cache — um usuário errado resultaria
-  // em falha de descriptografia e re-fetch do servidor (comportamento seguro, mas ruidoso).
-  const allCached = await db.cachedUsers.toArray();
-  if (allCached.length > 1) {
-    console.warn(
-      `[offlineStorage] getCachedUser() chamado sem userId em dispositivo com ${allCached.length} usuários em cache. ` +
-      `Retornando o primeiro. Para evitar isso, sempre passe o userId explicitamente.`
+  const targetId = userId || getCurrentOwnerId();
+  if (!targetId) return undefined;
+  const cached = await db.cachedUsers.get(targetId);
+  if (!cached) return undefined;
+  const hasEncryptedField =
+    (typeof cached.name === 'string' && cached.name.startsWith('enc:v1:')) ||
+    (typeof cached.email === 'string' && cached.email.startsWith('enc:v1:'));
+  if (!hasEncryptedField) return cached;
+  try {
+    const key = await getOrCreateKey(targetId);
+    const { data, decryptionFailed } = await decryptFields(
+      cached as unknown as Record<string, unknown>,
+      SENSITIVE_USER_FIELDS,
+      key,
     );
+    if (decryptionFailed) return undefined;
+    return data as unknown as CachedUser;
+  } catch {
+    return undefined;
   }
-  return allCached[0];
 }
 
 export async function clearCachedUser(): Promise<void> {
@@ -1158,6 +1197,7 @@ export async function clearCachedUser(): Promise<void> {
 
 export async function saveFileLocal(blob: Blob, filename: string, mimeType: string, relatedTable?: string, relatedId?: string): Promise<number> {
   return await db.files.add({
+    ownerUserId: getCurrentOwnerId(),
     blob,
     filename,
     mimeType,
@@ -1202,16 +1242,17 @@ export async function getLocalPendingCount(): Promise<number> {
 
 /**
  * Pendências do usuário anterior no dispositivo (troca de conta).
- * Conta fila do owner + registros locais ainda `pending` (escopo do aparelho).
+ * Filtra por ownerUserId nas tabelas locais e na fila para evitar mistura entre contas.
  */
 export async function getPendingCountForOwner(ownerId: string): Promise<number> {
+  const belongsToOwner = (r: { ownerUserId?: string }) => !r.ownerUserId || r.ownerUserId === ownerId;
   const [freq, cont, anots, aval, notas, fech, queued] = await Promise.all([
-    db.frequencias.where('syncStatus').equals('pending').count(),
-    db.conteudos.where('syncStatus').equals('pending').count(),
-    db.anotacoes.where('syncStatus').equals('pending').count(),
-    db.avaliacoes.where('syncStatus').equals('pending').count(),
-    db.notas.where('syncStatus').equals('pending').count(),
-    db.fechamentos.where('syncStatus').equals('pending').count(),
+    db.frequencias.where('syncStatus').equals('pending').filter(belongsToOwner).count(),
+    db.conteudos.where('syncStatus').equals('pending').filter(belongsToOwner).count(),
+    db.anotacoes.where('syncStatus').equals('pending').filter(belongsToOwner).count(),
+    db.avaliacoes.where('syncStatus').equals('pending').filter(belongsToOwner).count(),
+    db.notas.where('syncStatus').equals('pending').filter(belongsToOwner).count(),
+    db.fechamentos.where('syncStatus').equals('pending').filter(belongsToOwner).count(),
     db.syncQueue
       .filter(i =>
         (!i.ownerUserId || i.ownerUserId === ownerId) &&

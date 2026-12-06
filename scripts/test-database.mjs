@@ -83,7 +83,7 @@ await db.query('SELECT finalize_provisioned_user($1,$2,$3,$4,$5,$6)',[ids.admin,
 await asUser(ids.admin,'');
 assert.equal((await db.query('SELECT usuario_id FROM alunos WHERE id=$1',[ids.otherA])).rows[0].usuario_id,ids.student);
 assert.equal((await db.query('SELECT raw_app_meta_data FROM auth.users WHERE id=$1',[ids.student])).rows[0].raw_app_meta_data.role,'ALUNO');
-await db.exec("INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('00000000-0000-0000-0000-000000000005','newteacher@test.local','{\"role\":\"PROFESSOR\"}')");
+await db.exec("INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('00000000-0000-0000-0000-000000000005','newteacher@test.local','{\"role\":\"PENDENTE\"}')");
 await asUser(ids.admin,'service_role');
 await db.query('SELECT finalize_provisioned_user($1,$2,$3,$4,$5,$6)',[ids.secretary,'00000000-0000-0000-0000-000000000005','newteacher@test.local','New teacher','PROFESSOR',ids.school]);
 await asUser(ids.teacher);
@@ -715,8 +715,10 @@ await db.exec('RESET ROLE');
 
 // Regressão pós-auditoria (20261206000000_security_audit_hardening.sql)
 const nullRoleUser = '00000000-0000-0000-0000-000000000099';
-await db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${nullRoleUser}','nullrole@test.local','{"role":"PROFESSOR"}')`);
+await db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${nullRoleUser}','nullrole@test.local','{"role":"PENDENTE"}')`);
+await db.exec(`DELETE FROM public.usuarios WHERE id='${nullRoleUser}'`);
 await asUser(nullRoleUser);
+assert.equal((await db.query('SELECT public.get_user_role() AS r')).rows[0].r, null);
 
 // 1. Usuário autenticado sem linha em usuarios (get_user_role() IS NULL) não pode excluir professor nem consultar/gravar histórico
 await assert.rejects(() => db.query('SELECT public.admin_excluir_professor($1)', [ids.p]), /administradores|42501|Sem permissão/);

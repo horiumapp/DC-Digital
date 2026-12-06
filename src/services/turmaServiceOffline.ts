@@ -1260,6 +1260,7 @@ export async function salvarAnotacao(
   const timestamp = now();
   await db.transaction('rw', [db.anotacoes, db.syncQueue], async () => {
     const localId = await db.anotacoes.add({
+      ownerUserId: (() => { try { return offlineOwner() || undefined; } catch { return undefined; } })(),
       turma_id: tid,
       data: dataISO,
       tempo,

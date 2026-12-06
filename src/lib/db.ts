@@ -47,6 +47,7 @@ export interface LocalAluno {
 /** Frequência (operação diária) */
 export interface LocalFrequencia {
   localId?: number;
+  ownerUserId?: string;
   serverId?: string;
   turma_id: string;
   aluno_id: string;
@@ -72,6 +73,7 @@ export interface LocalFrequencia {
 /** Conteúdo ministrado (operação diária) */
 export interface LocalAnotacao {
   localId?: number;
+  ownerUserId?: string;
   id?: string;
   turma_id: string;
   data: string;
@@ -87,6 +89,7 @@ export interface LocalAnotacao {
 
 export interface LocalConteudo {
   localId?: number;
+  ownerUserId?: string;
   serverId?: string;
   turma_id: string;
   data: string;
@@ -105,6 +108,7 @@ export interface LocalConteudo {
 /** Avaliação */
 export interface LocalAvaliacao {
   localId?: number;
+  ownerUserId?: string;
   serverId?: string;
   id?: string; // server ID when synced
   // FIX C4: ID temporário gerado pela UI (ex: temp_<Date.now>) que deve viajar
@@ -130,6 +134,7 @@ export interface LocalAvaliacao {
 /** Nota */
 export interface LocalNota {
   localId?: number;
+  ownerUserId?: string;
   serverId?: string;
   avaliacao_id: string;
   aluno_id: string;
@@ -155,6 +160,7 @@ export interface LocalHorario {
 /** Fechamento de bimestre */
 export interface LocalFechamento {
   localId?: number;
+  ownerUserId?: string;
   serverId?: string;
   turma_id: string;
   disciplina: string;
@@ -235,6 +241,7 @@ export interface CachedUser {
 /** Arquivo offline */
 export interface LocalFile {
   localId?: number;
+  ownerUserId?: string;
   blob: Blob;
   filename: string;
   mimeType: string;
