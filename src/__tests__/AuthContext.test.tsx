@@ -74,6 +74,7 @@ vi.mock('../services/sessionGuard', () => ({
   claimActiveSession: vi.fn(async () => 'test-session-id'),
   clearLocalSessaoAtivaId: vi.fn(),
   getLocalSessaoAtivaId: vi.fn(() => 'test-session-id'),
+  getServerSessaoAtivaId: vi.fn(async () => ({ value: 'test-session-id', error: false })),
   isLocalSessionStillActive: vi.fn(async () => true),
 }));
 
@@ -300,8 +301,8 @@ describe('AuthContext', () => {
     });
 
     expect(mockSignOut).toHaveBeenCalled();
-    // Preserva userSalts (indexado por userId) para re-login offline seguro
-    expect(mockClearAllLocalData).toHaveBeenCalledWith(true, false);
+    // Apaga dados locais e chaves criptográficas no logout
+    expect(mockClearAllLocalData).toHaveBeenCalledWith(true, true);
     expect(screen.getByText('Não autenticado')).toBeDefined();
 
     window.confirm = originalConfirm;
@@ -348,7 +349,7 @@ describe('AuthContext', () => {
 
     // Verifica que signOut com { scope: 'local' } foi chamado para purgar o storage local do Supabase
     expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
-    expect(mockClearAllLocalData).toHaveBeenCalledWith(true, false);
+    expect(mockClearAllLocalData).toHaveBeenCalledWith(true, true);
     expect(screen.getByText('Não autenticado')).toBeDefined();
   });
 
@@ -457,7 +458,60 @@ describe('AuthContext', () => {
     await waitFor(() => {
       expect(screen.getByTestId('user-role').textContent).toBe('PROFESSOR');
     });
-    expect(mockClearAllLocalData).toHaveBeenCalledWith(true, false);
+    expect(mockClearAllLocalData).toHaveBeenCalledWith(true, true);
+  });
+
+  it('online, erro na consulta de usuarios falha fechado e encerra sessão (não usa JWT antigo)', async () => {
+    setSessionVal({
+      user: {
+        id: 'user-erro-db',
+        email: 'erro@escola.com',
+        user_metadata: { full_name: 'Usuario Erro' },
+        app_metadata: { role: 'ADMIN' },
+      },
+    });
+    mockMaybeSingle.mockImplementationOnce(async () => ({
+      data: null,
+      error: { message: 'permission denied' } as unknown as null,
+    }));
+
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Não autenticado')).toBeDefined();
+    });
+    expect(mockSignOut).toHaveBeenCalled();
+  });
+
+  it('online, reload sem carimbo local não rouba sessão ativa existente em outro dispositivo', async () => {
+    const sg = await import('../services/sessionGuard');
+    vi.mocked(sg.getLocalSessaoAtivaId).mockReturnValueOnce(null);
+    vi.mocked(sg.getServerSessaoAtivaId).mockResolvedValueOnce({ value: 'sessao-outro-dispositivo', error: false });
+
+    setSessionVal({
+      user: {
+        id: 'user-123',
+        email: 'professor@escola.com',
+        user_metadata: { full_name: 'Professor Teste' },
+        app_metadata: { role: 'PROFESSOR' },
+      },
+    });
+
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Não autenticado')).toBeDefined();
+    });
+    expect(sg.claimActiveSession).not.toHaveBeenCalled();
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 });
 

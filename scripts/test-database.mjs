@@ -83,7 +83,7 @@ await db.query('SELECT finalize_provisioned_user($1,$2,$3,$4,$5,$6)',[ids.admin,
 await asUser(ids.admin,'');
 assert.equal((await db.query('SELECT usuario_id FROM alunos WHERE id=$1',[ids.otherA])).rows[0].usuario_id,ids.student);
 assert.equal((await db.query('SELECT raw_app_meta_data FROM auth.users WHERE id=$1',[ids.student])).rows[0].raw_app_meta_data.role,'ALUNO');
-await db.exec("INSERT INTO auth.users(id,email) VALUES('00000000-0000-0000-0000-000000000005','newteacher@test.local')");
+await db.exec("INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('00000000-0000-0000-0000-000000000005','newteacher@test.local','{\"role\":\"PROFESSOR\"}')");
 await asUser(ids.admin,'service_role');
 await db.query('SELECT finalize_provisioned_user($1,$2,$3,$4,$5,$6)',[ids.secretary,'00000000-0000-0000-0000-000000000005','newteacher@test.local','New teacher','PROFESSOR',ids.school]);
 await asUser(ids.teacher);
@@ -712,6 +712,49 @@ await assert.rejects(
   /permission denied|row-level security/
 );
 await db.exec('RESET ROLE');
+
+// Regressão pós-auditoria (20261206000000_security_audit_hardening.sql)
+const nullRoleUser = '00000000-0000-0000-0000-000000000099';
+await db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${nullRoleUser}','nullrole@test.local','{"role":"PROFESSOR"}')`);
+await asUser(nullRoleUser);
+
+// 1. Usuário autenticado sem linha em usuarios (get_user_role() IS NULL) não pode excluir professor nem consultar/gravar histórico
+await assert.rejects(() => db.query('SELECT public.admin_excluir_professor($1)', [ids.p]), /administradores|42501|Sem permissão/);
+await assert.rejects(() => db.query('SELECT public.get_historico_de_aluno($1)', [ids.a]), /Sem permissão/);
+await assert.rejects(() => db.query("SELECT public.salvar_historico_ano_manual($1,'2025','Escola X')", [ids.a]), /Sem permissão/);
+await assert.rejects(() => db.query('SELECT public.arquivar_historico_sistema_aluno($1)', [ids.a]), /Sem permissão/);
+assert.equal((await db.query('SELECT public.serie_da_turma($1) AS s', [ids.class])).rows[0].s, null);
+
+// 2. Secretário da Escola A não pode gravar histórico para aluno da Escola B usando escola_id = Escola A
+await asUser(ids.secretary);
+await rejected(
+  `INSERT INTO public.aluno_historico_anos(aluno_id,ano_letivo,escola_id,escola_nome,origem) VALUES('${ids.otherA}','2025','${ids.school}','Escola A','MANUAL')`,
+  /row-level security/
+);
+
+// 3. Secretário não pode executar upsert_curriculo_unidade_com_objetos (restrito a ADMIN)
+await assert.rejects(
+  () => db.query("SELECT public.upsert_curriculo_unidade_com_objetos('EF1','1º','MAT','1º Bimestre','Unidade',ARRAY['Obj'],false)"),
+  /administradores/
+);
+
+// 4. Professor revogado (cargo='REVOGADO') perde acesso em helpers e fechamentos_bimestres
+await asUser(ids.admin, '');
+await db.exec(`UPDATE public.usuarios SET cargo='REVOGADO' WHERE id='${ids.teacher}'`);
+await asUser(ids.teacher);
+assert.equal((await db.query('SELECT public.professor_tem_acesso_a_turma($1) AS ok', [ids.class])).rows[0].ok, false);
+assert.equal((await db.query('SELECT public.professor_e_o_proprio($1) AS ok', [ids.p])).rows[0].ok, false);
+await rejected(
+  `INSERT INTO public.fechamentos_bimestres(turma_id,disciplina,bimestre,status) VALUES('${ids.class}','MAT','2. BIMESTRE','FECHADO')`,
+  /row-level security|Sem permissão/
+);
+
+// 5. Trigger duplicado em lgpd_requests removido (apenas trg_lgpd_rate_limit permanece)
+await asUser(ids.admin, '');
+assert.equal(
+  (await db.query("SELECT count(*)::int c FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid WHERE c.relname='lgpd_requests' AND NOT t.tgisinternal AND t.tgname IN ('lgpd_rate_limit_trigger','trg_lgpd_rate_limit')")).rows[0].c,
+  1
+);
 
 console.log('RLS isolation, closed periods, membership, idempotency, revision conflicts and cross-school provisioning: passed.');
 console.log('Cross-school read isolation (notas, frequencias, alunos PII, usuarios PII, atestados_medicos, anotacoes_pedagogicas, escolas, audit/sync/transferencias): passed.');

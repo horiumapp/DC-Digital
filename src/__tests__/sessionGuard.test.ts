@@ -56,6 +56,12 @@ describe('sessionGuard', () => {
     expect(await isLocalSessionStillActive()).toBe(true);
   });
 
+  it('isLocalSessionStillActive retorna false se carimbo local estiver ausente e servidor tiver sessão ativa', async () => {
+    rpcMock.mockResolvedValue({ data: 'sessao-ativa-servidor', error: null });
+    const { isLocalSessionStillActive } = await import('../services/sessionGuard');
+    expect(await isLocalSessionStillActive()).toBe(false);
+  });
+
   it('sessionsMatch trata servidor nulo como compatível até o claim', async () => {
     const { sessionsMatch } = await import('../services/sessionGuard');
     expect(sessionsMatch('abc', null)).toBe(true);
