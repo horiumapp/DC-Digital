@@ -855,21 +855,21 @@ assert.equal((await db.query('SELECT id FROM public.turmas')).rows.length >= 2, 
 const semecTurmaB = '20000000-0000-0000-0000-000000000099';
 await db.exec(`INSERT INTO public.turmas(id,nome,turno,escola_id,ano_letivo) VALUES('${semecTurmaB}','Turma SEMEC B','Matutino','${ids.otherSchool}','2026')`);
 await db.exec(`DELETE FROM public.turmas WHERE id='${semecTurmaB}'`);
-// NÃO pode escrever no diário pedagógico
+// NÃO pode escrever no diário pedagógico (usando turmaMesmaEscola/HIST cujo bimestre está ABERTO para garantir que o bloqueio vem da RLS)
 await rejected(
-  `INSERT INTO public.conteudos(turma_id,data,tempo,disciplina,descricao) VALUES('${ids.class}','2026-05-10','1','MAT','SEMEC tentativa')`,
+  `INSERT INTO public.conteudos(turma_id,data,tempo,disciplina,descricao) VALUES('${turmaMesmaEscola}','2026-05-10','1','HIST','SEMEC tentativa')`,
   /row-level security/
 );
 await rejected(
-  `INSERT INTO public.avaliacoes(turma_id,tipo,data,instrumento,bimestre,valor_maximo,disciplina) VALUES('${ids.class}','AV02','2026-05-10','Prova','1. BIMESTRE',10,'MAT')`,
+  `INSERT INTO public.avaliacoes(turma_id,tipo,data,instrumento,bimestre,valor_maximo,disciplina) VALUES('${turmaMesmaEscola}','AV02','2026-05-10','Prova','1. BIMESTRE',10,'HIST')`,
   /row-level security/
 );
 await rejected(
-  `INSERT INTO public.frequencias(turma_id,aluno_id,data,tempo,disciplina,status,participacao) VALUES('${ids.class}','${ids.a}','2026-05-10','1','MAT','P','Presencial')`,
+  `INSERT INTO public.frequencias(turma_id,aluno_id,data,tempo,disciplina,status,participacao) VALUES('${turmaMesmaEscola}','${ids.a}','2026-05-10','1','HIST','P','Presencial')`,
   /row-level security/
 );
 await rejected(
-  `INSERT INTO public.fechamentos_bimestres(turma_id,disciplina,bimestre,status) VALUES('${ids.class}','MAT','1. BIMESTRE','FECHADO')`,
+  `INSERT INTO public.fechamentos_bimestres(turma_id,disciplina,bimestre,status) VALUES('${turmaMesmaEscola}','HIST','2. BIMESTRE','FECHADO')`,
   /row-level security/
 );
 await rejected(
@@ -877,7 +877,7 @@ await rejected(
   /row-level security/
 );
 await rejected(
-  `INSERT INTO public.anotacoes_pedagogicas(turma_id,data,tempo,disciplina,texto) VALUES('${ids.class}','2026-05-10','1','MAT','SEMEC')`,
+  `INSERT INTO public.anotacoes_pedagogicas(turma_id,data,tempo,disciplina,texto) VALUES('${turmaMesmaEscola}','2026-05-10','1','HIST','SEMEC')`,
   /row-level security/
 );
 await assert.rejects(
