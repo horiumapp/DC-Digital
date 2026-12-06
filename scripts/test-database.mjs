@@ -941,7 +941,7 @@ await matrixCheck(ids.student, false, true); // ids.student foi vinculado a ids.
 await db.exec('RESET ROLE');
 await db.query("SELECT set_config('request.jwt.claims','',false)");
 await db.exec('SET ROLE anon');
-for (const tbl of ['alunos', 'usuarios', 'notas', 'frequencias', 'professores', 'lgpd_requests', 'audit_logs']) {
+for (const tbl of ['alunos', 'usuarios', 'notas', 'frequencias', 'professores', 'lgpd_requests', 'audit_log']) {
   await rejected(`SELECT count(*) FROM public.${tbl}`, /permission denied/);
 }
 await assert.rejects(
@@ -956,8 +956,9 @@ await assert.rejects(
   /permission denied/
 );
 await asUser(ids.admin, 'service_role');
-const lgpdRes = (await db.query("SELECT public.submit_lgpd_request_internal('Maria','maria@test.local','acesso','Solicitação válida','iphash_1') AS res")).rows[0].res;
+const lgpdRes = (await db.query("SELECT id, created_at FROM public.submit_lgpd_request_internal('Maria','maria@test.local','acesso','Solicitação válida','iphash_1')")).rows[0];
 assert.ok(lgpdRes.id);
+assert.ok(lgpdRes.created_at);
 
 // I) Verificação global de catálogo: 100% FORCE RLS e 0 SECURITY DEFINER sem pg_temp ou com EXECUTE para anon
 await db.exec('RESET ROLE');
