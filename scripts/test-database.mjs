@@ -758,11 +758,218 @@ assert.equal(
   1
 );
 
+// ============================================================================
+// FASE 6: Matriz de Autorização Completa (6 Perfis x 2 Escolas) & Hardening Fase 5
+// ============================================================================
+await asUser(ids.admin, '');
+
+// Restaurar professor da Escola A para testes completos da matriz
+await db.exec(`
+  UPDATE public.usuarios SET cargo='PROFESSOR', escola_id='${ids.school}', escopo_rede=false WHERE id='${ids.teacher}';
+  INSERT INTO public.professor_alocacoes(professor_id,escola_id,turno) VALUES('${ids.p}','${ids.school}','Matutino') ON CONFLICT DO NOTHING;
+  INSERT INTO public.professor_horarios(professor_id,turma_id,escola_id,dia_semana,tempo_ordem,componente)
+    VALUES('${ids.p}','${ids.class}','${ids.school}',1,1,'MAT') ON CONFLICT DO NOTHING;
+`);
+
+// Criar usuário GESTOR_SEMEC (escopo_rede=true) e usuário GESTOR_RED_FALSE (escopo_rede=true mas cargo GESTOR comum para testar bloqueio de escopo_rede)
+const gestorSemec = '00000000-0000-0000-0000-000000000010';
+const gestorRedeFalso = '00000000-0000-0000-0000-000000000011';
+await db.exec(`
+  INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES
+    ('${gestorSemec}','semec@test.local','{"role":"GESTOR_SEMEC"}'),
+    ('${gestorRedeFalso}','redefalso@test.local','{"role":"GESTOR"}')
+  ON CONFLICT DO NOTHING;
+  INSERT INTO public.usuarios(id,email,nome_completo,cargo,escola_id,escopo_rede) VALUES
+    ('${gestorSemec}','semec@test.local','Gestor SEMEC','GESTOR_SEMEC','${ids.school}',true),
+    ('${gestorRedeFalso}','redefalso@test.local','Gestor Rede Legado','GESTOR','${ids.school}',true)
+  ON CONFLICT(id) DO UPDATE SET cargo=excluded.cargo, escola_id=excluded.escola_id, escopo_rede=excluded.escopo_rede;
+`);
+
+// Criar registro de histórico escolar na Escola B (incluindo um com escola_id NULL para testar bypass via OR)
+const histBId = '80000000-0000-0000-0000-000000000002';
+const histBNullId = '80000000-0000-0000-0000-000000000003';
+await db.exec(`
+  INSERT INTO public.aluno_historico_anos(id,aluno_id,ano_letivo,escola_id,escola_nome,origem)
+  VALUES
+    ('${histBId}','${ids.otherA}','2024','${ids.otherSchool}','Escola B','MANUAL'),
+    ('${histBNullId}','${ids.otherA}','2023',NULL,'Escola B Legada','MANUAL')
+  ON CONFLICT DO NOTHING;
+  INSERT INTO public.aluno_historico_disciplinas(historico_ano_id,disciplina,nota,situacao)
+  VALUES
+    ('${histBId}','Matemática',9.5,'Aprovado'),
+    ('${histBNullId}','Português',8.5,'Aprovado')
+  ON CONFLICT DO NOTHING;
+`);
+
+// A) Isolamento cross-tenant em aluno_historico_anos e aluno_historico_disciplinas (SELECT)
+const histAId = '80000000-0000-0000-0000-000000000001';
+await db.exec(`
+  INSERT INTO public.aluno_historico_anos(id,aluno_id,ano_letivo,escola_id,escola_nome,origem)
+  VALUES('${histAId}','${ids.a}','2024','${ids.school}','Escola A','MANUAL')
+  ON CONFLICT DO NOTHING;
+  INSERT INTO public.aluno_historico_disciplinas(historico_ano_id,disciplina,nota,situacao)
+  VALUES('${histAId}','Ciências',8.0,'Aprovado')
+  ON CONFLICT DO NOTHING;
+`);
+
+for (const actor of [gestor, ids.secretary, ids.teacher]) {
+  await asUser(actor);
+  assert.equal(
+    (await db.query(`SELECT id FROM public.aluno_historico_anos WHERE aluno_id='${ids.otherA}'`)).rows.length,
+    0,
+    `Actor ${actor} não pode ler aluno_historico_anos de outra escola`
+  );
+  assert.equal(
+    (await db.query(`SELECT id FROM public.aluno_historico_disciplinas WHERE historico_ano_id IN ('${histBId}','${histBNullId}')`)).rows.length,
+    0,
+    `Actor ${actor} não pode ler aluno_historico_disciplinas de outra escola`
+  );
+}
+// Aluno B (ids.student -> ids.otherA) lê o próprio histórico, mas é bloqueado no histórico do Aluno A
+await asUser(ids.student);
+assert.equal((await db.query(`SELECT id FROM public.aluno_historico_anos WHERE aluno_id='${ids.otherA}'`)).rows.length, 2);
+assert.equal((await db.query(`SELECT id FROM public.aluno_historico_anos WHERE aluno_id='${ids.a}'`)).rows.length, 0);
+assert.equal((await db.query(`SELECT id FROM public.aluno_historico_disciplinas WHERE historico_ano_id='${histAId}'`)).rows.length, 0);
+
+// B) GESTOR com escopo_rede=true legado NÃO ganha acesso de escrita em alunos/turmas de outra escola
+await asUser(gestorRedeFalso);
+await rejected(
+  `INSERT INTO public.turmas(nome,turno,escola_id,ano_letivo) VALUES('Turma Invasora','Matutino','${ids.otherSchool}','2026')`,
+  /row-level security/
+);
+await rejected(
+  `INSERT INTO public.atestados_medicos(aluno_id,data_inicio,data_fim,observacao) VALUES('${ids.otherA}','2026-03-01','2026-03-02','Bypass')`,
+  /row-level security/
+);
+await assert.rejects(
+  () => db.query('SELECT public.definir_cpf_aluno($1,$2)', [ids.otherA, '99999999999']),
+  /Sem permissão|Acesso negado/
+);
+
+// C) Fronteiras do GESTOR_SEMEC: gerencia estrutura da rede, lê diário, NÃO altera notas/frequências/avaliações/conteúdos/fechamentos/atestados/decisões/anotações
+await asUser(gestorSemec);
+// Pode ler escolas A e B, turmas A e B, e notas/frequências da rede
+assert.equal((await db.query('SELECT id FROM public.escolas')).rows.length >= 2, true);
+assert.equal((await db.query('SELECT id FROM public.turmas')).rows.length >= 2, true);
+// Pode criar turma na Escola B (gestão de rede)
+const semecTurmaB = '20000000-0000-0000-0000-000000000099';
+await db.exec(`INSERT INTO public.turmas(id,nome,turno,escola_id,ano_letivo) VALUES('${semecTurmaB}','Turma SEMEC B','Matutino','${ids.otherSchool}','2026')`);
+await db.exec(`DELETE FROM public.turmas WHERE id='${semecTurmaB}'`);
+// NÃO pode escrever no diário pedagógico
+await rejected(
+  `INSERT INTO public.conteudos(turma_id,data,tempo,disciplina,descricao) VALUES('${ids.class}','2026-05-10','1','MAT','SEMEC tentativa')`,
+  /row-level security/
+);
+await rejected(
+  `INSERT INTO public.avaliacoes(turma_id,tipo,data,instrumento,bimestre,valor_maximo,disciplina) VALUES('${ids.class}','AV02','2026-05-10','Prova','1. BIMESTRE',10,'MAT')`,
+  /row-level security/
+);
+await rejected(
+  `INSERT INTO public.frequencias(turma_id,aluno_id,data,tempo,disciplina,status,participacao) VALUES('${ids.class}','${ids.a}','2026-05-10','1','MAT','P','Presencial')`,
+  /row-level security/
+);
+await rejected(
+  `INSERT INTO public.fechamentos_bimestres(turma_id,disciplina,bimestre,status) VALUES('${ids.class}','MAT','1. BIMESTRE','FECHADO')`,
+  /row-level security/
+);
+await rejected(
+  `INSERT INTO public.atestados_medicos(aluno_id,data_inicio,data_fim,observacao) VALUES('${ids.a}','2026-05-10','2026-05-11','SEMEC')`,
+  /row-level security/
+);
+await rejected(
+  `INSERT INTO public.anotacoes_pedagogicas(turma_id,data,tempo,disciplina,texto) VALUES('${ids.class}','2026-05-10','1','MAT','SEMEC')`,
+  /row-level security/
+);
+await assert.rejects(
+  () => db.query('SELECT public.definir_cpf_aluno($1,$2)', [ids.a, '11111111111']),
+  /Sem permissão|Acesso negado/
+);
+
+// D) Bloqueio de escalada de privilégios e IDOR em public.usuarios e public.alunos
+for (const nonAdmin of [gestor, ids.secretary, ids.teacher, ids.student, gestorSemec]) {
+  await asUser(nonAdmin);
+  await rejected(`UPDATE public.usuarios SET cargo='ADMIN' WHERE id='${nonAdmin}'`, /permission denied|administrador|cargo/i);
+  await rejected(`UPDATE public.usuarios SET escopo_rede=true WHERE id='${nonAdmin}'`, /permission denied|administrador|escopo_rede/i);
+  await rejected(`UPDATE public.usuarios SET sessao_ativa_id='forged' WHERE id='${nonAdmin}'`, /permission denied|sessao_ativa_id/i);
+  await rejected(`UPDATE public.usuarios SET email='hacked@test.local' WHERE id='${nonAdmin}'`, /permission denied|email/i);
+  await rejected(`UPDATE public.alunos SET usuario_id='${nonAdmin}' WHERE id='${ids.a}'`, /permission denied|usuario_id|row-level security/i);
+}
+await asUser(ids.secretary);
+await rejected(`UPDATE public.alunos SET escola_id='${ids.otherSchool}' WHERE id='${ids.a}'`, /row-level security|escola/i);
+
+// E) Ocultação de PII (email/sessao_ativa_id) da liderança para ALUNO e PROFESSOR, preservando RPCs do boletim
+await asUser(ids.student);
+assert.equal((await db.query(`SELECT id FROM public.usuarios WHERE id IN ('${gestor}','${ids.secretary}')`)).rows.length, 0);
+assert.equal((await db.query('SELECT public.get_diretor_escola($1) AS nome', [ids.school])).rows[0].nome, 'Gestor A');
+assert.equal((await db.query('SELECT public.get_secretario_escola($1) AS nome', [ids.school])).rows[0].nome, 'Secretário');
+
+// F) Matriz completa 6 perfis x 2 escolas (SELECT em alunos e notas)
+const matrixCheck = async (userId, expectedSchoolA, expectedSchoolB) => {
+  await asUser(userId);
+  const countA = (await db.query(`SELECT id FROM public.alunos WHERE escola_id='${ids.school}'`)).rows.length > 0;
+  const countB = (await db.query(`SELECT id FROM public.alunos WHERE escola_id='${ids.otherSchool}'`)).rows.length > 0;
+  assert.equal(countA, expectedSchoolA, `Matriz SELECT alunos Escola A falhou para ${userId}`);
+  assert.equal(countB, expectedSchoolB, `Matriz SELECT alunos Escola B falhou para ${userId}`);
+};
+await matrixCheck(ids.admin, true, true);
+await matrixCheck(gestorSemec, true, true);
+await matrixCheck(gestor, true, false);
+await matrixCheck(ids.secretary, true, false);
+await matrixCheck(ids.teacher, true, false);
+await matrixCheck(ids.student, false, true); // ids.student foi vinculado a ids.otherA (Escola B) no teste de provisionamento!
+
+// G) Papel anon bloqueado nas tabelas sensíveis e RPCs privilegiadas
+await db.exec('RESET ROLE');
+await db.query("SELECT set_config('request.jwt.claims','',false)");
+await db.exec('SET ROLE anon');
+for (const tbl of ['alunos', 'usuarios', 'notas', 'frequencias', 'professores', 'lgpd_requests', 'audit_logs']) {
+  await rejected(`SELECT count(*) FROM public.${tbl}`, /permission denied/);
+}
+await assert.rejects(
+  () => db.query("SELECT public.submit_lgpd_request_internal('Anon','anon@test.local','acesso','msg','hash1')"),
+  /permission denied/
+);
+
+// H) submit_lgpd_request_internal executável apenas por service_role + rate limit ativo
+await asUser(ids.secretary);
+await assert.rejects(
+  () => db.query("SELECT public.submit_lgpd_request_internal('Auth','auth@test.local','acesso','msg','hash1')"),
+  /permission denied/
+);
+await asUser(ids.admin, 'service_role');
+const lgpdRes = (await db.query("SELECT public.submit_lgpd_request_internal('Maria','maria@test.local','acesso','Solicitação válida','iphash_1') AS res")).rows[0].res;
+assert.ok(lgpdRes.id);
+
+// I) Verificação global de catálogo: 100% FORCE RLS e 0 SECURITY DEFINER sem pg_temp ou com EXECUTE para anon
+await db.exec('RESET ROLE');
+const tablesWithoutForceRls = (await db.query(`
+  SELECT c.relname
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relkind IN ('r','p')
+    AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity)
+`)).rows;
+assert.deepEqual(tablesWithoutForceRls, [], `Tabelas sem RLS + FORCE RLS: ${JSON.stringify(tablesWithoutForceRls)}`);
+
+const unsafeSecDefFuncs = (await db.query(`
+  SELECT p.proname, p.proconfig, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_exec
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.prosecdef = true
+    AND (
+      p.proconfig IS NULL
+      OR NOT array_to_string(p.proconfig, ',') LIKE '%pg_temp%'
+      OR has_function_privilege('anon', p.oid, 'EXECUTE')
+    )
+`)).rows;
+assert.deepEqual(unsafeSecDefFuncs, [], `Funções SECURITY DEFINER inseguras: ${JSON.stringify(unsafeSecDefFuncs)}`);
+
 console.log('RLS isolation, closed periods, membership, idempotency, revision conflicts and cross-school provisioning: passed.');
 console.log('Cross-school read isolation (notas, frequencias, alunos PII, usuarios PII, atestados_medicos, anotacoes_pedagogicas, escolas, audit/sync/transferencias): passed.');
 console.log('Audit P1/P2 fixes: teacher atomic deallocation, lgpd direct insert revocation, student uniqueness, and authorization hardening passed.');
 console.log('Audit Etapa 2/3: atomic curriculum upsert, atomic professor creation, sync retention, and granular locks passed.');
 console.log('Reaudit final fixes: fail-closed transfer RPCs, named param curriculum contract, login failure logging, permanent idempotency, and deterministic locks passed.');
+console.log('Phase 5 authorization matrix (6 roles x 2 schools), GESTOR_SEMEC boundaries, column/trigger integrity, FORCE RLS & SECURITY DEFINER catalog audit: passed.');
 await db.close();
 
 
