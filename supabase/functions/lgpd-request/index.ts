@@ -391,8 +391,8 @@ Deno.serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         success: true,
-        id: data.id,
-        created_at: data.created_at,
+        id: data?.id ?? null,
+        created_at: data?.created_at ?? null,
       }),
       {
         status: 201,

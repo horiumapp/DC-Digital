@@ -295,34 +295,40 @@ export default function SolicitacaoLgpd() {
               </span>
             </label>
 
-            {/* FIX C6: CAPTCHA de verificação */}
+            {/* CAPTCHA: Turnstile server-side em produção quando configurado, ou código visual em dev */}
             <div className="space-y-2 border border-slate-100 dark:border-slate-700 p-4 rounded-xl bg-slate-50/50 dark:bg-slate-800/50">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-                Código de Verificação
+                Verificação de Segurança
               </label>
-              <div className="flex gap-3 items-center">
-                <div 
-                  onClick={captcha.generateNewCaptcha}
-                  className="cursor-pointer select-none bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-lg font-mono font-bold tracking-widest text-lg border border-slate-300 dark:border-slate-600 shadow-inner hover:bg-slate-300 dark:hover:bg-slate-600 transition-all flex items-center justify-center min-w-[80px]"
-                  title="Clique para gerar outro código"
-                >
-                  {captcha.generatedCaptcha}
-                </div>
-                <input
-                  type="text"
-                  required
-                  placeholder="Digite os 4 números"
-                  maxLength={4}
-                  value={captcha.captchaInput}
-                  onChange={(e) => captcha.setCaptchaInput(e.target.value)}
-                  className="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/10 focus:border-[#6354c7] dark:focus:border-blue-500 transition-all placeholder-slate-400 font-medium text-sm bg-white dark:bg-slate-800/50"
-                />
-              </div>
-              <p className="text-[10px] text-slate-400 font-medium">
-                Digite os 4 números exibidos acima. Clique no código cinza para recarregá-lo.
-              </p>
-              {captcha.captchaError && (
-                <p className="text-xs text-red-600 dark:text-red-400 font-bold mt-1">Código incorreto. Tente novamente.</p>
+              {TURNSTILE_SITE_KEY ? (
+                <div ref={turnstileContainerRef} className="min-h-[65px] flex items-center" />
+              ) : (
+                <>
+                  <div className="flex gap-3 items-center">
+                    <div 
+                      onClick={captcha.generateNewCaptcha}
+                      className="cursor-pointer select-none bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-lg font-mono font-bold tracking-widest text-lg border border-slate-300 dark:border-slate-600 shadow-inner hover:bg-slate-300 dark:hover:bg-slate-600 transition-all flex items-center justify-center min-w-[80px]"
+                      title="Clique para gerar outro código"
+                    >
+                      {captcha.generatedCaptcha}
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Digite os 4 números"
+                      maxLength={4}
+                      value={captcha.captchaInput}
+                      onChange={(e) => captcha.setCaptchaInput(e.target.value)}
+                      className="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/10 focus:border-[#6354c7] dark:focus:border-blue-500 transition-all placeholder-slate-400 font-medium text-sm bg-white dark:bg-slate-800/50"
+                    />
+                  </div>
+                  <p className="text-[10px] text-slate-400 font-medium">
+                    Digite os 4 números exibidos acima. Clique no código cinza para recarregá-lo.
+                  </p>
+                  {captcha.captchaError && (
+                    <p className="text-xs text-red-600 dark:text-red-400 font-bold mt-1">Código incorreto. Tente novamente.</p>
+                  )}
+                </>
               )}
             </div>
 
