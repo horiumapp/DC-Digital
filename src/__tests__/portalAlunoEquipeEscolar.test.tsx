@@ -78,6 +78,7 @@ describe('PortalAluno - Resolução de Gestor(a) e Secretário(a)', () => {
       if (table === 'alunos') {
         const queryChain: any = {};
         queryChain.select = vi.fn().mockReturnValue(queryChain);
+        queryChain.eq = vi.fn().mockReturnValue(queryChain);
         queryChain.or = vi.fn().mockReturnValue(queryChain);
         queryChain.limit = vi.fn().mockResolvedValue({ data: [mockAluno], error: null });
         return queryChain;
@@ -100,7 +101,21 @@ describe('PortalAluno - Resolução de Gestor(a) e Secretário(a)', () => {
       return genericChain;
     });
 
-    vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: null, error: null } as any);
+    vi.spyOn(supabase, 'rpc').mockImplementation((fn: string) => {
+      if (fn === 'aluno_da_sessao') {
+        return Promise.resolve({ data: [{ id: 'aluno-1', cpf: '040.639.482-26' }], error: null }) as any;
+      }
+      if (fn === 'get_aluno_numero_chamada') {
+        return Promise.resolve({ data: 1, error: null }) as any;
+      }
+      if (fn === 'get_diretor_escola') {
+        return Promise.resolve({ data: 'MARIA DA SILVA GESTORA', error: null }) as any;
+      }
+      if (fn === 'get_secretario_escola') {
+        return Promise.resolve({ data: 'JOAO PEREIRA SECRETARIO', error: null }) as any;
+      }
+      return Promise.resolve({ data: null, error: null }) as any;
+    });
 
     render(<PortalAluno />);
 

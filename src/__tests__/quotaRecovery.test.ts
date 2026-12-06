@@ -42,15 +42,15 @@ describe('recuperação de cota', () => {
       syncStatus: 'synced', createdAt: antigo.toISOString(), updatedAt: antigo.toISOString(), version: 1,
     });
 
-    // Simula o primeiro add estourando a cota; depois da limpeza, deve funcionar.
+    // Simula o primeiro bulkPut estourando a cota; depois da limpeza, deve funcionar.
     let chamadas = 0;
-    const addOriginal = db.frequencias.add.bind(db.frequencias);
-    vi.spyOn(db.frequencias, 'add').mockImplementation(((...args: unknown[]) => {
+    const bulkPutOriginal = db.frequencias.bulkPut.bind(db.frequencias);
+    vi.spyOn(db.frequencias, 'bulkPut').mockImplementation(((...args: unknown[]) => {
       chamadas++;
       if (chamadas === 1) {
         return Promise.reject(new DOMException('quota', 'QuotaExceededError'));
       }
-      return (addOriginal as (...a: unknown[]) => Promise<unknown>)(...args);
+      return (bulkPutOriginal as (...a: unknown[]) => Promise<unknown>)(...args);
     }) as never);
 
     const registro = {
