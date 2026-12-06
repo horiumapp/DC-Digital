@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
-import { sanitizeFormulaValue } from '../utils/sanitizeUtils';
 
 interface DataExportButtonProps {
   getData: () => Promise<unknown>;
@@ -16,9 +15,8 @@ export default function DataExportButton({ getData, fileName = 'meus_dados_priva
     setIsExporting(true);
     try {
       const rawData = await getData();
-      const sanitizedData = sanitizeFormulaValue(rawData);
       const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
-        JSON.stringify(sanitizedData, null, 2)
+        JSON.stringify(rawData, null, 2)
       )}`;
       const downloadAnchor = document.createElement('a');
       downloadAnchor.setAttribute('href', jsonString);

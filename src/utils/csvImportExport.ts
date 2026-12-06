@@ -17,6 +17,7 @@ export function downloadCsvFile(content: string, fileName: string): void {
 }
 
 import { sanitizeFormulaValue } from './sanitizeUtils';
+import { formatCpfObscured } from './formatters';
 
 function escapeCsvField(val: unknown): string {
   if (val === null || val === undefined) return '';
@@ -289,7 +290,7 @@ export function exportProfessoresToCsv(professores: Array<{
     lines.push([
       escapeCsvField(p.nome),
       escapeCsvField(p.email || ''),
-      escapeCsvField(p.cpf || ''),
+      escapeCsvField(p.cpf ? formatCpfObscured(p.cpf) : ''),
       escapeCsvField(p.telefone || ''),
       escapeCsvField(p.departamento || 'Geral'),
       escapeCsvField((p.disciplinas || []).join(', ')),

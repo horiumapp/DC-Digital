@@ -46,7 +46,7 @@ export default function MinhaPrivacidade() {
 
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<PersonalProfile | null>(null);
-  const [cookieConsent, setCookieConsent] = useState(true);
+  const [cookieConsent, setCookieConsent] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
 
   // Estados para alteração de senha
@@ -405,7 +405,7 @@ export default function MinhaPrivacidade() {
               <div className="flex flex-col gap-2 pt-2">
                 <DataExportButton
                   getData={prepareExportData}
-                  fileName={`dados_${user?.email?.split('@')[0]}_diario_digital.json`}
+                  fileName={`dados_${(user?.id || 'usuario').slice(0, 8)}_diario_digital.json`}
                   onExportSuccess={handleExportSuccess}
                 />
                 

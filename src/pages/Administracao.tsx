@@ -24,13 +24,14 @@ function TabLoading() {
 
 export default function Administracao() {
   const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const isSemec = user?.role === SEMEC_ROLE;
-  const seesAllSchools = user?.role === 'ADMIN' || isSemec;
-  const defaultTab = seesAllSchools ? 'escolas' : user?.role === 'GESTOR' ? 'professores' : 'turmas';
+  const seesAllSchools = isAdmin || isSemec;
+  const defaultTab = isAdmin ? 'escolas' : user?.role === 'GESTOR' ? 'professores' : 'turmas';
   const [activeTab, setActiveTab] = useState(defaultTab);
 
   const sections = [
-    ...(seesAllSchools ? [{ id: 'escolas', label: 'Escolas', description: 'Unidades da rede', icon: Building2 }] : []),
+    ...(isAdmin ? [{ id: 'escolas', label: 'Escolas', description: 'Unidades da rede', icon: Building2 }] : []),
     { id: 'turmas', label: 'Turmas', description: 'Organização das classes', icon: Users },
     { id: 'professores', label: 'Professores', description: 'Equipe pedagógica', icon: GraduationCap },
     { id: 'alunos', label: 'Alunos', description: 'Trajetórias de aprendizagem', icon: User },
@@ -79,7 +80,7 @@ export default function Administracao() {
             )}
           </header>
           <Suspense fallback={<TabLoading />}>
-            {seesAllSchools && activeTab === 'escolas' && <TabEscolas />}
+            {isAdmin && activeTab === 'escolas' && <TabEscolas />}
             {user?.role === 'ADMIN' && activeTab === 'calendario' && <TabCalendario />}
             {seesAllSchools && activeTab === 'feriados' && <TabFeriados />}
             {user?.role === 'ADMIN' && activeTab === 'usuarios' && <TabUsuarios />}

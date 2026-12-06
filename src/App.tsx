@@ -10,7 +10,7 @@ import { OfflineProvider } from './contexts/OfflineContext';
 import { TurmaProvider } from './contexts/TurmaContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import { ToastProvider } from './components/common/Toast';
-import { ADMIN_ROLES, SEMEC_ROLE, STAFF_ROLES } from './constants/authConstants';
+import { ADMIN_ROLES, REPORT_ROLES, SEMEC_ROLE, STAFF_ROLES } from './constants/authConstants';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import RouteErrorBoundary from './components/common/RouteErrorBoundary';
 import MissingEnvScreen from './components/common/MissingEnvScreen';
@@ -145,15 +145,20 @@ const router = createBrowserRouter([
                   {
                     element: <Layout />,
                     children: [
-                      { path: '/turmas', element: <RouteErrorBoundary><Turmas /></RouteErrorBoundary> },
-                      { path: '/diario', element: <RouteErrorBoundary><Diario /></RouteErrorBoundary> },
-                      { path: '/relatorio-notas', element: <RouteErrorBoundary><RelatorioNotas /></RouteErrorBoundary> },
-                      { path: '/relatorio-medias', element: <RouteErrorBoundary><RelatorioMedias /></RouteErrorBoundary> },
-                      { path: '/relatorio-conteudos', element: <RouteErrorBoundary><RelatorioConteudos /></RouteErrorBoundary> },
-                      { path: '/relatorio-frequencia', element: <RouteErrorBoundary><RelatorioFrequencia /></RouteErrorBoundary> },
-                      { path: '/frequencia', element: <RouteErrorBoundary><Frequencia /></RouteErrorBoundary> },
-                      { path: '/aparata', element: <RouteErrorBoundary><Aparata /></RouteErrorBoundary> },
-                      { path: '/aparata-detalhes', element: <RouteErrorBoundary><AparataDetalhes /></RouteErrorBoundary> },
+                      {
+                        element: <ProtectedRoute allowedRoles={REPORT_ROLES} />,
+                        children: [
+                          { path: '/turmas', element: <RouteErrorBoundary><Turmas /></RouteErrorBoundary> },
+                          { path: '/diario', element: <RouteErrorBoundary><Diario /></RouteErrorBoundary> },
+                          { path: '/relatorio-notas', element: <RouteErrorBoundary><RelatorioNotas /></RouteErrorBoundary> },
+                          { path: '/relatorio-medias', element: <RouteErrorBoundary><RelatorioMedias /></RouteErrorBoundary> },
+                          { path: '/relatorio-conteudos', element: <RouteErrorBoundary><RelatorioConteudos /></RouteErrorBoundary> },
+                          { path: '/relatorio-frequencia', element: <RouteErrorBoundary><RelatorioFrequencia /></RouteErrorBoundary> },
+                          { path: '/frequencia', element: <RouteErrorBoundary><Frequencia /></RouteErrorBoundary> },
+                          { path: '/aparata', element: <RouteErrorBoundary><Aparata /></RouteErrorBoundary> },
+                          { path: '/aparata-detalhes', element: <RouteErrorBoundary><AparataDetalhes /></RouteErrorBoundary> },
+                        ],
+                      },
                       {
                         element: <ProtectedRoute allowedRoles={[...ADMIN_ROLES, SEMEC_ROLE]} />,
                         children: [

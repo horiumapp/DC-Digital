@@ -4,25 +4,18 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-// FIX: Origens permitidas — suporta variável de ambiente ALLOWED_ORIGINS, domínios de desenvolvimento e previews oficiais do Vercel.
+// FIX: Origens permitidas — suporta variável de ambiente ALLOWED_ORIGINS e domínio oficial de produção.
 const ENV_ALLOWED_ORIGINS = Deno.env.get("ALLOWED_ORIGINS");
 const STATIC_ALLOWED_ORIGINS = [
-  "http://localhost:3000",
-  "http://localhost:5173",
-  "http://127.0.0.1:3000",
-  "http://127.0.0.1:5173",
   "https://ddigital-lbr.vercel.app",
 ];
 const ALLOWED_ORIGINS = ENV_ALLOWED_ORIGINS
-  ? ENV_ALLOWED_ORIGINS.split(",").map((o) => o.trim())
+  ? ENV_ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean)
   : STATIC_ALLOWED_ORIGINS;
-
-// Subdomínios oficiais na Vercel (produção e branch previews legítimos deste projeto)
-const ALLOWED_VERCEL_REGEX = /^https:\/\/ddigital-lbr(-[a-z0-9-]+)?\.vercel\.app$/;
 
 function getCorsHeaders(req: Request): Record<string, string> | null {
   const origin = req.headers.get("Origin") || "";
-  const isAllowed = Boolean(origin) && (ALLOWED_ORIGINS.includes(origin) || ALLOWED_VERCEL_REGEX.test(origin));
+  const isAllowed = Boolean(origin) && ALLOWED_ORIGINS.includes(origin);
 
   if (!isAllowed) {
     return null;
@@ -170,6 +163,18 @@ Deno.serve(async (req: Request) => {
     }
 
     if (bodyRecord.action === "change-own-password") {
+      if (effectiveRole === "PENDENTE" || effectiveRole === "REVOGADO") {
+        return new Response(
+          JSON.stringify({ error: "Sua conta não possui permissão para alterar a senha." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      if (callerUser.app_metadata?.must_change_password !== true) {
+        return new Response(
+          JSON.stringify({ error: "A troca obrigatória de senha não está pendente. Utilize Minha Privacidade para alterar sua senha." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
       const novaSenha = typeof bodyRecord.senha === "string" ? bodyRecord.senha : "";
       const hasLetter = /[a-zA-Z]/.test(novaSenha);
       const hasDigit = /\d/.test(novaSenha);
@@ -228,8 +233,8 @@ Deno.serve(async (req: Request) => {
       const novaSenha = typeof bodyRecord.senha === "string" ? bodyRecord.senha : "";
       const hasLetter = /[a-zA-Z]/.test(novaSenha);
       const hasDigit = /\d/.test(novaSenha);
-      if (!EMAIL_REGEX.test(targetEmail) || novaSenha.length < 8 || !hasLetter || !hasDigit) {
-        return new Response(JSON.stringify({ error: "A senha deve ter no mínimo 8 caracteres, incluindo letras e números." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!EMAIL_REGEX.test(targetEmail) || novaSenha.length < 8 || novaSenha.length > 128 || !hasLetter || !hasDigit) {
+        return new Response(JSON.stringify({ error: "A senha deve ter no mínimo 8 e no máximo 128 caracteres, incluindo letras e números." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       const { data: target } = await supabaseAdmin.from("usuarios").select("id,cargo,escola_id").eq("email", targetEmail).maybeSingle();
       if (!target || target.cargo !== "PROFESSOR") {
@@ -247,7 +252,7 @@ Deno.serve(async (req: Request) => {
           const { data: profRow } = await supabaseAdmin
             .from("professores")
             .select("id")
-            .ilike("email", targetEmail)
+            .eq("email", targetEmail)
             .maybeSingle();
           if (profRow?.id) {
             const { data: aloc } = await supabaseAdmin
@@ -267,7 +272,7 @@ Deno.serve(async (req: Request) => {
       const { error: passwordError } = await withMustChangePassword(supabaseAdmin, target.id, { password: novaSenha }, true);
       if (passwordError) throw passwordError;
       // Garante sincronia relacional em professores caso usuario_id estivesse nulo
-      await supabaseAdmin.from("professores").update({ usuario_id: target.id }).ilike("email", targetEmail);
+      await supabaseAdmin.from("professores").update({ usuario_id: target.id }).eq("email", targetEmail);
       return new Response(JSON.stringify({ success: true }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     // 2.1 Ação de exclusão / revogação de usuário
@@ -347,7 +352,7 @@ Deno.serve(async (req: Request) => {
             const { data: profRow } = await supabaseAdmin
               .from("professores")
               .select("id")
-              .ilike("email", emailForLookup)
+              .eq("email", emailForLookup.toLowerCase())
               .maybeSingle();
             if (profRow?.id) {
               const { data: alocs } = await supabaseAdmin
@@ -545,6 +550,7 @@ Deno.serve(async (req: Request) => {
     // 7. Criar ou recuperar o usuário usando service_role
     let targetUserId = "";
     let isNewlyCreated = false;
+    let needsOrphanPasswordUpdate = false;
 
     const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email: emailTrimmed,
@@ -584,10 +590,7 @@ Deno.serve(async (req: Request) => {
 
         if (isOrphanOrPending && hasNetworkScope(effectiveRole)) {
           targetUserId = existingAuth.id;
-          await withMustChangePassword(supabaseAdmin, targetUserId, {
-            password: senha,
-            user_metadata: { full_name: nomeTrimmed },
-          }, true);
+          needsOrphanPasswordUpdate = true;
         } else {
           return new Response(
             JSON.stringify({ error: "Este e-mail já está cadastrado no sistema" }),
@@ -602,10 +605,9 @@ Deno.serve(async (req: Request) => {
       }
     } else {
       console.error("Erro ao criar usuário:", createError);
-      const upstream = typeof createError?.message === "string" ? createError.message.slice(0, 300) : "";
       return new Response(
         JSON.stringify({
-          error: upstream || "Não foi possível criar a conta. Tente novamente em instantes.",
+          error: "Não foi possível criar a conta. Tente novamente em instantes.",
         }),
         { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
@@ -651,6 +653,16 @@ Deno.serve(async (req: Request) => {
           }),
           { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
+      }
+    }
+
+    if (needsOrphanPasswordUpdate) {
+      const { error: orphanUpdateError } = await withMustChangePassword(supabaseAdmin, targetUserId, {
+        password: senha,
+        user_metadata: { full_name: nomeTrimmed },
+      }, true);
+      if (orphanUpdateError) {
+        console.error("[admin-create-user] Falha ao atualizar senha do usuário recuperado:", orphanUpdateError.message);
       }
     }
 

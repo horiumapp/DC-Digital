@@ -137,7 +137,16 @@ export default function Login() {
       }
 
       // Carimbo no banco para derrubar clientes que ainda tenham access token válido.
-      await claimActiveSession();
+      let claimedSession = await claimActiveSession();
+      if (!claimedSession) {
+        claimedSession = await claimActiveSession();
+      }
+      if (!claimedSession) {
+        console.warn('[Login] Falha ao registrar carimbo de sessão ativa.');
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        setError('Não foi possível validar sua sessão ativa. Tente entrar novamente.');
+        return;
+      }
       
       if (signInData?.user) {
         await logSecurityEvent({

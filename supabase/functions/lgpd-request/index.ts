@@ -3,30 +3,23 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const LGPD_IP_HASH_SECRET = Deno.env.get("LGPD_IP_HASH_SECRET") || SUPABASE_SERVICE_ROLE_KEY;
+const TURNSTILE_SECRET_KEY = Deno.env.get("TURNSTILE_SECRET_KEY");
 
 // ============================================================
 // CORS — mesmo padrão do admin-create-user
 // ============================================================
 const ENV_ALLOWED_ORIGINS = Deno.env.get("ALLOWED_ORIGINS");
 const STATIC_ALLOWED_ORIGINS = [
-  "http://localhost:3000",
-  "http://localhost:5173",
-  "http://127.0.0.1:3000",
-  "http://127.0.0.1:5173",
   "https://ddigital-lbr.vercel.app",
 ];
 const ALLOWED_ORIGINS = ENV_ALLOWED_ORIGINS
-  ? ENV_ALLOWED_ORIGINS.split(",").map((o) => o.trim())
+  ? ENV_ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean)
   : STATIC_ALLOWED_ORIGINS;
-
-// Subdomínios oficiais na Vercel (produção e branch previews legítimos deste projeto)
-const ALLOWED_VERCEL_REGEX = /^https:\/\/ddigital-lbr(-[a-z0-9-]+)?\.vercel\.app$/;
 
 function getCorsHeaders(req: Request): Record<string, string> | null {
   const origin = req.headers.get("Origin") || "";
-  const isAllowed =
-    Boolean(origin) &&
-    (ALLOWED_ORIGINS.includes(origin) || ALLOWED_VERCEL_REGEX.test(origin));
+  const isAllowed = Boolean(origin) && ALLOWED_ORIGINS.includes(origin);
 
   if (!isAllowed) {
     return null;
@@ -45,12 +38,27 @@ function getCorsHeaders(req: Request): Record<string, string> | null {
 // ============================================================
 const RATE_LIMIT_WINDOW_MS = 15 * 60_000; // 15 minutos
 const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_MAX_ENTRIES = 1000;
 
 interface RateLimitEntry {
   timestamps: number[];
 }
 
 const rateLimitMap = new Map<string, RateLimitEntry>();
+
+function pruneRateLimitMap(now: number): void {
+  for (const [key, entry] of rateLimitMap.entries()) {
+    entry.timestamps = entry.timestamps.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+    if (entry.timestamps.length === 0) {
+      rateLimitMap.delete(key);
+    }
+  }
+  while (rateLimitMap.size >= RATE_LIMIT_MAX_ENTRIES) {
+    const oldestKey = rateLimitMap.keys().next().value;
+    if (oldestKey === undefined) break;
+    rateLimitMap.delete(oldestKey);
+  }
+}
 
 function checkRateLimit(ip: string): {
   allowed: boolean;
@@ -61,6 +69,9 @@ function checkRateLimit(ip: string): {
   const entry = rateLimitMap.get(ip);
 
   if (!entry) {
+    if (rateLimitMap.size >= RATE_LIMIT_MAX_ENTRIES) {
+      pruneRateLimitMap(now);
+    }
     rateLimitMap.set(ip, { timestamps: [now] });
     return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - 1, retryAfterSecs: 0 };
   }
@@ -210,11 +221,14 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // 1. Extrair IP do client (Supabase Edge Functions usa o header x-forwarded-for)
-    const forwarded = req.headers.get("x-forwarded-for");
-    const clientIp = forwarded
-      ? forwarded.split(",")[0].trim()
-      : req.headers.get("x-real-ip") || "unknown";
+    // 1. Extrair IP do client (prioriza header da plataforma / último proxy confiável)
+    const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+    const realIp = req.headers.get("x-real-ip")?.trim();
+    const forwardedParts = (req.headers.get("x-forwarded-for") || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const clientIp = cfIp || realIp || forwardedParts[forwardedParts.length - 1] || "unknown";
 
     // 2. Rate limiting por IP
     const rateResult = checkRateLimit(clientIp);
@@ -268,6 +282,33 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // 3.1 Verificação server-side opcional de Turnstile quando configurado no ambiente
+    if (TURNSTILE_SECRET_KEY) {
+      const captchaToken = typeof rawBody.captchaToken === "string" ? rawBody.captchaToken.trim() : "";
+      if (!captchaToken) {
+        return new Response(
+          JSON.stringify({ error: "Verificação anti-robô obrigatória." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      const verifyBody = new URLSearchParams({
+        secret: TURNSTILE_SECRET_KEY,
+        response: captchaToken,
+        ...(clientIp !== "unknown" ? { remoteip: clientIp } : {}),
+      });
+      const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        body: verifyBody,
+      });
+      const verifyJson = (await verifyRes.json().catch(() => ({}))) as { success?: boolean };
+      if (!verifyRes.ok || verifyJson.success !== true) {
+        return new Response(
+          JSON.stringify({ error: "Falha na verificação anti-robô. Tente novamente." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
     const validation = validateInput(body);
     if (!validation.valid) {
       return new Response(
@@ -282,15 +323,23 @@ Deno.serve(async (req: Request) => {
     const { nome, email, tipo, mensagem } = validation.data;
 
     // 4. Inserir no banco via service_role (bypassa RLS).
-    // O IP fica só como hash. O limite de 5 pedidos em 15 minutos é da trigger.
+    // O IP fica só como HMAC-SHA256 com segredo de servidor. O limite é imposto pela trigger no banco.
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-    const ipHash = clientIp === "unknown"
-      ? null
-      : Array.from(
-          new Uint8Array(
-            await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`lgpd|${clientIp}`)),
-          ),
-        ).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    let ipHash: string | null = null;
+    if (clientIp !== "unknown") {
+      const enc = new TextEncoder();
+      const hmacKey = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(LGPD_IP_HASH_SECRET),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"],
+      );
+      const signature = await crypto.subtle.sign("HMAC", hmacKey, enc.encode(clientIp));
+      ipHash = Array.from(new Uint8Array(signature))
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("");
+    }
 
     const { data, error } = await supabaseAdmin
       .from("lgpd_requests")

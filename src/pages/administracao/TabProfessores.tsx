@@ -14,6 +14,7 @@ import {
   downloadCsvFile
 } from '../../utils/csvImportExport';
 import { gerarSenhaTemporaria } from '../../utils/senhaTemporaria';
+import { formatCpfObscured } from '../../utils/formatters';
 
 const DEPARTAMENTOS = ['Geral', 'BIOLÓGICAS', 'HUMANAS', 'EXATAS', 'LINGUAGENS'];
 const DISCIPLINAS = [
@@ -964,9 +965,7 @@ export default function TabProfessores() {
                       <h4 className="font-black text-slate-800 text-base uppercase tracking-tight truncate leading-tight">{professor.nome}</h4>
                       {professor.cpf && (
                         <p className="text-[11px] font-mono text-slate-500 mt-1">
-                          {professor.cpf.replace(/\D/g, '').length === 11
-                            ? professor.cpf
-                            : `CPF ***.***.***-${professor.cpf.replace(/\D/g, '').slice(-3)}`}
+                          {formatCpfObscured(professor.cpf)}
                         </p>
                       )}
                       <div className="flex items-center gap-2 mt-1">
