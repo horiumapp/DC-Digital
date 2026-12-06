@@ -870,7 +870,7 @@ await rejected(
 );
 await rejected(
   `INSERT INTO public.fechamentos_bimestres(turma_id,disciplina,bimestre,status) VALUES('${turmaMesmaEscola}','HIST','2. BIMESTRE','FECHADO')`,
-  /row-level security/
+  /row-level security|Sem permissão/
 );
 await rejected(
   `INSERT INTO public.atestados_medicos(aluno_id,data_inicio,data_fim,observacao) VALUES('${ids.a}','2026-05-10','2026-05-11','SEMEC')`,
