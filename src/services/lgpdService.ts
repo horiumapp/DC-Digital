@@ -16,6 +16,8 @@ export interface LgpdRequestInput {
   mensagem: string;
   /** Campo escondido. Deve ir vazio. Se vier preenchido, o servidor descarta o pedido. */
   website?: string;
+  /** Token Cloudflare Turnstile validado no servidor quando TURNSTILE_SECRET_KEY está ativa. */
+  captchaToken?: string;
 }
 
 export interface LgpdRequest {
@@ -139,7 +141,14 @@ export async function submitLgpdRequest(input: LgpdRequestInput) {
           'Content-Type': 'application/json',
           'apikey': supabaseAnonKey,
         },
-        body: JSON.stringify({ nome, email, tipo, mensagem, website: input.website ?? '' }),
+        body: JSON.stringify({
+          nome,
+          email,
+          tipo,
+          mensagem,
+          website: input.website ?? '',
+          ...(input.captchaToken ? { captchaToken: input.captchaToken } : {}),
+        }),
       }
     );
 

@@ -1,10 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Send, ShieldCheck, CheckCircle2, AlertCircle } from 'lucide-react';
 import Background from '../components/Background';
 import { useAuth } from '../contexts/AuthContext';
 import { submitLgpdRequest } from '../services/lgpdService';
 import { useCaptcha } from '../hooks/useCaptcha';
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (el: HTMLElement, opts: {
+        sitekey: string;
+        callback: (token: string) => void;
+        'expired-callback'?: () => void;
+        'error-callback'?: () => void;
+      }) => string;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId?: string) => void;
+    };
+  }
+}
+
+const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY || '').trim();
 
 export default function SolicitacaoLgpd() {
   const { user } = useAuth();
@@ -16,15 +33,49 @@ export default function SolicitacaoLgpd() {
   const [mensagem, setMensagem] = useState('');
   const [website, setWebsite] = useState('');
   const [declaracao, setDeclaracao] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | undefined>(undefined);
 
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // FIX C6: CAPTCHA para proteger formulário público contra bots.
-  // O formulário LGPD é acessível sem autenticação, então precisa de
-  // proteção contra submissões automatizadas.
+  // CAPTCHA: Turnstile server-side quando VITE_TURNSTILE_SITE_KEY está configurada; fallback visual local em dev
   const captcha = useCaptcha();
+
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || !turnstileContainerRef.current) return;
+
+    const mountWidget = () => {
+      if (!window.turnstile || !turnstileContainerRef.current || turnstileWidgetIdRef.current) return;
+      turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: (token: string) => setTurnstileToken(token),
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => setTurnstileToken(''),
+      });
+    };
+
+    if (window.turnstile) {
+      mountWidget();
+    } else if (!document.getElementById('cf-turnstile-script')) {
+      const script = document.createElement('script');
+      script.id = 'cf-turnstile-script';
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.defer = true;
+      script.onload = mountWidget;
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      if (window.turnstile && turnstileWidgetIdRef.current) {
+        window.turnstile.remove(turnstileWidgetIdRef.current);
+        turnstileWidgetIdRef.current = undefined;
+      }
+    };
+  }, [success]);
 
   // Auto-fill user details if logged in
   useEffect(() => {
@@ -56,8 +107,13 @@ export default function SolicitacaoLgpd() {
       return;
     }
 
-    // FIX C6: Validar CAPTCHA antes de enviar
-    if (!captcha.validateCaptcha()) {
+    // Validar CAPTCHA (Turnstile em produção ou verificação visual local em dev)
+    if (TURNSTILE_SITE_KEY) {
+      if (!turnstileToken) {
+        setError('Complete a verificação anti-robô antes de enviar.');
+        return;
+      }
+    } else if (!captcha.validateCaptcha()) {
       setError('Código de verificação incorreto. Tente novamente.');
       captcha.generateNewCaptcha();
       return;
@@ -71,6 +127,7 @@ export default function SolicitacaoLgpd() {
         tipo,
         mensagem,
         website,
+        ...(TURNSTILE_SITE_KEY ? { captchaToken: turnstileToken } : {}),
       });
 
       if (submitError) throw submitError;
@@ -79,6 +136,10 @@ export default function SolicitacaoLgpd() {
       // Reset non-user fields
       setMensagem('');
       setDeclaracao(false);
+      setTurnstileToken('');
+      if (window.turnstile && turnstileWidgetIdRef.current) {
+        window.turnstile.reset(turnstileWidgetIdRef.current);
+      }
       captcha.generateNewCaptcha();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Erro ao enviar solicitação. Por favor, tente novamente mais tarde.';

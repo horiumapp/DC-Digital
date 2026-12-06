@@ -7,6 +7,8 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 // FIX: Origens permitidas — suporta variável de ambiente ALLOWED_ORIGINS e domínio oficial de produção.
 const ENV_ALLOWED_ORIGINS = Deno.env.get("ALLOWED_ORIGINS");
 const STATIC_ALLOWED_ORIGINS = [
+  "https://www.diariodigitalbr.online",
+  "https://diariodigitalbr.online",
   "https://ddigital-lbr.vercel.app",
 ];
 const ALLOWED_ORIGINS = ENV_ALLOWED_ORIGINS
@@ -271,8 +273,8 @@ Deno.serve(async (req: Request) => {
       }
       const { error: passwordError } = await withMustChangePassword(supabaseAdmin, target.id, { password: novaSenha }, true);
       if (passwordError) throw passwordError;
-      // Garante sincronia relacional em professores caso usuario_id estivesse nulo
-      await supabaseAdmin.from("professores").update({ usuario_id: target.id }).eq("email", targetEmail);
+      // Garante sincronia relacional em professores apenas quando usuario_id ainda está nulo
+      await supabaseAdmin.from("professores").update({ usuario_id: target.id }).eq("email", targetEmail).is("usuario_id", null);
       return new Response(JSON.stringify({ success: true }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     // 2.1 Ação de exclusão / revogação de usuário
@@ -398,6 +400,9 @@ Deno.serve(async (req: Request) => {
           { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+
+      // Bloquear imediatamente a conta no Auth antes da remoção de perfil/vínculos
+      await supabaseAdmin.auth.admin.updateUserById(authUserId, { ban_duration: "876000h" }).catch(() => {});
 
       if (targetUserData) {
         await supabaseAdmin.from("professores").update({ usuario_id: null }).eq("usuario_id", authUserId);
@@ -585,8 +590,12 @@ Deno.serve(async (req: Request) => {
           .eq("id", existingAuth.id)
           .maybeSingle();
 
-        // Se o usuário não tem perfil na tabela usuarios ou seu cargo está PENDENTE, completar o cadastro
-        const isOrphanOrPending = !existingProfile;
+        // Se o usuário não tem perfil na tabela usuarios e seu app_metadata está pendente/vazio, completar o cadastro
+        const { data: existingAuthDetails } = await supabaseAdmin.auth.admin.getUserById(existingAuth.id);
+        const existingAppRole = typeof existingAuthDetails?.user?.app_metadata?.role === "string"
+          ? existingAuthDetails.user.app_metadata.role.toUpperCase()
+          : "";
+        const isOrphanOrPending = !existingProfile && (!existingAppRole || existingAppRole === "PENDENTE");
 
         if (isOrphanOrPending && hasNetworkScope(effectiveRole)) {
           targetUserId = existingAuth.id;

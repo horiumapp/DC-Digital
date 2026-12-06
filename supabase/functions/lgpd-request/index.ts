@@ -11,6 +11,8 @@ const TURNSTILE_SECRET_KEY = Deno.env.get("TURNSTILE_SECRET_KEY");
 // ============================================================
 const ENV_ALLOWED_ORIGINS = Deno.env.get("ALLOWED_ORIGINS");
 const STATIC_ALLOWED_ORIGINS = [
+  "https://www.diariodigitalbr.online",
+  "https://diariodigitalbr.online",
   "https://ddigital-lbr.vercel.app",
 ];
 const ALLOWED_ORIGINS = ENV_ALLOWED_ORIGINS
@@ -298,7 +300,9 @@ Deno.serve(async (req: Request) => {
       });
       const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
         method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: verifyBody,
+        signal: AbortSignal.timeout(5000),
       });
       const verifyJson = (await verifyRes.json().catch(() => ({}))) as { success?: boolean };
       if (!verifyRes.ok || verifyJson.success !== true) {
@@ -341,20 +345,15 @@ Deno.serve(async (req: Request) => {
         .join("");
     }
 
-    const { data, error } = await supabaseAdmin
-      .from("lgpd_requests")
-      .insert({
-        nome,
-        email,
-        tipo,
-        mensagem,
-        ip_hash: ipHash,
-        status: "recebida",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .select("id, created_at")
-      .single();
+    const { data: rpcRows, error } = await supabaseAdmin
+      .rpc("submit_lgpd_request_internal", {
+        p_nome: nome,
+        p_email: email,
+        p_tipo: tipo,
+        p_mensagem: mensagem,
+        p_ip_hash: ipHash,
+      });
+    const data = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
 
     if (error) {
       // A trigger trg_lgpd_rate_limit pode rejeitar (rate limit por email)
