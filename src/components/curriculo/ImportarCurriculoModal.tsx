@@ -15,6 +15,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../common/Toast';
 import { parseCurriculoText, CurriculoParseResult, ParsedCurriculoItem } from '../../utils/curriculoParser';
+import { validateImportFile } from '../../utils/csvImportExport';
 
 interface ImportarCurriculoModalProps {
   isOpen: boolean;
@@ -51,6 +52,11 @@ export default function ImportarCurriculoModal({
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const validationError = validateImportFile(file);
+    if (validationError) {
+      showError(validationError);
+      return;
+    }
     setFileName(file.name);
 
     try {

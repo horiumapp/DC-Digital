@@ -4,7 +4,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
@@ -87,7 +87,7 @@ export default defineConfig(() => {
     // FIX: Remover console.log/warn/error e debugger em builds de produção
     // para evitar exposição de internos de autenticação e sessão.
     esbuild: {
-      drop: process.env.NODE_ENV === 'production' ? ['console' as const, 'debugger' as const] : [],
+      drop: mode === 'production' ? ['console' as const, 'debugger' as const] : [],
     },
     resolve: {
       alias: {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { BOLETIM_ROLES } from '../../constants/authConstants';
 import { supabase } from '../../lib/supabase';
 import { Search, Edit2, Trash2, Building2, Users, GraduationCap, ChevronRight, ArrowLeft, ArrowRightLeft, KeyRound, Download, Upload, Printer, FileHeart, ScrollText } from 'lucide-react';
 import AtestadoMedicoModal from '../../components/AtestadoMedicoModal';
@@ -954,13 +955,15 @@ export default function TabAlunos() {
                                                   <ScrollText className="w-4 h-4" />
                                                 </button>
                                               )}
-                                              <button 
-                                                onClick={() => navigate(`/relatorio-boletins?turmaId=${aluno.turma_id}&alunoId=${aluno.id}`)}
-                                                className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
-                                                title="Imprimir Boletim Escolar"
-                                              >
-                                                <Printer className="w-4 h-4" />
-                                              </button>
+                                              {user?.role && (BOLETIM_ROLES as readonly string[]).includes(user.role) && (
+                                                <button 
+                                                  onClick={() => navigate(`/relatorio-boletins?turmaId=${aluno.turma_id}&alunoId=${aluno.id}`)}
+                                                  className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                                                  title="Imprimir Boletim Escolar"
+                                                >
+                                                  <Printer className="w-4 h-4" />
+                                                </button>
+                                              )}
                                               <button onClick={() => handleResetSenhaAluno(aluno)} className="p-2 text-slate-400 hover:text-violet-700 hover:bg-violet-50 rounded-lg transition-colors" title="Redefinir senha do portal"><KeyRound className="w-4 h-4" /></button>
                                               <button onClick={() => setAlunoParaRemanejar(aluno)} className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-2 text-xs font-bold text-amber-700 hover:bg-amber-100 transition-colors" title="Remanejar aluno">
                                                 <ArrowRightLeft className="w-4 h-4" /><span className="hidden xl:inline">Remanejar</span>

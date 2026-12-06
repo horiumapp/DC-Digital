@@ -11,7 +11,7 @@ import {
   Layers
 } from 'lucide-react';
 import { useToast } from './Toast';
-import { downloadCsvFile } from '../../utils/csvImportExport';
+import { downloadCsvFile, validateImportFile } from '../../utils/csvImportExport';
 
 export interface PreviewColumn<T> {
   header: string;
@@ -64,11 +64,13 @@ export default function ImportCsvModal<T>({
     setParseErrors(errors);
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const readImportFile = (file: File) => {
+    const validationError = validateImportFile(file);
+    if (validationError) {
+      showError(validationError);
+      return;
+    }
     setFileName(file.name);
-
     try {
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -81,18 +83,18 @@ export default function ImportCsvModal<T>({
     }
   };
 
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    readImportFile(file);
+  };
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragOver(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      setFileName(file.name);
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const text = (event.target?.result as string) || '';
-        processText(text);
-      };
-      reader.readAsText(file, 'utf-8');
+      readImportFile(file);
     }
   };
 

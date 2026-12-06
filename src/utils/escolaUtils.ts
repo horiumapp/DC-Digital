@@ -49,15 +49,14 @@ export function findSuggestedLogo(nome?: string | null): string | null {
 export function getEscolaLogo(escola?: EscolaVisualInfo | null): string {
   if (escola?.logo_url && escola.logo_url.trim()) {
     const trimmed = escola.logo_url.trim();
-    if (
-      trimmed.startsWith('http://') ||
-      trimmed.startsWith('https://') ||
-      trimmed.startsWith('data:') ||
-      trimmed.startsWith('/')
-    ) {
+    const isSafeRasterDataUrl = /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(trimmed);
+    const isUnsafeScheme = /^(javascript|vbscript|data|http):/i.test(trimmed) && !isSafeRasterDataUrl;
+    if (!isUnsafeScheme && (trimmed.startsWith('https://') || isSafeRasterDataUrl || trimmed.startsWith('/'))) {
       return trimmed;
     }
-    return `/${trimmed}`;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) && !trimmed.startsWith('//')) {
+      return `/${trimmed}`;
+    }
   }
 
   const suggested = findSuggestedLogo(escola?.nome);

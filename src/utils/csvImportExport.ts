@@ -19,6 +19,21 @@ export function downloadCsvFile(content: string, fileName: string): void {
 import { sanitizeFormulaValue } from './sanitizeUtils';
 import { formatCpfObscured } from './formatters';
 
+export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMPORT_EXTENSIONS = ['.csv', '.txt', '.tsv'];
+
+export function validateImportFile(file: Pick<File, 'name' | 'size'>): string | null {
+  const lower = (file.name || '').trim().toLowerCase();
+  const hasAllowedExt = ALLOWED_IMPORT_EXTENSIONS.some((ext) => lower.endsWith(ext));
+  if (!hasAllowedExt) {
+    return 'Formato de arquivo não suportado. Envie apenas arquivos .csv, .txt ou .tsv.';
+  }
+  if (file.size > MAX_IMPORT_FILE_BYTES) {
+    return 'O arquivo excede o limite máximo permitido de 5 MB.';
+  }
+  return null;
+}
+
 function escapeCsvField(val: unknown): string {
   if (val === null || val === undefined) return '';
   let str = String(val).trim();
