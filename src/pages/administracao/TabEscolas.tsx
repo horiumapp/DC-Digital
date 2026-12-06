@@ -268,7 +268,7 @@ export default function TabEscolas() {
       return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' });
     });
 
-  if (_user?.role !== 'ADMIN') return null;
+  if (_user?.role !== 'ADMIN' && _user?.role !== 'GESTOR_SEMEC') return null;
 
   // Se uma escola está selecionada, mostrar os detalhes dela
   if (escolaSelecionada) {

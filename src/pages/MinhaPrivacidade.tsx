@@ -223,7 +223,8 @@ export default function MinhaPrivacidade() {
   };
 
   const validarForcaSenha = (senha: string): string | null => {
-    if (senha.length < 8) return 'A senha deve ter no mínimo 8 caracteres.';
+    const minLen = user?.role === 'ALUNO' ? 10 : 8;
+    if (senha.length < minLen) return `A senha deve ter no mínimo ${minLen} caracteres.`;
     if (!/[A-Z]/.test(senha)) return 'A senha deve conter pelo menos uma letra maiúscula.';
     if (!/[0-9]/.test(senha)) return 'A senha deve conter pelo menos um número.';
     return null;
@@ -500,10 +501,10 @@ export default function MinhaPrivacidade() {
               <div className="relative">
                 <input type={showPassword ? 'text' : 'password'}
                 required
-                minLength={8}
+                minLength={user?.role === 'ALUNO' ? 10 : 8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 8 caracteres"
+                placeholder={user?.role === 'ALUNO' ? 'Mínimo 10 caracteres' : 'Mínimo 8 caracteres'}
                 autoComplete="new-password"
                 className="w-full px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/20 focus:border-[#6354c7] dark:bg-slate-750 dark:text-white transition-all text-sm font-medium pr-12"
                />
@@ -524,7 +525,7 @@ export default function MinhaPrivacidade() {
               <div className="relative">
                 <input type={showConfirmPassword ? 'text' : 'password'}
                 required
-                minLength={8}
+                minLength={user?.role === 'ALUNO' ? 10 : 8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repita a nova senha"

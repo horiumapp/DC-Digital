@@ -142,8 +142,8 @@ assert.equal(numChamada, 1);
 // Secretário é bloqueado para aluno de outra escola
 await assert.rejects(() => db.query('SELECT get_aluno_numero_chamada($1)', [ids.otherA]), /Acesso negado/);
 
-// Teste P2: SECRETARIO gerencia currículo sem erro de RLS
-await asUser(ids.secretary);
+// Teste P2: ADMIN gerencia currículo (desde 20261029000001 apenas ADMIN gerencia currículo)
+await asUser(ids.admin);
 const unId = '70000000-0000-0000-0000-000000000001';
 await db.exec(`INSERT INTO curriculo_unidades(id,modalidade,ano,disciplina,bimestre,nome) VALUES('${unId}','Fundamental','1º Ano','MAT','1. BIMESTRE','Unidade Teste')`);
 await db.exec(`INSERT INTO curriculo_objetos(unidade_id,descricao) VALUES('${unId}','Objeto 1')`);
@@ -174,7 +174,7 @@ assert.equal((await db.query('SELECT count(*) as c FROM professor_alocacoes WHER
 await asUser(pendingUser);
 await assert.rejects(() => db.query('SELECT upsert_curriculo_unidade_com_objetos($1,$2,$3,$4,$5,$6,$7)', ['Fundamental','2º Ano','HIST','1. BIMESTRE','Unidade Hist', ['Obj 1', 'Obj 2'], false]), /Permissão negada/);
 
-await asUser(ids.secretary);
+await asUser(ids.admin);
 const curId = (await db.query('SELECT upsert_curriculo_unidade_com_objetos($1,$2,$3,$4,$5,$6,$7) as id', ['Fundamental','2º Ano','HIST','1. BIMESTRE','Unidade Hist', ['Obj 1', 'Obj 2'], false])).rows[0].id;
 assert.ok(curId);
 const objs = (await db.query('SELECT count(*) as c FROM curriculo_objetos WHERE unidade_id=$1', [curId])).rows[0].c;
@@ -245,7 +245,7 @@ assert.equal(profCompleto.vinculo, 'Contratado');
 assert.equal(profCompleto.status, 'Ativo');
 
 // Teste Reauditoria 4: import_curriculo_batch em transação única com p_items
-await asUser(ids.secretary);
+await asUser(ids.admin);
 const batchData = [
   { modalidade: 'Fundamental', ano: '4º Ano', disciplina: 'CIEN', bimestre: '1. BIMESTRE', nome: 'Ciências 1', objetos: ['Terra', 'Água'] },
   { modalidade: 'Fundamental', ano: '4º Ano', disciplina: 'CIEN', bimestre: '2. BIMESTRE', nome: 'Ciências 2', objetos: ['Corpo Humano'] }
@@ -681,15 +681,15 @@ await db.exec(`INSERT INTO professor_alocacoes(professor_id,escola_id,turno) VAL
 // Mas trocar a identidade de acesso não é: o gatilho rejeita a operação.
 await rejected(
   `UPDATE professores SET usuario_id='${ids.secretary}' WHERE id='${profAlheio}'`,
-  /administrador/
+  /administrador|permission denied/
 );
 await rejected(
   `UPDATE professores SET email='secretary@test.local' WHERE id='${profAlheio}'`,
-  /administrador/
+  /administrador|permission denied/
 );
 
-// ADMIN continua podendo corrigir o vínculo.
-await asUser(ids.admin);
+// ADMIN (ou serviço/SECURITY DEFINER) continua podendo corrigir o vínculo.
+await asUser(ids.admin, '');
 await db.exec(`UPDATE professores SET usuario_id='${profAlheioUser}' WHERE id='${profAlheio}';`);
 assert.equal(
   (await db.query(`SELECT usuario_id FROM professores WHERE id='${profAlheio}'`)).rows[0].usuario_id,

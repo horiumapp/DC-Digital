@@ -438,6 +438,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearKeyCache();
         setOfflineOwner(null);
         clearLocalSessaoAtivaId();
+        sessionStorage.removeItem('activeEscolaId');
+        sessionStorage.removeItem('activeTurno');
+        sessionStorage.removeItem(CHAVE_LOTACAO_CONFIRMADA);
+        sessionStorage.removeItem(CHAVE_LOTACAO_QUANTIDADE);
+        void clearAllLocalData(false, false).catch(() => {});
         activeAbortController?.abort();
         setUser(null);
         setLoading(false);
@@ -484,9 +489,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           );
           cancelSync();
           clearKeyCache();
+          setOfflineOwner(null);
           const pending = await getLocalPendingCount().catch(() => 0);
           await clearAllLocalData(false, pending === 0).catch(() => {});
           await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+          sessionStorage.removeItem('activeEscolaId');
+          sessionStorage.removeItem('activeTurno');
+          sessionStorage.removeItem(CHAVE_LOTACAO_CONFIRMADA);
+          sessionStorage.removeItem(CHAVE_LOTACAO_QUANTIDADE);
+          localStorage.removeItem('dc_last_user_id');
           clearLocalSessaoAtivaId();
           setUser(null);
         }

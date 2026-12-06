@@ -937,18 +937,19 @@ async function updateTempAvaliacaoId(localId: number, serverId: string, original
 }
 
 /** Repara automaticamente itens na fila marcados com erro que possuem ID temporário ou turma_id composto */
-async function autoRepairDeadLetters(): Promise<void> {
+async function autoRepairDeadLetters(ownerId?: string): Promise<void> {
   try {
     // FIX P2: Filtrar apenas itens que podem precisar de reparo (error/pending)
     // em vez de carregar toda a fila (até 5000 itens) na memória.
     // Itens 'done' já foram deletados e 'processing' não devem ser tocados.
-    const queueItems = await db.syncQueue
+    const queueItems = (await db.syncQueue
       .where('status').anyOf(['error', 'pending'])
-      .toArray();
+      .toArray()).filter(i => !ownerId || !i.ownerUserId || i.ownerUserId === ownerId);
     // FIX P2: Carregar apenas avaliações que já têm serverId ou ID não-temporário,
     // em vez de toda a tabela. Apenas essas são úteis para o mapeamento de reparo.
     const allLocalAvaliacoes = typeof db.avaliacoes?.filter === 'function'
       ? await db.avaliacoes.filter(av =>
+          (!ownerId || !av.ownerUserId || av.ownerUserId === ownerId) &&
           !!(av.serverId || (av.id && !String(av.id).startsWith('temp_') && !String(av.id).startsWith('local_')))
         ).toArray()
       : [];
@@ -1056,7 +1057,7 @@ async function autoRepairDeadLetters(): Promise<void> {
  *  ficaram sem item correspondente na fila (ex: falha entre a escrita local e o
  *  enqueue, ou item purgado por engano). Cura a perda silenciosa de dados onde
  *  o registro nunca chegaria ao servidor. */
-async function reconcileLocalRecords(): Promise<void> {
+async function reconcileLocalRecords(ownerId?: string): Promise<void> {
   try {
     // Guarda defensiva: em ambientes de teste ou schemas antigos a tabela pode
     // não expor .filter() — a reconciliação é otimização, não pode quebrar o sync.
@@ -1064,13 +1065,16 @@ async function reconcileLocalRecords(): Promise<void> {
       return;
     }
 
+    const belongsToOwner = (rec: { ownerUserId?: string }) =>
+      !ownerId || !rec.ownerUserId || rec.ownerUserId === ownerId;
+
     // P1 FIX: Usar queries por tabela via índice em vez de db.syncQueue.toArray()
     // (full scan). Com MAX_QUEUE_SIZE=5000, o toArray() poderia carregar até 5000
     // objetos JSON em memória a cada ciclo. As queries por tabela carregam apenas
     // os itens relevantes para cada entidade.
 
     // --- Conteudos (chave composta) ---
-    const conteudoQueueItems = await db.syncQueue.where('table').equals('conteudos').toArray();
+    const conteudoQueueItems = (await db.syncQueue.where('table').equals('conteudos').toArray()).filter(belongsToOwner);
     const conteudoKeys = new Set<string>();
     for (const i of conteudoQueueItems) {
       try {
@@ -1079,7 +1083,7 @@ async function reconcileLocalRecords(): Promise<void> {
       } catch { continue; }
     }
     // Reconciliar apenas registros com pendência legítima (ignora 'error' para não ressuscitar dead letters)
-    const unsyncedConteudos = await db.conteudos.where('syncStatus').equals('pending').toArray();
+    const unsyncedConteudos = (await db.conteudos.where('syncStatus').equals('pending').toArray()).filter(belongsToOwner);
     for (const c of unsyncedConteudos) {
       const key = `${c.turma_id}|${c.data}|${c.tempo}|${c.disciplina}`;
       if (conteudoKeys.has(key)) continue;
@@ -1096,7 +1100,7 @@ async function reconcileLocalRecords(): Promise<void> {
     }
 
     // --- Frequencias (chave composta por registro, batches agrupados por dia) ---
-    const freqQueueItems = await db.syncQueue.where('table').equals('frequencias').toArray();
+    const freqQueueItems = (await db.syncQueue.where('table').equals('frequencias').toArray()).filter(belongsToOwner);
     const freqKeys = new Set<string>();
     for (const i of freqQueueItems) {
       try {
@@ -1108,7 +1112,7 @@ async function reconcileLocalRecords(): Promise<void> {
         }
       } catch { continue; }
     }
-    const unsyncedFreqs = await db.frequencias.where('syncStatus').equals('pending').toArray();
+    const unsyncedFreqs = (await db.frequencias.where('syncStatus').equals('pending').toArray()).filter(belongsToOwner);
     const missingFreqs = unsyncedFreqs.filter(
       f => !freqKeys.has(`${f.turma_id}|${f.aluno_id}|${f.data}|${f.tempo}|${f.disciplina}`)
     );
@@ -1137,12 +1141,12 @@ async function reconcileLocalRecords(): Promise<void> {
     }
 
     // --- Avaliacoes (via localId) ---
-    const avaliacaoQueueItems = await db.syncQueue.where('table').equals('avaliacoes').toArray();
+    const avaliacaoQueueItems = (await db.syncQueue.where('table').equals('avaliacoes').toArray()).filter(belongsToOwner);
     const avaliacaoQueueIds = new Set(
       avaliacaoQueueItems.map(i => i.localId).filter(Boolean)
     );
     // FIX P1: Usar índice syncStatus em vez de filter() JavaScript (full scan)
-    const unsyncedAvs = await db.avaliacoes.where('syncStatus').anyOf(['pending', 'error']).toArray();
+    const unsyncedAvs = (await db.avaliacoes.where('syncStatus').anyOf(['pending', 'error']).toArray()).filter(belongsToOwner);
     for (const a of unsyncedAvs) {
       if (a.localId && avaliacaoQueueIds.has(a.localId)) continue;
       await Queue.enqueue('avaliacoes', a.id && !String(a.id).startsWith('temp_') ? 'UPDATE' : 'INSERT', {
@@ -1165,7 +1169,7 @@ async function reconcileLocalRecords(): Promise<void> {
     // 'error' não-dead-letter no set de chaves (D1). Sem isso, uma nota com item
     // de erro na fila seria reenfileirada desnecessariamente na reconciliação,
     // podendo criar operações duplicadas no servidor.
-    const notaQueueItems = await db.syncQueue.where('table').equals('notas').toArray();
+    const notaQueueItems = (await db.syncQueue.where('table').equals('notas').toArray()).filter(belongsToOwner);
     const notaKeys = new Set<string>();
     for (const i of notaQueueItems) {
       // Incluir todos os status (pending, processing, error) — inclusive error
@@ -1180,10 +1184,12 @@ async function reconcileLocalRecords(): Promise<void> {
       } catch { continue; }
     }
     // FIX P1: Usar índice syncStatus em vez de filter() JavaScript (full scan)
-    const unsyncedNotas = await db.notas.where('syncStatus').anyOf(['pending', 'error']).toArray();
+    const unsyncedNotas = (await db.notas.where('syncStatus').anyOf(['pending', 'error']).toArray()).filter(belongsToOwner);
 
     // Mapear avaliações locais completas para resolver IDs temporários em db.notas
-    const allLocalAvs = typeof db.avaliacoes?.toArray === 'function' ? await db.avaliacoes.toArray() : [];
+    const allLocalAvs = typeof db.avaliacoes?.toArray === 'function'
+      ? (await db.avaliacoes.toArray()).filter(belongsToOwner)
+      : [];
     const tempToCanonicalAvMap = new Map<string, string>();
     for (const av of allLocalAvs) {
       const canonicalId = av.serverId || (av.id && !String(av.id).startsWith('temp_') && !String(av.id).startsWith('local_') ? String(av.id) : null);
@@ -1239,7 +1245,7 @@ async function reconcileLocalRecords(): Promise<void> {
     }
 
     // --- Fechamentos (chave composta) ---
-    const fechamentoQueueItems = await db.syncQueue.where('table').equals('fechamentos').toArray();
+    const fechamentoQueueItems = (await db.syncQueue.where('table').equals('fechamentos').toArray()).filter(belongsToOwner);
     const fechamentoKeys = new Set<string>();
     for (const i of fechamentoQueueItems) {
       try {
@@ -1248,7 +1254,7 @@ async function reconcileLocalRecords(): Promise<void> {
       } catch { continue; }
     }
     // FIX P1: Usar índice syncStatus em vez de filter() JavaScript (full scan)
-    const unsyncedFechamentos = await db.fechamentos.where('syncStatus').anyOf(['pending', 'error']).toArray();
+    const unsyncedFechamentos = (await db.fechamentos.where('syncStatus').anyOf(['pending', 'error']).toArray()).filter(belongsToOwner);
     for (const f of unsyncedFechamentos) {
       const key = `${f.turma_id}|${f.disciplina}|${f.bimestre}`;
       if (fechamentoKeys.has(key)) continue;
