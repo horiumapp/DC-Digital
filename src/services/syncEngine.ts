@@ -150,6 +150,14 @@ export async function syncAll(): Promise<SyncResult> {
       }
     } catch (refreshEx) {
       console.warn('[SyncEngine] Falha ao verificar expiração de token:', refreshEx);
+      const pendingTotal = await Queue.getPendingCount();
+      return {
+        synced: 0,
+        failed: pendingTotal > 0 ? 1 : 0,
+        total: pendingTotal,
+        remaining: pendingTotal,
+        errors: ['Sessão expirada. Entre novamente para sincronizar os dados salvos.']
+      };
     }
   }
 
@@ -200,7 +208,7 @@ async function _runSyncAll(ownerId: string): Promise<SyncResult> {
     result.total = await Queue.getPendingCount();
     // Resetar itens travados de sessão anterior
     await Queue.resetStuckItems();
-    await autoRepairDeadLetters();
+    await autoRepairDeadLetters(ownerId);
     await Queue.retryAllErrors();
     // FIX H5b: Reconciliação movida para após o loop de processamento (FIX C1).
 
@@ -369,7 +377,7 @@ async function _runSyncAll(ownerId: string): Promise<SyncResult> {
     // Executada APENAS quando a fila está vazia para evitar timing issue
     // entre markDone e markLocalRecordSynced que causava reenfileiramento duplicado.
     if (result.remaining === 0) {
-      await reconcileLocalRecords();
+      await reconcileLocalRecords(ownerId);
     }
 
     const pending = await Queue.getAllPending();
