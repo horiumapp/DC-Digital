@@ -1074,7 +1074,8 @@ async function reconcileLocalRecords(ownerId?: string): Promise<void> {
     // os itens relevantes para cada entidade.
 
     // --- Conteudos (chave composta) ---
-    const conteudoQueueItems = (await db.syncQueue.where('table').equals('conteudos').toArray()).filter(belongsToOwner);
+    // Verificar TODA a fila da tabela para não duplicar operação já enfileirada por outro usuário
+    const conteudoQueueItems = await db.syncQueue.where('table').equals('conteudos').toArray();
     const conteudoKeys = new Set<string>();
     for (const i of conteudoQueueItems) {
       try {
@@ -1100,7 +1101,7 @@ async function reconcileLocalRecords(ownerId?: string): Promise<void> {
     }
 
     // --- Frequencias (chave composta por registro, batches agrupados por dia) ---
-    const freqQueueItems = (await db.syncQueue.where('table').equals('frequencias').toArray()).filter(belongsToOwner);
+    const freqQueueItems = await db.syncQueue.where('table').equals('frequencias').toArray();
     const freqKeys = new Set<string>();
     for (const i of freqQueueItems) {
       try {
@@ -1141,7 +1142,7 @@ async function reconcileLocalRecords(ownerId?: string): Promise<void> {
     }
 
     // --- Avaliacoes (via localId) ---
-    const avaliacaoQueueItems = (await db.syncQueue.where('table').equals('avaliacoes').toArray()).filter(belongsToOwner);
+    const avaliacaoQueueItems = await db.syncQueue.where('table').equals('avaliacoes').toArray();
     const avaliacaoQueueIds = new Set(
       avaliacaoQueueItems.map(i => i.localId).filter(Boolean)
     );
@@ -1169,7 +1170,7 @@ async function reconcileLocalRecords(ownerId?: string): Promise<void> {
     // 'error' não-dead-letter no set de chaves (D1). Sem isso, uma nota com item
     // de erro na fila seria reenfileirada desnecessariamente na reconciliação,
     // podendo criar operações duplicadas no servidor.
-    const notaQueueItems = (await db.syncQueue.where('table').equals('notas').toArray()).filter(belongsToOwner);
+    const notaQueueItems = await db.syncQueue.where('table').equals('notas').toArray();
     const notaKeys = new Set<string>();
     for (const i of notaQueueItems) {
       // Incluir todos os status (pending, processing, error) — inclusive error
@@ -1245,7 +1246,7 @@ async function reconcileLocalRecords(ownerId?: string): Promise<void> {
     }
 
     // --- Fechamentos (chave composta) ---
-    const fechamentoQueueItems = (await db.syncQueue.where('table').equals('fechamentos').toArray()).filter(belongsToOwner);
+    const fechamentoQueueItems = await db.syncQueue.where('table').equals('fechamentos').toArray();
     const fechamentoKeys = new Set<string>();
     for (const i of fechamentoQueueItems) {
       try {
