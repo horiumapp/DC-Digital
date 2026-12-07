@@ -324,6 +324,7 @@ export default function Login() {
                     autoComplete="username"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] placeholder-[var(--dd-ink-muted)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
                   />
+                  <p className="text-[11px] leading-4 text-[var(--dd-ink-muted)]">Informe o e-mail vinculado à sua escola.</p>
                 </div>
               ) : (
                 <div className="space-y-1.5">
@@ -340,19 +341,19 @@ export default function Login() {
                     autoComplete="username"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] placeholder-[var(--dd-ink-muted)] text-sm font-medium dd-tabular focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
                   />
-                  <p className="text-[11px] text-[var(--dd-ink-muted)]">Informe os 11 dígitos do CPF cadastrado.</p>
+                  <p className="text-[11px] leading-4 text-[var(--dd-ink-muted)]">Informe os 11 dígitos do CPF cadastrado.</p>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between min-h-4">
                   <label htmlFor="password" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
                     Senha de acesso
                   </label>
                   {loginMode === 'servidor' && (
                     <Link
                       to="/recuperar-senha"
-                      className="text-xs font-semibold text-[var(--dd-primary)] hover:underline"
+                      className="text-xs leading-4 font-semibold text-[var(--dd-primary)] hover:underline"
                     >
                       Esqueceu a senha?
                     </Link>
