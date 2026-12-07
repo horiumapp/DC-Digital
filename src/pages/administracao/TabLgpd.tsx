@@ -4,6 +4,7 @@ import { Search, ShieldAlert, Eye, RefreshCw, Mail, MessageSquare, Calendar } fr
 import { useToast } from '../../components/common/Toast';
 import { listLgpdRequests, updateLgpdRequest, LgpdRequest } from '../../services/lgpdService';
 import { logSecurityEvent } from '../../services/securityLogService';
+import { EmptyPanel, Modal, StatusBadge, TableSkeleton, type Tone } from '../../components/ui/UIPrimitives';
 
 export default function TabLgpd() {
   const { user } = useAuth();
@@ -56,18 +57,18 @@ export default function TabLgpd() {
     return matchBusca && matchStatus;
   });
 
-  const getStatusConfig = (status: string) => {
+  const getStatusConfig = (status: string): { text: string; tone: Tone } => {
     switch (status) {
       case 'recebida':
-        return { text: 'Recebida', color: 'bg-blue-50 text-blue-700 border-blue-200' };
+        return { text: 'Recebida', tone: 'info' };
       case 'em_analise':
-        return { text: 'Em Análise', color: 'bg-amber-50 text-amber-700 border-amber-200' };
+        return { text: 'Em análise', tone: 'warning' };
       case 'concluida':
-        return { text: 'Concluída', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+        return { text: 'Concluída', tone: 'success' };
       case 'recusada':
-        return { text: 'Recusada', color: 'bg-red-50 text-red-700 border-red-200' };
+        return { text: 'Recusada', tone: 'danger' };
       default:
-        return { text: status, color: 'bg-slate-50 text-slate-700 border-slate-200' };
+        return { text: status, tone: 'neutral' };
     }
   };
 
@@ -124,29 +125,28 @@ export default function TabLgpd() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-50/50 overflow-hidden">
-      {/* Header */}
-      <div className="p-6 flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 gap-4 bg-white shrink-0">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col justify-between gap-4 border-b border-[var(--dd-border)] pb-4 xl:flex-row xl:items-center">
         <div>
-          <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-[var(--dd-primary)]" />
-            Solicitações LGPD / Direitos do Titular
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5 font-medium">
-            Gerencie, responda e alterne status de solicitações de privacidade enviadas pelos titulares.
+          <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--dd-ink)]">
+            <ShieldAlert className="h-4 w-4 text-[var(--dd-primary)]" />
+            Solicitações LGPD / Direitos do titular
+          </h3>
+          <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+            Gerencie, responda e altere o status de solicitações de privacidade enviadas pelos titulares.
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row items-center gap-3">
-          <div className="flex bg-slate-100 p-1 rounded-lg overflow-x-auto no-scrollbar max-w-[90vw]">
+        <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex overflow-x-auto rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-1 no-scrollbar">
             {STATUSES.map(status => (
               <button
                 key={status}
                 type="button"
                 onClick={() => setFiltroStatus(status)}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                  filtroStatus === status 
-                    ? 'bg-white text-[var(--dd-primary)] shadow-sm' 
-                    : 'text-slate-500 hover:text-slate-700'
+                className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  filtroStatus === status
+                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-xs'
+                    : 'text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)]'
                 }`}
               >
                 {status === 'TODAS' ? 'Todas' : getStatusConfig(status).text}
@@ -154,79 +154,75 @@ export default function TabLgpd() {
             ))}
           </div>
           <div className="relative w-full sm:w-64">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-4 w-4 text-slate-400" />
-            </div>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
             <input
               type="text"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar solicitante ou e-mail..."
-              className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-slate-50/50 transition-all font-medium"
+              className="dd-input h-9 pl-9 text-sm"
             />
           </div>
         </div>
       </div>
 
-      {/* Tabela de Solicitações */}
-      <div className="flex-1 overflow-auto p-6">
+      <div>
         {loading ? (
-          <div className="flex items-center justify-center h-full">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--dd-primary)]"></div>
-          </div>
+          <TableSkeleton rows={5} cols={6} />
         ) : requestsFiltrados.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-3">
-            <ShieldAlert className="w-12 h-12 text-slate-200" />
-            <p className="font-medium">Nenhuma solicitação de privacidade encontrada.</p>
-          </div>
+          <EmptyPanel
+            icon={<ShieldAlert className="h-5 w-5" />}
+            title="Nenhuma solicitação encontrada"
+            description="Nenhuma solicitação de privacidade corresponde aos filtros selecionados."
+          />
         ) : (
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="dd-table-wrap">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="dd-table w-full text-left">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-500 uppercase tracking-wider">
-                    <th className="px-6 py-4">Titular</th>
-                    <th className="px-6 py-4">E-mail</th>
-                    <th className="px-6 py-4">Tipo de Solicitação</th>
-                    <th className="px-6 py-4">Status</th>
-                    <th className="px-6 py-4">Data da Solicitação</th>
-                    <th className="px-6 py-4 text-center">Ações</th>
+                  <tr>
+                    <th>Titular</th>
+                    <th>E-mail</th>
+                    <th>Tipo de solicitação</th>
+                    <th>Status</th>
+                    <th>Data da solicitação</th>
+                    <th className="text-center">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody>
                   {requestsFiltrados.map((r) => {
                     const statusCfg = getStatusConfig(r.status);
                     return (
-                      <tr key={r.id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-6 py-4">
-                          <span className="font-bold text-slate-800">{r.nome}</span>
+                      <tr key={r.id}>
+                        <td>
+                          <span className="font-medium text-[var(--dd-ink)]">{r.nome}</span>
                         </td>
-                        <td className="px-6 py-4 text-slate-600">
+                        <td className="text-xs text-[var(--dd-ink-muted)]">
                           <div className="flex items-center gap-1.5">
-                            <Mail className="w-4 h-4 text-slate-400" />
+                            <Mail className="h-3.5 w-3.5 shrink-0 text-[var(--dd-ink-subtle)]" />
                             {r.email}
                           </div>
                         </td>
-                        <td className="px-6 py-4">
-                          <span className="font-semibold text-[var(--dd-primary)] bg-[#eef2ff] px-2 py-0.5 rounded text-xs border border-blue-50">
+                        <td>
+                          <StatusBadge tone="primary">
                             {getTipoLabel(r.tipo)}
-                          </span>
+                          </StatusBadge>
                         </td>
-                        <td className="px-6 py-4">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold border ${statusCfg.color}`}>
+                        <td>
+                          <StatusBadge tone={statusCfg.tone}>
                             {statusCfg.text}
-                          </span>
+                          </StatusBadge>
                         </td>
-                        <td className="px-6 py-4 text-slate-500 font-medium tabular-nums">
+                        <td className="text-xs dd-tabular text-[var(--dd-ink-muted)]">
                           {new Date(r.created_at).toLocaleDateString('pt-BR') + ' às ' + new Date(r.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                         </td>
-                        <td className="px-6 py-4 text-center">
+                        <td className="text-center">
                           <button
                             onClick={() => handleOpenTratar(r)}
                             type="button"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-[var(--dd-primary)] hover:text-white transition-all rounded-lg text-xs font-bold text-slate-700 cursor-pointer"
+                            className="dd-btn-secondary h-8 gap-1.5 px-3 text-xs"
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="h-3.5 w-3.5" />
                             Tratar
                           </button>
                         </td>
@@ -240,95 +236,88 @@ export default function TabLgpd() {
         )}
       </div>
 
-      {/* Modal de Tratamento de Solicitação */}
-      {modalOpen && selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-200">
-            {/* Modal Header */}
-            <div className="bg-[var(--dd-primary)] text-white p-6">
-              <h3 className="text-base font-black flex items-center gap-2">
-                <ShieldAlert className="w-5 h-5 text-blue-300" />
-                Processar Solicitação LGPD
-              </h3>
-              <p className="text-xs text-blue-200 mt-1">Titular: {selectedRequest.nome}</p>
+      <Modal
+        isOpen={modalOpen && !!selectedRequest}
+        onClose={() => { setModalOpen(false); setSelectedRequest(null); }}
+        title="Processar solicitação LGPD"
+        description={selectedRequest ? `Titular: ${selectedRequest.nome}` : undefined}
+        icon={<ShieldAlert className="h-5 w-5" />}
+        size="lg"
+        footer={
+          <div className="flex w-full items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => { setModalOpen(false); setSelectedRequest(null); }}
+              className="dd-btn-secondary h-9 px-4 text-xs"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="form-tratar-lgpd"
+              disabled={isSaving}
+              className="dd-btn-primary h-9 gap-1.5 px-4 text-xs"
+            >
+              {isSaving ? (
+                'Salvando...'
+              ) : (
+                <>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Salvar alterações
+                </>
+              )}
+            </button>
+          </div>
+        }
+      >
+        {selectedRequest && (
+          <form id="form-tratar-lgpd" onSubmit={handleSalvarTratamento} className="space-y-4">
+            <div className="max-h-40 space-y-2 overflow-y-auto rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-4 text-xs leading-relaxed">
+              <div className="flex items-center gap-1.5 font-semibold text-[var(--dd-primary)]">
+                <MessageSquare className="h-4 w-4" />
+                Mensagem enviada pelo titular:
+              </div>
+              <p className="italic text-[var(--dd-ink-muted)]">"{selectedRequest.mensagem}"</p>
+              <div className="flex items-center gap-1.5 pt-1 font-medium dd-tabular text-[var(--dd-ink-subtle)]">
+                <Calendar className="h-3.5 w-3.5" />
+                Solicitado em: {new Date(selectedRequest.created_at).toLocaleString('pt-BR')}
+              </div>
             </div>
 
-            {/* Modal Form */}
-            <form onSubmit={handleSalvarTratamento} className="p-6 space-y-4">
-              <div className="space-y-3 bg-slate-50 p-4 rounded-xl text-xs leading-relaxed border border-slate-100 max-h-40 overflow-y-auto">
-                <div className="flex items-center gap-1.5 font-bold text-[var(--dd-primary)]">
-                  <MessageSquare className="w-4 h-4" />
-                  Mensagem Enviada pelo Titular:
-                </div>
-                <p className="text-slate-600 italic">"{selectedRequest.mensagem}"</p>
-                <div className="flex items-center gap-1.5 text-slate-400 pt-2 font-medium">
-                  <Calendar className="w-3.5 h-3.5" />
-                  Solicitado em: {new Date(selectedRequest.created_at).toLocaleString('pt-BR')}
-                </div>
-              </div>
+            <div className="space-y-1.5">
+              <label htmlFor="modal_status" className="block text-xs font-medium text-[var(--dd-ink-muted)]">
+                Alterar status do pedido
+              </label>
+              <select
+                id="modal_status"
+                value={novoStatus}
+                onChange={(e) => setNovoStatus(e.target.value as 'recebida' | 'em_analise' | 'concluida' | 'recusada')}
+                className="dd-select h-10 text-sm"
+              >
+                <option value="recebida">Recebida</option>
+                <option value="em_analise">Em Análise</option>
+                <option value="concluida">Concluída (Atendida)</option>
+                <option value="recusada">Recusada</option>
+              </select>
+            </div>
 
-              {/* Status Selector */}
-              <div className="space-y-1.5">
-                <label htmlFor="modal_status" className="block text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                  Alterar Status do Pedido
-                </label>
-                <select
-                  id="modal_status"
-                  value={novoStatus}
-                  onChange={(e) => setNovoStatus(e.target.value as 'recebida' | 'em_analise' | 'concluida' | 'recusada')}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white font-semibold text-slate-700 cursor-pointer"
-                >
-                  <option value="recebida">Recebida</option>
-                  <option value="em_analise">Em Análise</option>
-                  <option value="concluida">Concluída (Atendida)</option>
-                  <option value="recusada">Recusada</option>
-                </select>
-              </div>
-
-              {/* Resposta Admin */}
-              <div className="space-y-1.5">
-                <label htmlFor="modal_resposta" className="block text-[10px] font-black text-slate-400 uppercase tracking-wider">
-                  Resposta Administrativa / Justificativa
-                </label>
-                <textarea
-                  id="modal_resposta"
-                  value={respostaAdmin}
-                  onChange={(e) => setRespostaAdmin(e.target.value)}
-                  placeholder="Escreva a resposta formal ou justificativa legal para o titular..."
-                  rows={4}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm placeholder-slate-400 font-medium resize-none"
-                  required
-                />
-              </div>
-
-              {/* Modal Actions */}
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => { setModalOpen(false); setSelectedRequest(null); }}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 font-bold rounded-lg text-xs hover:bg-slate-50 transition-all cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] disabled:bg-slate-400 text-white font-bold rounded-lg text-xs transition-all shadow-md cursor-pointer"
-                >
-                  {isSaving ? (
-                    'Salvando...'
-                  ) : (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      Salvar Alterações
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <div className="space-y-1.5">
+              <label htmlFor="modal_resposta" className="block text-xs font-medium text-[var(--dd-ink-muted)]">
+                Resposta administrativa / justificativa
+              </label>
+              <textarea
+                id="modal_resposta"
+                value={respostaAdmin}
+                onChange={(e) => setRespostaAdmin(e.target.value)}
+                placeholder="Escreva a resposta formal ou justificativa legal para o titular..."
+                rows={4}
+                className="dd-textarea resize-none text-sm"
+                required
+              />
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

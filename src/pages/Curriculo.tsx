@@ -5,6 +5,7 @@ import { useToast } from '../components/common/Toast';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import ImportarCurriculoModal from '../components/curriculo/ImportarCurriculoModal';
 import { exportCurriculoToCsv, downloadCsvFile } from '../utils/curriculoParser';
+import { EmptyPanel, Skeleton, StatusBadge } from '../components/ui/UIPrimitives';
 
 interface Unidade {
   id: string;
@@ -215,79 +216,87 @@ export default function Curriculo() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-8 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-[var(--dd-border)] pb-5 md:flex-row md:items-center">
         <div>
-          <h1 className="text-3xl font-black text-[var(--dd-primary)] tracking-tight">Gestão Curricular (BNCC)</h1>
-          <p className="text-slate-500 mt-1">Configure o referencial de Conteúdo ministrado.</p>
+          <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--dd-ink)] sm:text-3xl">
+            Gestão curricular (BNCC)
+          </h1>
+          <p className="mt-1 text-sm text-[var(--dd-ink-muted)]">
+            Configure o referencial de conteúdo ministrado por modalidade, ano e bimestre.
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
+            type="button"
             onClick={handleExport}
             disabled={unidades.length === 0}
-            className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-5 py-3 rounded-2xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="dd-btn-secondary h-10 gap-2 px-4 text-xs"
             title="Exportar currículos listados para planilha CSV"
           >
-            <Download className="w-4 h-4 text-emerald-600" />
+            <Download className="h-4 w-4 text-[var(--dd-success)]" />
             Exportar CSV
           </button>
           <button
+            type="button"
             onClick={() => setIsImportModalOpen(true)}
-            className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 px-5 py-3 rounded-2xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-blue-200"
+            className="dd-btn-secondary h-10 gap-2 px-4 text-xs"
           >
-            <Upload className="w-4 h-4 text-blue-600" />
+            <Upload className="h-4 w-4 text-[var(--dd-primary)]" />
             Importar TXT / Planilha
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Formulário de Cadastro */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-6 lg:sticky lg:top-24 dark:bg-slate-900 dark:border-slate-800">
-            <div className="flex items-center gap-3 text-[var(--dd-primary)]">
-              <div className="p-2 bg-blue-50 rounded-xl">
-                {editingId ? <Pencil className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
+        <div className="space-y-6 lg:col-span-1">
+          <div className="dd-card space-y-5 p-5 lg:sticky lg:top-20">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--dd-primary-soft)] text-[var(--dd-primary)]">
+                {editingId ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               </div>
-              <h2 className="font-bold text-lg">{editingId ? 'Editar Registro' : 'Novo Cadastro'}</h2>
+              <h2 className="text-base font-semibold text-[var(--dd-ink)]">
+                {editingId ? 'Editar registro' : 'Novo cadastro'}
+              </h2>
             </div>
 
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
-                  <label className="block text-xs font-bold text-slate-400 uppercase mb-1 ml-1">Modalidade</label>
-                  <select 
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-muted)]">Modalidade</label>
+                  <select
                     value={newUnidade.modalidade}
                     onChange={e => {
                       const newMod = e.target.value;
                       const validAnos = getAnosForModalidade(newMod);
                       setNewUnidade({
-                        ...newUnidade, 
+                        ...newUnidade,
                         modalidade: newMod,
                         ano: validAnos.includes(newUnidade.ano) ? newUnidade.ano : validAnos[0]
                       });
                     }}
-                    className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 transition-all font-medium"
+                    className="dd-select h-10 text-sm"
                   >
                     {MODALIDADES.map(m => <option key={m} value={m}>{m}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase mb-1 ml-1">Série/Ano</label>
-                  <select 
+                  <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-muted)]">Série/Ano</label>
+                  <select
                     value={newUnidade.ano}
-                    onChange={e => setNewUnidade({...newUnidade, ano: e.target.value})}
-                    className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 transition-all font-medium"
+                    onChange={e => setNewUnidade({ ...newUnidade, ano: e.target.value })}
+                    className="dd-select h-10 text-sm"
                   >
                     {getAnosForModalidade(newUnidade.modalidade).map(a => <option key={a} value={a}>{a}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase mb-1 ml-1">Bimestre</label>
-                  <select 
+                  <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-muted)]">Bimestre</label>
+                  <select
                     value={newUnidade.bimestre}
-                    onChange={e => setNewUnidade({...newUnidade, bimestre: e.target.value})}
-                    className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 transition-all font-medium"
+                    onChange={e => setNewUnidade({ ...newUnidade, bimestre: e.target.value })}
+                    className="dd-select h-10 text-sm"
                   >
                     {BIMESTRES.map(b => <option key={b} value={b}>{b}</option>)}
                   </select>
@@ -295,30 +304,33 @@ export default function Curriculo() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase mb-1 ml-1">Disciplina</label>
-                <select 
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-muted)]">Disciplina</label>
+                <select
                   value={newUnidade.disciplina}
-                  onChange={e => setNewUnidade({...newUnidade, disciplina: e.target.value})}
-                  className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 transition-all font-medium"
+                  onChange={e => setNewUnidade({ ...newUnidade, disciplina: e.target.value })}
+                  className="dd-select h-10 text-sm"
                 >
                   {DISCIPLINAS.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-2 ml-1">
-                  <label className="block text-xs font-bold text-slate-400 uppercase">Conteúdo ministrado</label>
-                  <button 
-                    onClick={() => setNewObjetos([...newObjetos, ""])}
-                    className="text-blue-600 hover:text-blue-700 p-1 rounded-lg hover:bg-blue-50 transition-colors"
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Conteúdo ministrado</label>
+                  <button
+                    type="button"
+                    onClick={() => setNewObjetos([...newObjetos, ''])}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--dd-primary)] transition-colors hover:bg-[var(--dd-primary-soft)]"
+                    aria-label="Adicionar campo de conteúdo"
+                    title="Adicionar conteúdo"
                   >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="h-4 w-4" />
                   </button>
                 </div>
-                <div className="space-y-2 max-h-[200px] overflow-y-auto pr-2 custom-scrollbar mb-4">
+                <div className="custom-scrollbar mb-3 max-h-[220px] space-y-2 overflow-y-auto pr-1">
                   {newObjetos.map((obj, idx) => (
                     <div key={idx} className="flex gap-2">
-                      <input 
+                      <input
                         type="text"
                         value={obj}
                         onChange={e => {
@@ -327,14 +339,16 @@ export default function Curriculo() {
                           setNewObjetos(updated);
                         }}
                         placeholder={`Conteúdo ${idx + 1}`}
-                        className="flex-1 bg-slate-50 border-none rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-blue-500 transition-all"
+                        className="dd-input h-9 flex-1 text-sm"
                       />
                       {newObjetos.length > 1 && (
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => setNewObjetos(newObjetos.filter((_, i) => i !== idx))}
-                          className="text-red-400 hover:text-red-600 p-2"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
+                          aria-label={`Remover conteúdo ${idx + 1}`}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       )}
                     </div>
@@ -343,20 +357,22 @@ export default function Curriculo() {
               </div>
 
               <button
+                type="button"
                 onClick={handleSave}
                 disabled={loading}
-                className={`w-full ${editingId ? 'bg-emerald-600' : 'bg-[var(--dd-primary)]'} text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-lg shadow-blue-900/20 active:scale-[0.98] disabled:opacity-50`}
+                className="dd-btn-primary h-10 w-full gap-2 text-sm"
               >
-                <Save className="w-5 h-5" />
-                {editingId ? 'Atualizar Currículo' : 'Salvar Currículo'}
+                <Save className="h-4 w-4" />
+                {editingId ? 'Atualizar currículo' : 'Salvar currículo'}
               </button>
 
               {editingId && (
                 <button
+                  type="button"
                   onClick={cancelEdit}
-                  className="w-full bg-slate-100 text-slate-600 py-3 rounded-2xl font-bold hover:bg-slate-200 transition-all"
+                  className="dd-btn-secondary h-10 w-full text-sm"
                 >
-                  Cancelar Edição
+                  Cancelar edição
                 </button>
               )}
             </div>
@@ -364,111 +380,126 @@ export default function Curriculo() {
         </div>
 
         {/* Listagem e Filtros */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center gap-3 dark:bg-slate-900 dark:border-slate-800">
-            <div className="flex items-center gap-2 text-slate-400 px-2 border-r border-slate-100">
-              <Filter className="w-4 h-4" />
-              <span className="text-xs font-bold uppercase">Filtros</span>
+        <div className="space-y-5 lg:col-span-2">
+          <div className="dd-card flex flex-wrap items-center gap-2.5 p-3.5">
+            <div className="flex items-center gap-1.5 border-r border-[var(--dd-border)] px-2 text-xs font-semibold text-[var(--dd-ink-subtle)]">
+              <Filter className="h-3.5 w-3.5" />
+              <span>Filtros</span>
             </div>
-            <select 
-              value={filterModalidade} 
+            <select
+              value={filterModalidade}
               onChange={e => {
                 const newMod = e.target.value;
                 setFilterModalidade(newMod);
                 const validAnos = newMod ? getAnosForModalidade(newMod) : ANOS;
                 if (filterAno && !validAnos.includes(filterAno)) {
-                  setFilterAno("");
+                  setFilterAno('');
                 }
               }}
-              className="bg-slate-50 border-none rounded-lg px-3 py-2 text-xs font-bold text-slate-600 focus:ring-0"
+              className="dd-select h-9 w-auto min-w-[140px] flex-1 text-xs"
             >
               <option value="">Modalidade</option>
               {MODALIDADES.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
-            <select 
-              value={filterAno} 
+            <select
+              value={filterAno}
               onChange={e => setFilterAno(e.target.value)}
-              className="bg-slate-50 border-none rounded-lg px-3 py-2 text-xs font-bold text-slate-600 focus:ring-0"
+              className="dd-select h-9 w-auto min-w-[110px] flex-1 text-xs"
             >
               <option value="">Série/Ano</option>
               {(filterModalidade ? getAnosForModalidade(filterModalidade) : ANOS).map(a => <option key={a} value={a}>{a}</option>)}
             </select>
-            <select 
-              value={filterDisciplina} 
+            <select
+              value={filterDisciplina}
               onChange={e => setFilterDisciplina(e.target.value)}
-              className="bg-slate-50 border-none rounded-lg px-3 py-2 text-xs font-bold text-slate-600 focus:ring-0"
+              className="dd-select h-9 w-auto min-w-[120px] flex-1 text-xs"
             >
               <option value="">Disciplina</option>
               {DISCIPLINAS.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
-            <select 
-              value={filterBimestre} 
+            <select
+              value={filterBimestre}
               onChange={e => setFilterBimestre(e.target.value)}
-              className="bg-slate-50 border-none rounded-lg px-3 py-2 text-xs font-bold text-slate-600 focus:ring-0"
+              className="dd-select h-9 w-auto min-w-[115px] flex-1 text-xs"
             >
               <option value="">Bimestre</option>
               {BIMESTRES.map(b => <option key={b} value={b}>{b}</option>)}
             </select>
-            <button 
+            <button
+              type="button"
               onClick={() => fetchUnidades()}
-              className="ml-auto p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+              className="dd-btn-secondary ml-auto h-9 w-9 shrink-0 p-0 text-[var(--dd-primary)]"
               title="Atualizar lista"
+              aria-label="Atualizar lista de currículos"
             >
-              <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <RotateCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
           <div className="space-y-4">
             {loading && unidades.length === 0 ? (
-              <div className="flex items-center justify-center py-20">
-                <div className="w-10 h-10 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin"></div>
+              <div className="space-y-4">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div key={idx} className="dd-card space-y-3 p-5">
+                    <Skeleton className="h-5 w-2/3" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-5/6" />
+                  </div>
+                ))}
               </div>
             ) : unidades.length === 0 ? (
-              <div className="text-center py-20 bg-slate-50 rounded-3xl border border-dashed border-slate-200">
-                <BookOpen className="w-12 h-12 text-slate-200 mx-auto mb-4" />
-                <p className="text-slate-500 font-medium">Nenhum currículo cadastrado com estes filtros.</p>
-              </div>
+              <EmptyPanel
+                icon={<BookOpen className="h-5 w-5" />}
+                title="Nenhum currículo encontrado"
+                description="Cadastre um novo conteúdo ao lado ou ajuste os filtros selecionados."
+              />
             ) : (
               unidades.map(unidade => (
-                <div key={unidade.id} className="group bg-white rounded-xl p-5 border border-slate-200 hover:border-blue-200 hover:shadow-sm transition-all dark:bg-slate-900 dark:border-slate-800">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-3 flex-1">
+                <div key={unidade.id} className="dd-card dd-card-interactive p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1 space-y-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-[10px] font-black uppercase">{unidade.modalidade}</span>
-                        <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-[10px] font-black uppercase">{unidade.ano}</span>
-                        <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[10px] font-black uppercase">{unidade.bimestre}</span>
-                        <span className="px-3 py-1 bg-purple-50 text-purple-600 rounded-full text-[10px] font-black uppercase">{unidade.disciplina}</span>
+                        <StatusBadge tone="primary">{unidade.modalidade}</StatusBadge>
+                        <StatusBadge tone="neutral">{unidade.ano}</StatusBadge>
+                        <StatusBadge tone="success">{unidade.bimestre}</StatusBadge>
+                        <StatusBadge tone="info">{unidade.disciplina}</StatusBadge>
                       </div>
 
-                      <div className="mt-4 pt-4 border-t border-slate-50">
-                        <label className="block text-[10px] font-black text-slate-400 uppercase mb-2">Conteúdo ministrado</label>
+                      <div className="border-t border-[var(--dd-border)] pt-3">
+                        <span className="mb-2 block text-xs font-medium text-[var(--dd-ink-subtle)]">
+                          Conteúdo ministrado
+                        </span>
                         <div className="space-y-1.5">
                           {unidade.objetos?.map(obj => (
-                            <div key={obj.id} className="flex items-start gap-3">
-                              <div className="mt-1.5 p-0.5 bg-emerald-500 rounded-full">
-                                <Check className="w-2.5 h-2.5 text-white" />
+                            <div key={obj.id} className="flex items-start gap-2.5">
+                              <div className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--dd-success-soft)] text-[var(--dd-success)]">
+                                <Check className="h-2.5 w-2.5" />
                               </div>
-                              <span className="text-sm text-slate-600 leading-relaxed">{obj.descricao}</span>
+                              <span className="text-sm leading-relaxed text-[var(--dd-ink)]">{obj.descricao}</span>
                             </div>
                           ))}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-2">
-                      <button 
+                    <div className="flex shrink-0 flex-col gap-1.5">
+                      <button
+                        type="button"
                         onClick={() => handleEdit(unidade)}
-                        className="p-2 text-slate-300 hover:text-blue-500 hover:bg-blue-50 rounded-xl transition-all"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
                         title="Editar"
+                        aria-label={`Editar registro de ${unidade.disciplina} (${unidade.ano})`}
                       >
-                        <Pencil className="w-5 h-5" />
+                        <Pencil className="h-4 w-4" />
                       </button>
-                      <button 
+                      <button
+                        type="button"
                         onClick={() => setDeleteTarget(unidade.id)}
-                        className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
                         title="Excluir"
+                        aria-label={`Excluir registro de ${unidade.disciplina} (${unidade.ano})`}
                       >
-                        <Trash2 className="w-5 h-5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>

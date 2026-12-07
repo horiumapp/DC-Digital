@@ -12,7 +12,6 @@ import {
   Building2,
   Mail,
   Plus,
-  X,
   Landmark,
   ChevronRight,
   ArrowLeft,
@@ -22,6 +21,7 @@ import { useToast } from '../../components/common/Toast';
 import CampoSenha from '../../components/CampoSenha';
 import { readAllRows } from '../../services/pagination';
 import { getEscolaLogo } from '../../utils/escolaUtils';
+import { EmptyPanel, Modal, Skeleton, StatusBadge, TableSkeleton, type Tone } from '../../components/ui/UIPrimitives';
 
 interface UsuarioRow {
   id: string;
@@ -162,22 +162,22 @@ export default function TabUsuarios() {
     return esc ? esc.nome : '-';
   };
 
-  const getCargoConfig = (cargo: string) => {
+  const getCargoConfig = (cargo: string): { icon: React.ReactNode; tone: Tone } => {
     switch (cargo) {
       case 'ADMIN':
-        return { icon: <Shield className="w-4 h-4" />, color: 'bg-purple-100 text-purple-700 border-purple-200' };
+        return { icon: <Shield className="h-3.5 w-3.5" />, tone: 'primary' };
       case 'GESTOR_SEMEC':
-        return { icon: <Landmark className="w-4 h-4" />, color: 'bg-teal-100 text-teal-800 border-teal-200' };
+        return { icon: <Landmark className="h-3.5 w-3.5" />, tone: 'info' };
       case 'GESTOR':
-        return { icon: <Briefcase className="w-4 h-4" />, color: 'bg-blue-100 text-blue-700 border-blue-200' };
+        return { icon: <Briefcase className="h-3.5 w-3.5" />, tone: 'primary' };
       case 'SECRETARIO':
-        return { icon: <Key className="w-4 h-4" />, color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+        return { icon: <Key className="h-3.5 w-3.5" />, tone: 'success' };
       case 'PROFESSOR':
-        return { icon: <GraduationCap className="w-4 h-4" />, color: 'bg-orange-100 text-orange-700 border-orange-200' };
+        return { icon: <GraduationCap className="h-3.5 w-3.5" />, tone: 'warning' };
       case 'ALUNO':
-        return { icon: <User className="w-4 h-4" />, color: 'bg-slate-100 text-slate-700 border-slate-200' };
+        return { icon: <User className="h-3.5 w-3.5" />, tone: 'neutral' };
       default:
-        return { icon: <User className="w-4 h-4" />, color: 'bg-gray-100 text-gray-700 border-gray-200' };
+        return { icon: <User className="h-3.5 w-3.5" />, tone: 'neutral' };
     }
   };
 
@@ -192,51 +192,50 @@ export default function TabUsuarios() {
 
   const renderListaUsuarios = () => {
     if (loading) {
-      return (
-        <div className="flex items-center justify-center h-48">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--dd-primary)]" />
-        </div>
-      );
+      return <TableSkeleton rows={6} cols={selecao === 'GERAL' ? 5 : 4} />;
     }
 
     if (usuariosDaSelecao.length === 0) {
       return (
-        <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
-          <Users className="w-12 h-12 text-slate-200" />
-          <p className="font-medium">Nenhum usuário encontrado com este filtro.</p>
-        </div>
+        <EmptyPanel
+          icon={<Users className="h-5 w-5" />}
+          title="Nenhum usuário encontrado"
+          description="Ajuste o perfil ou termo de busca para visualizar as contas."
+        />
       );
     }
 
     return (
       <>
-        <div className="md:hidden space-y-3">
+        <div className="space-y-3 md:hidden">
           {usuariosDaSelecao.map((u) => {
             const config = getCargoConfig(u.cargo);
             return (
-              <article key={u.id} className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <article key={u.id} className="dd-card space-y-3 p-4">
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center border font-bold text-xs shrink-0 ${config.color}`}>
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--dd-primary-soft)] text-xs font-bold text-[var(--dd-primary)]">
                     {u.nome_completo ? u.nome_completo.substring(0, 2).toUpperCase() : 'US'}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-bold text-slate-800 text-sm truncate">{u.nome_completo || 'Sem nome'}</h3>
-                    <p className="text-xs text-slate-500 truncate">{u.email || '-'}</p>
+                    <h4 className="truncate text-sm font-semibold text-[var(--dd-ink)]">{u.nome_completo || 'Sem nome'}</h4>
+                    <p className="truncate text-xs text-[var(--dd-ink-muted)]">{u.email || '—'}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-black border ${config.color}`}>
-                    {config.icon}
-                    {u.cargo}
-                  </span>
+                  <StatusBadge tone={config.tone}>
+                    <span className="inline-flex items-center gap-1.5">
+                      {config.icon}
+                      {u.cargo}
+                    </span>
+                  </StatusBadge>
                   {selecao === 'GERAL' && (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 font-medium">
-                      <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--dd-ink-muted)]">
+                      <Building2 className="h-3.5 w-3.5 text-[var(--dd-ink-subtle)]" />
                       {getEscolaNome(u.escola_id, u.cargo)}
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 tabular-nums">
+                <p className="text-xs dd-tabular text-[var(--dd-ink-subtle)]">
                   Criado em {new Date(u.criado_em).toLocaleDateString('pt-BR')}
                 </p>
               </article>
@@ -244,55 +243,57 @@ export default function TabUsuarios() {
           })}
         </div>
 
-        <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="dd-table-wrap hidden md:block">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="dd-table w-full text-left">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-500 uppercase tracking-wider">
-                  <th className="px-6 py-4">Usuário</th>
-                  <th className="px-6 py-4">Contato / E-mail</th>
-                  <th className="px-6 py-4">Perfil</th>
-                  {selecao === 'GERAL' && <th className="px-6 py-4">Escopo</th>}
-                  <th className="px-6 py-4">Data de Criação</th>
+                <tr>
+                  <th>Usuário</th>
+                  <th>Contato / E-mail</th>
+                  <th>Perfil</th>
+                  {selecao === 'GERAL' && <th>Escopo</th>}
+                  <th>Data de criação</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {usuariosDaSelecao.map((u) => {
                   const config = getCargoConfig(u.cargo);
                   return (
-                    <tr key={u.id} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-6 py-4">
+                    <tr key={u.id}>
+                      <td>
                         <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center border font-bold text-xs ${config.color}`}>
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--dd-primary-soft)] text-xs font-semibold text-[var(--dd-primary)]">
                             {u.nome_completo ? u.nome_completo.substring(0, 2).toUpperCase() : 'US'}
                           </div>
-                          <span className="font-bold text-slate-800 text-sm">{u.nome_completo || 'Sem nome'}</span>
+                          <span className="text-sm font-medium text-[var(--dd-ink)]">{u.nome_completo || 'Sem nome'}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2 text-slate-600 text-sm">
-                          <Mail className="w-4 h-4 text-slate-400" />
-                          {u.email || '-'}
+                      <td>
+                        <div className="flex items-center gap-2 text-xs text-[var(--dd-ink-muted)]">
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-[var(--dd-ink-subtle)]" />
+                          {u.email || '—'}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-black border ${config.color}`}>
-                          {config.icon}
-                          {u.cargo}
-                        </span>
+                      <td>
+                        <StatusBadge tone={config.tone}>
+                          <span className="inline-flex items-center gap-1.5">
+                            {config.icon}
+                            {u.cargo}
+                          </span>
+                        </StatusBadge>
                       </td>
                       {selecao === 'GERAL' && (
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-2 text-slate-600 text-sm font-medium">
-                            <Building2 className="w-4 h-4 text-slate-400" />
-                            <span className="truncate max-w-[200px]" title={getEscolaNome(u.escola_id, u.cargo)}>
+                        <td>
+                          <div className="flex items-center gap-2 text-xs font-medium text-[var(--dd-ink-muted)]">
+                            <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--dd-ink-subtle)]" />
+                            <span className="max-w-[200px] truncate" title={getEscolaNome(u.escola_id, u.cargo)}>
                               {getEscolaNome(u.escola_id, u.cargo)}
                             </span>
                           </div>
                         </td>
                       )}
-                      <td className="px-6 py-4">
-                        <span className="text-sm text-slate-500 font-medium tabular-nums">
+                      <td>
+                        <span className="text-xs dd-tabular text-[var(--dd-ink-muted)]">
                           {new Date(u.criado_em).toLocaleDateString('pt-BR')}
                         </span>
                       </td>
@@ -308,140 +309,141 @@ export default function TabUsuarios() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-50/50 overflow-hidden">
+    <div className="flex flex-col gap-6">
       {!selecao ? (
-        <div className="p-6 flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 gap-4 bg-white shrink-0">
-          <div className="shrink-0">
-            <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <Users className="w-5 h-5 text-[var(--dd-primary)]" />
-              Usuários de Acesso
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Contas de login no sistema (não é a mesma coisa que alunos matriculados).
+        <div className="flex flex-col justify-between gap-4 border-b border-[var(--dd-border)] pb-4 md:flex-row md:items-center">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--dd-ink)]">
+              <Users className="h-4 w-4 text-[var(--dd-primary)]" />
+              Usuários de acesso
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+              Contas de login no sistema (independente da matrícula escolar dos alunos).
             </p>
           </div>
-          <div className="relative w-full sm:w-64 shrink-0">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-4 w-4 text-slate-400" />
-            </div>
+          <div className="relative w-full shrink-0 sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
             <input
               type="text"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Filtrar escolas..."
-              className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-slate-50/50 transition-all font-medium"
+              className="dd-input h-9 pl-9 text-sm"
             />
           </div>
         </div>
       ) : (
-        <div className="bg-[var(--dd-primary)] p-6 md:p-8 relative overflow-hidden shrink-0">
-          <Users className="absolute -right-8 -bottom-8 w-48 h-48 text-white/5 pointer-events-none rotate-12" />
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={voltarParaGrade}
-                className="p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all border border-white/10"
-                title="Voltar"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div>
-                <div className="flex items-center gap-3">
-                  {selecao === 'GERAL' ? (
-                    <Network className="w-6 h-6 text-white/80" />
-                  ) : (
-                    <Building2 className="w-6 h-6 text-white/80" />
-                  )}
-                  <h1 className="text-xl md:text-2xl font-black text-white tracking-tight">{tituloSelecao}</h1>
+        <div className="space-y-4">
+          <div className="dd-card p-5">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+                <button
+                  type="button"
+                  onClick={voltarParaGrade}
+                  className="dd-btn-secondary h-10 w-10 shrink-0 p-0"
+                  title="Voltar"
+                  aria-label="Voltar para a grade de escolas"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    {selecao === 'GERAL' ? (
+                      <Network className="h-4 w-4 text-[var(--dd-primary)]" />
+                    ) : (
+                      <Building2 className="h-4 w-4 text-[var(--dd-primary)]" />
+                    )}
+                    <h3 className="truncate text-lg font-semibold text-[var(--dd-ink)]">{tituloSelecao}</h3>
+                  </div>
+                  <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+                    {selecao === 'GERAL'
+                      ? 'ADMIN, GESTOR_SEMEC e contas sem escola vinculada.'
+                      : 'Contas vinculadas a esta unidade escolar.'}
+                  </p>
                 </div>
-                <p className="text-blue-100/80 text-sm mt-1 font-medium">
-                  {selecao === 'GERAL'
-                    ? 'ADMIN, GESTOR_SEMEC e contas sem escola vinculada.'
-                    : 'Contas vinculadas a esta unidade escolar.'}
-                </p>
+              </div>
+              <div className="flex items-center gap-3 self-start sm:self-center">
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3.5 py-2 text-center">
+                  <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Total</span>
+                  <span className="text-lg font-bold dd-tabular text-[var(--dd-ink)]">
+                    {usuariosDaSelecao.length.toString().padStart(2, '0')}
+                  </span>
+                </div>
+                {escolaSelecionada && (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1">
+                    <img
+                      src={getEscolaLogo(escolaSelecionada)}
+                      alt={`Logo ${escolaSelecionada.nome}`}
+                      className="max-h-full max-w-full object-contain"
+                      onError={(e) => {
+                        if (!e.currentTarget.src.endsWith('/semed.png')) {
+                          e.currentTarget.src = '/semed.png';
+                        }
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="bg-white/10 border border-white/20 backdrop-blur-sm rounded-xl p-2.5 flex flex-col items-center justify-center min-w-[70px]">
-                <span className="text-[7px] font-black text-blue-100 uppercase tracking-tighter">Total</span>
-                <span className="text-xl font-black text-white leading-none mt-1">
-                  {usuariosDaSelecao.length.toString().padStart(2, '0')}
-                </span>
-              </div>
-              {escolaSelecionada && (
-                <div className="w-16 h-16 md:w-20 md:h-20 bg-white/10 backdrop-blur-md rounded-2xl p-2 border border-white/20 flex items-center justify-center overflow-hidden">
-                  <img
-                    src={getEscolaLogo(escolaSelecionada)}
-                    alt="Logo Escola"
-                    className="max-w-full max-h-full object-contain"
-                    onError={(e) => {
-                      if (!e.currentTarget.src.endsWith('/semed.png')) {
-                        e.currentTarget.src = '/semed.png';
-                      }
-                    }}
-                  />
-                </div>
+          </div>
+
+          <div className="dd-card flex flex-col justify-between gap-3 p-4 lg:flex-row lg:items-center">
+            <div className="flex flex-wrap gap-1 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-1">
+              {CARGOS.map((cargo) => (
+                <button
+                  key={cargo}
+                  type="button"
+                  onClick={() => setFiltroCargo(cargo)}
+                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    filtroCargo === cargo
+                      ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-xs'
+                      : 'text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)]'
+                  }`}
+                >
+                  {cargo}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {selecao === 'GERAL' && (filtroCargo === 'GESTOR_SEMEC' || filtroCargo === 'TODOS') && (
+                <button
+                  type="button"
+                  onClick={() => setCadastroAberto(true)}
+                  className="dd-btn-primary h-9 gap-1.5 px-3.5 text-xs"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Gestor SEMEC
+                </button>
               )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {selecao && (
-        <div className="px-4 md:px-6 py-4 bg-white border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
-          <div className="flex flex-wrap bg-slate-100 p-1 rounded-lg gap-1">
-            {CARGOS.map((cargo) => (
-              <button
-                key={cargo}
-                type="button"
-                onClick={() => setFiltroCargo(cargo)}
-                className={`shrink-0 px-3 py-1.5 rounded-md text-xs font-bold transition-all whitespace-nowrap ${
-                  filtroCargo === cargo
-                    ? 'bg-white text-[var(--dd-primary)] shadow-sm'
-                    : 'text-slate-500 hover:text-slate-700'
-                }`}
-              >
-                {cargo}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {selecao === 'GERAL' && (filtroCargo === 'GESTOR_SEMEC' || filtroCargo === 'TODOS') && (
-              <button
-                type="button"
-                onClick={() => setCadastroAberto(true)}
-                className="flex items-center gap-2 bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white px-3 py-2 rounded-lg text-xs font-bold"
-              >
-                <Plus className="w-4 h-4" />
-                Gestor SEMEC
-              </button>
-            )}
-            <div className="relative w-full sm:w-64 shrink-0">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="h-4 w-4 text-slate-400" />
+              <div className="relative w-full shrink-0 sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <input
+                  type="text"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Buscar por nome ou e-mail..."
+                  className="dd-input h-9 pl-9 text-sm"
+                />
               </div>
-              <input
-                type="text"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar por nome ou e-mail..."
-                className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-slate-50/50 transition-all font-medium"
-              />
             </div>
           </div>
         </div>
       )}
 
-      <div className="flex-1 overflow-auto p-6 md:p-8">
+      <div>
         {!selecao ? (
           loading ? (
-            <div className="flex items-center justify-center h-48">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--dd-primary)]" />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="dd-card space-y-4 p-5">
+                  <Skeleton className="h-10 w-10 rounded-xl" />
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-7 w-1/3" />
+                </div>
+              ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 tracking-tight">
-              {/* Card geral — usuários sem escola */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {(!busca.trim() ||
                 'geral sem vínculo admin semec rede municipal sistema'.includes(busca.toLowerCase().trim())) && (
                 <button
@@ -451,29 +453,33 @@ export default function TabUsuarios() {
                     setBusca('');
                     setFiltroCargo('TODOS');
                   }}
-                  className="group relative flex flex-col bg-white border border-slate-200 rounded-2xl p-6 text-left hover:border-teal-300 hover:shadow-xl hover:shadow-teal-600/5 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden"
+                  className="dd-card dd-card-interactive group flex flex-col justify-between p-5 text-left"
                 >
-                  <div className="absolute top-4 right-4 w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center border border-teal-100">
-                    <Network className="w-6 h-6 text-teal-600" />
+                  <div className="mb-4 flex items-start justify-between gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dd-info-soft)] text-[var(--dd-info)] transition-colors duration-200 group-hover:bg-[var(--dd-info)] group-hover:text-white">
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--dd-border)] bg-[var(--dd-info-soft)] text-[var(--dd-info)]">
+                      <Network className="h-5 w-5" />
+                    </div>
                   </div>
-                  <div className="w-12 h-12 bg-teal-50 text-teal-700 rounded-xl flex items-center justify-center mb-4 group-hover:bg-teal-600 group-hover:text-white transition-colors duration-300">
-                    <Users className="w-6 h-6" />
+                  <div>
+                    <h4 className="text-base font-semibold leading-snug text-[var(--dd-ink)] transition-colors group-hover:text-[var(--dd-info)]">
+                      Geral — sem vínculo
+                    </h4>
+                    <p className="mt-1 text-xs text-[var(--dd-ink-muted)]">
+                      ADMIN, SEMEC e contas sem escola
+                    </p>
                   </div>
-                  <h3 className="font-bold text-slate-800 text-lg leading-snug mb-1 group-hover:text-teal-700 transition-colors pr-10">
-                    Geral — sem vínculo
-                  </h3>
-                  <p className="text-[11px] text-slate-400 font-medium mb-4 pr-6">
-                    ADMIN, SEMEC e contas sem escola
-                  </p>
-                  <div className="mt-auto flex items-center justify-between">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Contas</span>
-                      <span className="text-2xl font-black text-slate-700 tabular-nums">
+                  <div className="mt-4 flex items-center justify-between border-t border-[var(--dd-border)] pt-3">
+                    <div>
+                      <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Contas</span>
+                      <span className="text-xl font-bold dd-tabular text-[var(--dd-ink)]">
                         {countGerais.toString().padStart(2, '0')}
                       </span>
                     </div>
-                    <div className="p-2 bg-slate-50 text-slate-400 rounded-lg group-hover:bg-teal-50 group-hover:text-teal-700 transition-colors">
-                      <ChevronRight className="w-5 h-5" />
+                    <div className="rounded-lg bg-[var(--dd-surface-alt)] p-2 text-[var(--dd-ink-muted)] transition-colors group-hover:bg-[var(--dd-info-soft)] group-hover:text-[var(--dd-info)]">
+                      <ChevronRight className="h-4 w-4" />
                     </div>
                   </div>
                 </button>
@@ -490,14 +496,17 @@ export default function TabUsuarios() {
                       setBusca('');
                       setFiltroCargo('TODOS');
                     }}
-                    className="group relative flex flex-col bg-white border border-slate-200 rounded-2xl p-6 text-left hover:border-blue-300 hover:shadow-xl hover:shadow-blue-600/5 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden"
+                    className="dd-card dd-card-interactive group flex flex-col justify-between p-5 text-left"
                   >
-                    <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
-                      <div className="w-12 h-12 bg-white rounded-xl p-1 shadow-sm border border-slate-100 flex items-center justify-center overflow-hidden">
+                    <div className="mb-4 flex items-start justify-between gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] transition-colors duration-200 group-hover:bg-[var(--dd-primary-solid)] group-hover:text-[var(--dd-primary-fg)]">
+                        <Building2 className="h-5 w-5" />
+                      </div>
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1">
                         <img
                           src={getEscolaLogo(escola)}
-                          alt="Logo"
-                          className="max-w-full max-h-full object-contain"
+                          alt={`Logo ${escola.nome}`}
+                          className="max-h-full max-w-full object-contain"
                           onError={(e) => {
                             if (!e.currentTarget.src.endsWith('/semed.png')) {
                               e.currentTarget.src = '/semed.png';
@@ -506,21 +515,18 @@ export default function TabUsuarios() {
                         />
                       </div>
                     </div>
-                    <div className="w-12 h-12 bg-[#eef2ff] text-[var(--dd-primary)] rounded-xl flex items-center justify-center mb-4 group-hover:bg-[var(--dd-primary)] group-hover:text-white transition-colors duration-300">
-                      <Building2 className="w-6 h-6" />
-                    </div>
-                    <h3 className="font-bold text-slate-800 text-lg leading-snug mb-2 group-hover:text-[var(--dd-primary)] transition-colors pr-10">
+                    <h4 className="mb-4 text-base font-semibold leading-snug text-[var(--dd-ink)] transition-colors group-hover:text-[var(--dd-primary)]">
                       {escola.nome}
-                    </h3>
-                    <div className="mt-auto flex items-center justify-between">
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Contas</span>
-                        <span className="text-2xl font-black text-slate-700 tabular-nums">
+                    </h4>
+                    <div className="mt-auto flex items-center justify-between border-t border-[var(--dd-border)] pt-3">
+                      <div>
+                        <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Contas</span>
+                        <span className="text-xl font-bold dd-tabular text-[var(--dd-ink)]">
                           {count.toString().padStart(2, '0')}
                         </span>
                       </div>
-                      <div className="p-2 bg-slate-50 text-slate-400 rounded-lg group-hover:bg-[#eef2ff] group-hover:text-[var(--dd-primary)] transition-colors">
-                        <ChevronRight className="w-5 h-5" />
+                      <div className="rounded-lg bg-[var(--dd-surface-alt)] p-2 text-[var(--dd-ink-muted)] transition-colors group-hover:bg-[var(--dd-primary-soft)] group-hover:text-[var(--dd-primary)]">
+                        <ChevronRight className="h-4 w-4" />
                       </div>
                     </div>
                   </button>
@@ -528,9 +534,12 @@ export default function TabUsuarios() {
               })}
 
               {escolasFiltradas.length === 0 && busca !== '' && (
-                <div className="col-span-full py-16 text-center text-slate-400">
-                  <Building2 className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-                  <p className="font-medium">Nenhuma escola encontrada com este filtro.</p>
+                <div className="col-span-full">
+                  <EmptyPanel
+                    icon={<Building2 className="h-5 w-5" />}
+                    title="Nenhuma escola encontrada"
+                    description="Nenhuma escola encontrada com este filtro."
+                  />
                 </div>
               )}
             </div>
@@ -540,61 +549,75 @@ export default function TabUsuarios() {
         )}
       </div>
 
-      {cadastroAberto && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
-          <form onSubmit={criarGestorSemec} className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-800">Cadastrar gestor SEMEC</h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Este perfil vê e gerencia escolas, turmas, professores e alunos de toda a rede. Não acessa frequência nem nota.
-                </p>
-              </div>
-              <button type="button" onClick={() => setCadastroAberto(false)} className="text-slate-400 hover:text-slate-700" aria-label="Fechar">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <label className="block text-sm font-medium text-slate-700">
+      <Modal
+        isOpen={cadastroAberto}
+        onClose={() => setCadastroAberto(false)}
+        title="Cadastrar gestor SEMEC"
+        description="Este perfil vê e gerencia escolas, turmas, professores e alunos de toda a rede. Não acessa frequência nem nota."
+        icon={<Landmark className="h-5 w-5" />}
+        size="md"
+        footer={
+          <div className="flex w-full justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCadastroAberto(false)}
+              className="dd-btn-secondary h-9 px-4 text-xs"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="form-gestor-semec"
+              disabled={salvando}
+              className="dd-btn-primary h-9 px-4 text-xs"
+            >
+              {salvando ? 'Salvando...' : 'Cadastrar'}
+            </button>
+          </div>
+        }
+      >
+        <form id="form-gestor-semec" onSubmit={criarGestorSemec} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="semec-nome" className="block text-xs font-medium text-[var(--dd-ink-muted)]">
               Nome
-              <input
-                value={formSemec.nome}
-                onChange={(event) => setFormSemec({ ...formSemec, nome: event.target.value })}
-                className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2"
-                required
-              />
             </label>
-            <label className="block text-sm font-medium text-slate-700">
+            <input
+              id="semec-nome"
+              value={formSemec.nome}
+              onChange={(event) => setFormSemec({ ...formSemec, nome: event.target.value })}
+              className="dd-input h-10 text-sm"
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="semec-email" className="block text-xs font-medium text-[var(--dd-ink-muted)]">
               E-mail
-              <input
-                type="email"
-                value={formSemec.email}
-                onChange={(event) => setFormSemec({ ...formSemec, email: event.target.value })}
-                className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2"
-                required
-              />
             </label>
-            <label className="block text-sm font-medium text-slate-700">
+            <input
+              id="semec-email"
+              type="email"
+              value={formSemec.email}
+              onChange={(event) => setFormSemec({ ...formSemec, email: event.target.value })}
+              className="dd-input h-10 text-sm"
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="semec-senha" className="block text-xs font-medium text-[var(--dd-ink-muted)]">
               Senha temporária
-              <CampoSenha
-                value={formSemec.senha}
-                onChange={(event) => setFormSemec({ ...formSemec, senha: event.target.value })}
-                className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2"
-                minLength={8}
-                autoComplete="new-password"
-                required
-              />
             </label>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setCadastroAberto(false)} className="px-4 py-2 text-sm font-bold text-slate-600">
-                Cancelar
-              </button>
-              <button type="submit" disabled={salvando} className="px-4 py-2 rounded-lg bg-[var(--dd-primary)] text-white text-sm font-bold disabled:opacity-60">
-                {salvando ? 'Salvando...' : 'Cadastrar'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+            <CampoSenha
+              id="semec-senha"
+              value={formSemec.senha}
+              onChange={(event) => setFormSemec({ ...formSemec, senha: event.target.value })}
+              className="dd-input h-10 text-sm"
+              minLength={8}
+              autoComplete="new-password"
+              required
+            />
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
