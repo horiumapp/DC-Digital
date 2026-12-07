@@ -379,22 +379,32 @@ export function ClassWorkspace({
                 aria-label="Buscar turmas"
               />
             </label>
-            <div className="portal-segment">
+            <div className="portal-segment" role="group" aria-label="Modo de visualização das turmas">
               <button
                 type="button"
                 aria-label="Visualizar em cartões"
+                title="Visualizar em cartões"
                 aria-pressed={view === 'cards'}
                 onClick={() => onView('cards')}
+                className="relative group/view"
               >
                 <LayoutGrid size={16} />
+                <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity duration-150 group-hover/view:opacity-100 group-focus-visible/view:opacity-100 z-20">
+                  Visualizar em cartões
+                </span>
               </button>
               <button
                 type="button"
                 aria-label="Visualizar em lista"
+                title="Visualizar em lista"
                 aria-pressed={view === 'table'}
                 onClick={() => onView('table')}
+                className="relative group/view"
               >
                 <List size={16} />
+                <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity duration-150 group-hover/view:opacity-100 group-focus-visible/view:opacity-100 z-20">
+                  Visualizar em lista
+                </span>
               </button>
             </div>
           </div>
@@ -438,7 +448,7 @@ export function ClassWorkspace({
                 return (
                   <article
                     key={turma.id}
-                    className={`portal-course tone-${tone} p-3.5 sm:px-5 flex-row items-center justify-between gap-4`}
+                    className={`portal-course tone-${tone} px-4 py-3 sm:px-5 gap-3 sm:gap-4`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0 flex-1">
                       <span
@@ -447,7 +457,7 @@ export function ClassWorkspace({
                       >
                         <BookOpen size={17} />
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <button
                             type="button"
@@ -468,13 +478,13 @@ export function ClassWorkspace({
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-[var(--dd-ink-muted)] mt-0.5">
+                        <p className="text-xs text-[var(--dd-ink-muted)] mt-0.5 truncate">
                           {turma.ensino} · {turma.turno}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center justify-end gap-2 shrink-0">
                       <FavoriteButton turma={turma} selected={isFavorite} onToggle={() => toggleFavorite(turma.id)} />
                       <button
                         type="button"

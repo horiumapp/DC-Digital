@@ -764,7 +764,20 @@
 
 .portal-course-collection.is-list {
   grid-template-columns: 1fr;
-  gap: 0.625rem;
+  gap: 0.5rem;
+}
+
+.portal-course-collection.is-list .portal-course {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (max-width: 540px) {
+  .portal-course-collection.is-list .portal-course {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 /* ── Diário & Métricas ── */
