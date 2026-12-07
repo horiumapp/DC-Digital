@@ -161,7 +161,7 @@ export default function FrequenciaTab({
             </label>
             <select
               id="tempo-aula-select"
-              className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/10 focus:border-[#6354c7] min-w-[140px]"
+              className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] min-w-[140px]"
               value={tempoAula}
               onChange={(e) => setTempoAula(e.target.value)}
             >
@@ -190,7 +190,7 @@ export default function FrequenciaTab({
               <button
                 onClick={() => setIsLaunching(true)}
                 disabled={disabled}
-                className="inline-flex items-center justify-center gap-2 bg-[#6354c7] hover:bg-[#5142ad] text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isLancado ? 'Editar Frequência' : 'Efetuar Lançamento'}
               </button>
@@ -297,7 +297,7 @@ export default function FrequenciaTab({
                 placeholder="Pesquisar por nome ou matrícula..."
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/10 focus:border-[#6354c7] shadow-sm"
+                className="w-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] shadow-sm"
               />
             </div>
 
@@ -457,7 +457,7 @@ export default function FrequenciaTab({
                   type="button"
                   onClick={handleConfirm}
                   disabled={isSaving}
-                  className="inline-flex items-center gap-2 bg-[#6354c7] hover:bg-[#5142ad] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-[#6354c7]/15 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="inline-flex items-center gap-2 bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-[var(--dd-primary)]/15 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isSaving ? (
                     <>

@@ -6,6 +6,7 @@ import Layout from './components/Layout';
 import UnsavedNavigationGuard from './components/UnsavedNavigationGuard';
 import LoadingFallback from './components/common/LoadingFallback';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { OfflineProvider } from './contexts/OfflineContext';
 import { TurmaProvider } from './contexts/TurmaContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -54,12 +55,12 @@ function NotFoundPage() {
     ? '/administracao'
     : '/turmas';
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="bg-white p-8 rounded-2xl shadow-lg border border-slate-200 text-center max-w-md w-full">
-        <div className="text-6xl font-black text-slate-200 mb-4">404</div>
-        <h2 className="text-xl font-bold text-slate-800 mb-2">Página não encontrada</h2>
-        <p className="text-slate-500 mb-6">A página que você procura não existe ou foi movida.</p>
-        <Link to={homeUrl} className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 bg-[#14594f] text-white font-bold rounded-xl hover:bg-[#10483f] transition shadow-lg shadow-[#14594f]/20">
+    <div className="min-h-screen bg-[var(--dd-canvas)] flex items-center justify-center p-6">
+      <div className="bg-[var(--dd-surface)] p-8 rounded-2xl shadow-sm border border-[var(--dd-border)] text-center max-w-md w-full">
+        <div className="text-6xl font-black tracking-tight text-slate-200 dark:text-slate-700 mb-3 tabular-nums">404</div>
+        <h2 className="text-xl font-bold text-[var(--dd-ink)] mb-2">Página não encontrada</h2>
+        <p className="text-sm text-[var(--dd-ink-muted)] mb-6">A página que você procura não existe ou foi movida.</p>
+        <Link to={homeUrl} className="inline-flex items-center justify-center gap-2 w-full px-5 py-3 bg-[var(--dd-primary)] text-white text-sm font-semibold rounded-xl hover:bg-[var(--dd-primary-hover)] transition-colors">
           Voltar ao Início
         </Link>
       </div>
@@ -201,11 +202,13 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <ToastProvider>
-        <AuthProvider>
-          <RouterProvider router={router} />
-        </AuthProvider>
-      </ToastProvider>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

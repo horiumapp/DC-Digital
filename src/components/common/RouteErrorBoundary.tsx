@@ -65,7 +65,7 @@ export default class RouteErrorBoundary extends Component<Props, State> {
               <Link
                 to="/turmas"
                 onClick={this.handleReset}
-                className="flex-1 px-4 py-3 bg-[#6354c7] text-white font-bold rounded-xl hover:bg-[#5142ad] transition shadow-lg shadow-[#6354c7]/20 active:scale-95 flex items-center justify-center"
+                className="flex-1 px-4 py-3 bg-[var(--dd-primary)] text-white font-bold rounded-xl hover:bg-[var(--dd-primary-hover)] transition shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95 flex items-center justify-center"
               >
                 Ir ao Início
               </Link>

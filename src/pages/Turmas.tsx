@@ -438,7 +438,7 @@ export default function Turmas() {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-10 max-w-md w-full text-center">
           <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
-            <AlertCircle className="w-8 h-8 text-[#6354c7]" />
+            <AlertCircle className="w-8 h-8 text-[var(--dd-primary)]" />
           </div>
           <h2 className="text-xl font-bold text-slate-800 mb-2">Acesso Administrativo</h2>
           <p className="text-slate-500 text-sm mb-6">
@@ -447,7 +447,7 @@ export default function Turmas() {
           </p>
           <Link
             to="/administracao"
-            className="inline-flex items-center justify-center gap-2 w-full bg-[#6354c7] hover:bg-[#5142ad] text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg shadow-[#6354c7]/20"
+            className="inline-flex items-center justify-center gap-2 w-full bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg shadow-[var(--dd-primary)]/20"
           >
             Ir para Administração
           </Link>

@@ -1,14 +1,11 @@
-import React from 'react';
-
 export default function Background() {
   return (
-    <div 
-      className="absolute inset-0 opacity-[0.07] pointer-events-none mix-blend-multiply grayscale z-0"
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 pointer-events-none z-0 opacity-60"
       style={{
-        backgroundImage: 'url(https://images.unsplash.com/photo-1497633762265-9d179a990aa6?q=80&w=2073&auto=format&fit=crop)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundAttachment: 'fixed',
+        backgroundImage:
+          'radial-gradient(circle at 20% 20%, rgb(91 76 230 / 0.08), transparent 45%), radial-gradient(circle at 80% 80%, rgb(16 185 129 / 0.06), transparent 45%)',
       }}
     />
   );

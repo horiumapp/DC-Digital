@@ -40,10 +40,10 @@ const ICONS: Record<ToastType, React.ReactNode> = {
 // Estilos por tipo
 // ============================================================
 const STYLES: Record<ToastType, string> = {
-  success: 'bg-emerald-600 text-white border-emerald-700',
-  error: 'bg-red-600 text-white border-red-700',
-  warning: 'bg-amber-500 text-white border-amber-600',
-  info: 'bg-blue-600 text-white border-blue-700',
+  success: 'bg-emerald-600/95 text-white border-emerald-500/40 backdrop-blur-md',
+  error: 'bg-rose-600/95 text-white border-rose-500/40 backdrop-blur-md',
+  warning: 'bg-amber-500/95 text-white border-amber-400/40 backdrop-blur-md',
+  info: 'bg-slate-900/95 dark:bg-slate-800/95 text-white border-slate-700/60 backdrop-blur-md',
 };
 
 // ============================================================

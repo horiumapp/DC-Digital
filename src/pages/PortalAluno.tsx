@@ -1,4 +1,5 @@
 import { PortalBrand } from '../components/common/PortalUI';
+import ThemeToggle from '../components/common/ThemeToggle';
 import { readAllRows } from '../services/pagination';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
@@ -395,7 +396,7 @@ export default function PortalAluno() {
     return (
       <div className="aluno-shell">
         <div className="aluno-stage aluno-stage-loading">
-          <Loader2 className="w-8 h-8 text-[#6354c7] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[var(--dd-primary)] animate-spin" />
         </div>
       </div>
     );
@@ -405,7 +406,9 @@ export default function PortalAluno() {
     <div className="aluno-shell">
       <header className="aluno-top">
         <PortalBrand />
-        <div className="aluno-account" ref={contaRef}>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <div className="aluno-account" ref={contaRef}>
           <button
             type="button"
             className="aluno-account-trigger"
@@ -456,6 +459,7 @@ export default function PortalAluno() {
               </div>
             </div>
           )}
+          </div>
         </div>
       </header>
       <div className="aluno-accent" />
@@ -550,10 +554,10 @@ export default function PortalAluno() {
         {secao !== 'inicio' && (
           <section className="aluno-card is-panel">
             {!alunoData && !SECOES_SEM_FUNCAO.has(secao) && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-12 shadow-sm text-center">
-                <User className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-                <h2 className="text-lg font-bold text-slate-600 mb-2">Dados não encontrados</h2>
-                <p className="text-sm text-slate-400">Não foi possível localizar seus dados acadêmicos. Contate a secretaria da sua escola.</p>
+              <div className="dd-card p-12 text-center">
+                <User className="w-12 h-12 text-[var(--dd-ink-muted)] opacity-40 mx-auto mb-4" />
+                <h2 className="text-lg font-bold text-[var(--dd-ink)] mb-2">Dados não encontrados</h2>
+                <p className="text-sm text-[var(--dd-ink-muted)]">Não foi possível localizar seus dados acadêmicos. Contate a secretaria da sua escola.</p>
               </div>
             )}
             {alunoData && (secao === 'diario' || secao === 'notas' || secao === 'frequencia') && (

@@ -32,7 +32,7 @@ export default function DataSaverToggle() {
     <div className="flex items-start justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-xl">
       <div className="space-y-1 pr-2 min-w-0">
         <div className="flex items-center gap-2">
-          <Wifi className="w-4 h-4 text-[#6354c7] dark:text-blue-400 shrink-0" aria-hidden />
+          <Wifi className="w-4 h-4 text-[var(--dd-primary)] dark:text-blue-400 shrink-0" aria-hidden />
           <label className="text-sm font-bold text-slate-800 dark:text-slate-200">Economia de Internet</label>
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -51,8 +51,8 @@ export default function DataSaverToggle() {
         aria-checked={enabled}
         aria-label="Economia de Internet"
         onClick={handleToggle}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6354c7]/40 ${
-          enabled ? 'bg-[#6354c7] dark:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700'
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dd-primary)]/40 ${
+          enabled ? 'bg-[var(--dd-primary)] dark:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700'
         }`}
       >
         <span

@@ -1,6 +1,7 @@
 import { PortalBrand } from '../components/common/PortalUI';
+import ThemeToggle from '../components/common/ThemeToggle';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Loader2, GraduationCap, Briefcase, ArrowUpRight, BookOpen, Eye, EyeOff } from 'lucide-react';
+import { Loader2, GraduationCap, Briefcase, Eye, EyeOff, ShieldCheck, WifiOff, BookOpenCheck, Sparkles, ArrowRight, HelpCircle } from 'lucide-react';
 import { useCaptcha } from '../hooks/useCaptcha';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -203,179 +204,241 @@ export default function Login() {
     }
   };
 
-  return <div className="portal-login">
-    <main className="portal-login-main">
-      <section className="portal-login-editorial"><span className="portal-eyebrow">MENOS BUROCRACIA. MAIS POSSIBILIDADES.</span><h1>O futuro se escreve<br/><em>em cada aula.</em><span className="portal-editorial-star" aria-hidden="true">✳</span></h1><p>Um espaço para organizar, acompanhar e transformar a experiência de ensinar.</p>
-        <div className="portal-login-illustration" aria-hidden="true"><div className="illustration-orbit"/><div className="illustration-note"><span>SEU DIÁRIO, REIMAGINADO</span><BookOpen size={56} strokeWidth={1.3}/><strong>Ideias que viram<br/>aprendizado.</strong><div><i/><i/><i/></div></div><div className="illustration-label"><span>✦</span> Tudo começa com uma aula.</div><div className="illustration-calendar"><span>PLANEJAR · ENSINAR · ACOMPANHAR</span><div>{['S','T','Q','Q','S'].map((d,i)=><b key={i} className={i===2?'selected':''}>{d}<small>{i+12}</small></b>)}</div></div></div>
-      </section>
-      <div className="portal-login-access">
-      <header className="portal-login-top"><PortalBrand variant="full" /></header>
-      <section className="portal-login-panel"><span className="portal-login-number">01 / ACESSO</span><h2>Seu espaço<br/>de possibilidades.</h2><p>Entre para continuar sua jornada.</p><div className="portal-login-fields">
-              {/* Mode Toggle: Servidor / Aluno */}
-              <div className="flex bg-slate-100 dark:bg-slate-800/80 rounded-2xl p-1 mb-6 border border-slate-200/60 dark:border-slate-700/60">
-                <button
-                  type="button"
-                  aria-pressed={loginMode === 'servidor'}
-                  onClick={() => { setLoginMode('servidor'); setError(null); }}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    loginMode === 'servidor'
-                      ? 'bg-[#6354c7] text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <Briefcase className="w-4 h-4" />
-                  Servidor
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={loginMode === 'aluno'}
-                  onClick={() => { setLoginMode('aluno'); setError(null); }}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    loginMode === 'aluno'
-                      ? 'bg-[#6354c7] text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <GraduationCap className="w-4 h-4" />
-                  Estudante
-                </button>
+  return (
+    <div className="min-h-dvh bg-[var(--dd-canvas)] text-[var(--dd-ink)] flex flex-col justify-between p-4 sm:p-6 lg:p-8 dd-auth-shell">
+      <div className="w-full max-w-6xl mx-auto flex items-center justify-between">
+        <PortalBrand />
+        <ThemeToggle />
+      </div>
+
+      <main className="w-full max-w-6xl mx-auto my-auto py-8 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] items-center">
+        {/* Coluna Esquerda: Apresentação SaaS */}
+        <section className="hidden lg:flex flex-col gap-6 pr-6">
+          <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full border border-[var(--dd-primary-border)] bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] text-xs font-semibold">
+            <Sparkles size={13} />
+            Plataforma Educacional & Diário Digital
+          </div>
+
+          <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight text-[var(--dd-ink)] leading-[1.12]">
+            Gestão escolar e diário de classe{' '}
+            <span className="text-[var(--dd-primary)]">em um só lugar.</span>
+          </h1>
+
+          <p className="text-base text-[var(--dd-ink-muted)] leading-relaxed max-w-lg">
+            Planeje aulas, lance frequências e notas mesmo sem internet, acompanhe indicadores em tempo real e conecte escola, professores e estudantes.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-xl pt-2">
+            <div className="dd-card p-4 flex items-start gap-3">
+              <span className="h-9 w-9 rounded-lg bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] grid place-items-center shrink-0">
+                <BookOpenCheck size={18} />
+              </span>
+              <div>
+                <strong className="block text-sm font-semibold text-[var(--dd-ink)]">Diário integrado</strong>
+                <span className="text-xs text-[var(--dd-ink-muted)]">Frequência, conteúdos e avaliações alinhados à BNCC.</span>
               </div>
+            </div>
 
-              {successMessage && (
-                <div className="mb-5 p-3.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-200 dark:border-emerald-800 text-center">
-                  {successMessage}
-                </div>
-              )}
+            <div className="dd-card p-4 flex items-start gap-3">
+              <span className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 grid place-items-center shrink-0">
+                <WifiOff size={18} />
+              </span>
+              <div>
+                <strong className="block text-sm font-semibold text-[var(--dd-ink)]">Modo offline-first</strong>
+                <span className="text-xs text-[var(--dd-ink-muted)]">Continue registrando aulas mesmo sem conexão estável.</span>
+              </div>
+            </div>
+          </div>
 
-              {error && (
-                <div className="mb-5 p-3.5 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 rounded-xl text-xs sm:text-sm font-semibold border border-rose-200 dark:border-rose-800 text-center">
-                  {error}
-                </div>
-              )}
+          <div className="flex items-center gap-2 text-xs text-[var(--dd-ink-muted)] pt-1">
+            <ShieldCheck size={15} className="text-emerald-500 shrink-0" />
+            <span>Ambiente protegido com controle de acesso por perfil e conformidade LGPD.</span>
+          </div>
+        </section>
 
-              {/* Form */}
-              <form onSubmit={handleRealLogin} className="space-y-4">
-                {loginMode === 'servidor' ? (
-                  <div className="space-y-1.5">
-                    <label htmlFor="email" className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                      E-mail Institucional
-                    </label>
-                    <input 
-                      type="email" 
-                      id="email" 
-                      name="email" 
-                      placeholder="professor@escola.gov.br" 
-                      required 
-                      autoComplete="username"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#6354c7]/15 focus:border-[#6354c7] transition-all shadow-sm"
-                    />
-                  </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    <label htmlFor="matricula" className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                      CPF do Aluno
-                    </label>
-                    <input 
-                      type="text" 
-                      id="matricula" 
-                      name="matricula" 
-                      placeholder="000.000.000-00" 
-                      maxLength={14}
-                      required 
-                      autoComplete="username"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#6354c7]/15 focus:border-[#6354c7] transition-all shadow-sm"
-                    />
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Digite os 11 dígitos do CPF para acessar.</p>
-                  </div>
-                )}
+        {/* Coluna Direita: Card de Acesso */}
+        <section className="w-full max-w-md mx-auto lg:ml-auto lg:mr-0">
+          <div className="dd-card p-6 sm:p-8 shadow-lg">
+            <div className="mb-6">
+              <span className="portal-eyebrow">ACESSO AO SISTEMA</span>
+              <h2 className="text-2xl font-bold text-[var(--dd-ink)] mt-1">Entrar na conta</h2>
+              <p className="text-sm text-[var(--dd-ink-muted)] mt-1">
+                Selecione seu perfil e informe suas credenciais.
+              </p>
+            </div>
 
+            {/* Seletor Servidor / Estudante */}
+            <div className="grid grid-cols-2 bg-[var(--dd-surface-subtle)] rounded-xl p-1 mb-6 border border-[var(--dd-border)]">
+              <button
+                type="button"
+                aria-pressed={loginMode === 'servidor'}
+                onClick={() => { setLoginMode('servidor'); setError(null); }}
+                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  loginMode === 'servidor'
+                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-sm'
+                    : 'text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)]'
+                }`}
+              >
+                <Briefcase className="w-4 h-4" />
+                Servidor
+              </button>
+              <button
+                type="button"
+                aria-pressed={loginMode === 'aluno'}
+                onClick={() => { setLoginMode('aluno'); setError(null); }}
+                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  loginMode === 'aluno'
+                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-sm'
+                    : 'text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)]'
+                }`}
+              >
+                <GraduationCap className="w-4 h-4" />
+                Estudante
+              </button>
+            </div>
+
+            {successMessage && (
+              <div className="mb-5 p-3.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs sm:text-sm font-medium border border-emerald-500/25 text-center">
+                {successMessage}
+              </div>
+            )}
+
+            {error && (
+              <div className="mb-5 p-3.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-xl text-xs sm:text-sm font-medium border border-rose-500/25 text-center">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleRealLogin} className="space-y-4">
+              {loginMode === 'servidor' ? (
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="password" className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                      Senha de Acesso
-                    </label>
-                    {loginMode === 'servidor' && (
-                      <Link 
-                        to="/recuperar-senha" 
-                        className="text-xs font-semibold text-blue-600 hover:text-blue-800 dark:text-sky-400 hover:underline transition-all"
-                      >
-                        Esqueceu?
-                      </Link>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <input 
-                      type={showPassword ? 'text' : 'password'} 
-                      id="password" 
-                      name="password" 
-                      placeholder="••••••••" 
-                      required 
-                      minLength={8}
-                      autoComplete="current-password"
-                      className="w-full px-4 py-3 pr-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#6354c7]/15 focus:border-[#6354c7] transition-all shadow-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((visible) => !visible)}
-                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-400 hover:text-[#6354c7] dark:hover:text-blue-300 transition-colors"
-                      aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
+                  <label htmlFor="email" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                    E-mail institucional
+                  </label>
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="professor@escola.gov.br"
+                    required
+                    autoComplete="username"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] placeholder-[var(--dd-ink-muted)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
+                  />
                 </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <label htmlFor="matricula" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                    CPF do estudante
+                  </label>
+                  <input
+                    type="text"
+                    id="matricula"
+                    name="matricula"
+                    placeholder="000.000.000-00"
+                    maxLength={14}
+                    required
+                    autoComplete="username"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] placeholder-[var(--dd-ink-muted)] text-sm font-medium dd-tabular focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
+                  />
+                  <p className="text-[11px] text-[var(--dd-ink-muted)]">Informe os 11 dígitos do CPF cadastrado.</p>
+                </div>
+              )}
 
-                {/* Captcha se tentativas falhas >= 3 */}
-                {showCaptcha && (
-                  <div className="space-y-2 border border-slate-200 dark:border-slate-700 p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                      Código de Verificação
-                    </label>
-                    <div className="flex gap-3 items-center">
-                      <div 
-                        onClick={captcha.generateNewCaptcha}
-                        className="cursor-pointer select-none bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 px-4 py-2.5 rounded-lg font-mono font-bold tracking-widest text-lg border border-slate-300 dark:border-slate-600 shadow-inner hover:bg-slate-300 transition-all flex items-center justify-center min-w-[80px]"
-                        title="Clique para gerar outro código"
-                      >
-                        {captcha.generatedCaptcha}
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Digite o código"
-                        value={captcha.captchaInput}
-                        onChange={(e) => captcha.setCaptchaInput(e.target.value)}
-                        className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#6354c7]/15 focus:border-[#6354c7] transition-all"
-                      />
-                    </div>
-                    <p className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-                      Clique no código se precisar recarregá-lo.
-                    </p>
-                    {captcha.captchaError && (
-                      <p className="text-xs text-rose-600 dark:text-rose-400 font-bold mt-1">Código incorreto. Tente novamente.</p>
-                    )}
-                  </div>
-                )}
-
-                <div className="pt-2">
-                  <button 
-                    type="submit"
-                    disabled={isLoading || lockoutSeconds > 0}
-                    className="w-full flex justify-center items-center bg-[#6354c7] hover:bg-[#5142ad] disabled:bg-slate-400 text-white text-sm font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-[#6354c7]/15 transition-all active:scale-98 cursor-pointer disabled:cursor-not-allowed"
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="password" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                    Senha de acesso
+                  </label>
+                  {loginMode === 'servidor' && (
+                    <Link
+                      to="/recuperar-senha"
+                      className="text-xs font-semibold text-[var(--dd-primary)] hover:underline"
+                    >
+                      Esqueceu a senha?
+                    </Link>
+                  )}
+                </div>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    id="password"
+                    name="password"
+                    placeholder="••••••••"
+                    required
+                    minLength={8}
+                    autoComplete="current-password"
+                    className="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] placeholder-[var(--dd-ink-muted)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)] transition-colors"
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                   >
-                    {isLoading ? (
-                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Entrando no sistema...</>
-                    ) : lockoutSeconds > 0 ? (
-                      `Aguarde ${lockoutSeconds}s para nova tentativa`
-                    ) : (
-                      'Entrar no meu espaço →'
-                    )}
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-              </form>
-</div><div className="portal-login-help"><ArrowUpRight size={16}/><span>Problemas para entrar? Procure a secretaria da sua escola.</span></div></section>
-      </div>
-    </main><footer className="portal-login-footer"><span>DC Digital · Feito para quem transforma.</span><PrivacyLinksFooter/></footer>
-  </div>;
+              </div>
+
+              {showCaptcha && (
+                <div className="space-y-2 border border-[var(--dd-border)] p-3.5 rounded-xl bg-[var(--dd-surface-subtle)]">
+                  <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                    Código de verificação
+                  </label>
+                  <div className="flex gap-2.5 items-center">
+                    <div
+                      onClick={captcha.generateNewCaptcha}
+                      className="cursor-pointer select-none bg-[var(--dd-surface)] text-[var(--dd-ink)] px-3.5 py-2 rounded-lg font-mono font-bold tracking-widest text-base border border-[var(--dd-border)] hover:border-[var(--dd-primary)] transition-colors flex items-center justify-center min-w-[80px]"
+                      title="Clique para gerar outro código"
+                    >
+                      {captcha.generatedCaptcha}
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Digite o código"
+                      value={captcha.captchaInput}
+                      onChange={(e) => captcha.setCaptchaInput(e.target.value)}
+                      className="flex-1 px-3 py-2 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface)] text-[var(--dd-ink)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
+                    />
+                  </div>
+                  <p className="text-[11px] text-[var(--dd-ink-muted)]">
+                    Clique no código para gerar um novo.
+                  </p>
+                  {captcha.captchaError && (
+                    <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">Código incorreto. Tente novamente.</p>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isLoading || lockoutSeconds > 0}
+                className="portal-button w-full !py-3 !text-sm mt-2"
+              >
+                {isLoading ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Entrando no sistema…</>
+                ) : lockoutSeconds > 0 ? (
+                  `Aguarde ${lockoutSeconds}s para nova tentativa`
+                ) : (
+                  <>Entrar no sistema <ArrowRight className="w-4 h-4" /></>
+                )}
+              </button>
+            </form>
+
+            <div className="flex items-center gap-2 mt-6 pt-4 border-t border-[var(--dd-border)] text-xs text-[var(--dd-ink-muted)]">
+              <HelpCircle size={15} className="shrink-0" />
+              <span>Problemas no acesso? Procure a secretaria da sua escola.</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="w-full max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 text-xs text-[var(--dd-ink-muted)]">
+        <span>DC Digital · Educação em Movimento</span>
+        <PrivacyLinksFooter />
+      </footer>
+    </div>
+  );
 }

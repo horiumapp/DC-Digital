@@ -53,7 +53,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             )}
             <button
               onClick={this.handleReset}
-              className="inline-flex items-center justify-center gap-2 w-full px-6 py-3.5 bg-[#6354c7] text-white font-bold rounded-xl hover:bg-[#5142ad] transition shadow-lg shadow-[#6354c7]/20 active:scale-95"
+              className="inline-flex items-center justify-center gap-2 w-full px-6 py-3.5 bg-[var(--dd-primary)] text-white font-bold rounded-xl hover:bg-[var(--dd-primary-hover)] transition shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95"
             >
               Recarregar e Ir para o Início
             </button>

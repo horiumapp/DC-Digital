@@ -363,7 +363,7 @@ export default function ObjetoConhecimentoTab({
                     onClick={abrirFormularioConteudo}
                     disabled={!frequenciaDoTempoLancada}
                     title={!frequenciaDoTempoLancada ? `Lance a frequência do ${tempoAula} antes` : undefined}
-                    className="bg-[#eef2ff] text-[#6354c7] border border-blue-100 px-4 sm:px-6 py-2 rounded text-sm font-semibold hover:bg-[#e0e7ff] transition h-[38px] flex items-center gap-2 shadow-sm active:scale-95 whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+                    className="bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-4 sm:px-6 py-2 rounded text-sm font-semibold hover:bg-[#e0e7ff] transition h-[38px] flex items-center gap-2 shadow-sm active:scale-95 whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
                   >
                     <span className="text-lg leading-none">+</span> Adicionar Conteúdo
                   </button>
@@ -417,7 +417,7 @@ export default function ObjetoConhecimentoTab({
                                 onClick={abrirFormularioConteudo}
                                 disabled={!frequenciaDoTempoLancada}
                                 title={!frequenciaDoTempoLancada ? `Lance a frequência do ${tempoAula} antes` : undefined}
-                                className="flex items-center gap-1 bg-[#eef2ff] text-[#6354c7] border border-blue-100 px-3 py-1.5 rounded text-xs font-bold hover:bg-[#e0e7ff] transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex items-center gap-1 bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-3 py-1.5 rounded text-xs font-bold hover:bg-[#e0e7ff] transition disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 <Pencil className="w-3 h-3" /> Alterar
                               </button>
@@ -437,7 +437,7 @@ export default function ObjetoConhecimentoTab({
                 </tbody>
               </table>
                <div className="px-4 py-3 bg-white border-t border-slate-200 text-sm text-slate-600 font-medium">
-                 Mostrando de 1 até 1 de <span className="font-bold text-[#6354c7]">1</span> registros
+                 Mostrando de 1 até 1 de <span className="font-bold text-[var(--dd-primary)]">1</span> registros
                </div>
             </div>
           )}
@@ -588,7 +588,7 @@ export default function ObjetoConhecimentoTab({
                   type="button"
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="inline-flex items-center gap-2 bg-[#6354c7] hover:bg-[#5142ad] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-[#6354c7]/15 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="inline-flex items-center gap-2 bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-[var(--dd-primary)]/15 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isSaving ? (
                     <>

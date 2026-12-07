@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Loader2, ArrowLeft, ShieldAlert, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Background from '../components/Background';
+import { PortalBrand } from '../components/common/PortalUI';
 import { supabase } from '../lib/supabase';
 import { APP_CONFIG } from '../config/appConfig';
 import { translateSupabaseError } from '../utils/supabaseErrors';
@@ -166,37 +167,37 @@ export default function RecuperarSenha() {
   const activeWaitSeconds = lockoutSeconds > 0 ? lockoutSeconds : cooldownSeconds;
 
   return (
-    <div className="portal-recovery dd-auth-shell min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="dd-auth-shell min-h-dvh flex flex-col justify-between p-4 sm:p-6 relative overflow-hidden">
       <Background />
-      <div className="absolute inset-0 bg-gradient-to-b from-white/80 to-slate-50/40 pointer-events-none" />
+      <div className="relative z-10 w-full max-w-6xl mx-auto flex items-center justify-between">
+        <PortalBrand />
+      </div>
 
-      <main className="relative w-full max-w-md z-10 dd-auth-content">
-        <section className="dd-auth-card bg-white p-8 md:p-10 border rounded-2xl">
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-6">
-              <img src="/brand/dc-digital-logo.svg" alt="DC Digital" className="h-14 w-auto max-w-full object-contain" />
-            </div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Recuperar Senha</h1>
-            <p className="text-slate-500 mt-2 text-sm">
-              Preencha seu e-mail abaixo e enviaremos um link seguro para você cadastrar uma nova senha.
+      <main className="relative w-full max-w-md mx-auto my-auto z-10 py-6">
+        <section className="dd-card p-6 sm:p-8 shadow-lg">
+          <div className="mb-6">
+            <span className="portal-eyebrow">SEGURANÇA DA CONTA</span>
+            <h1 className="text-2xl font-bold text-[var(--dd-ink)] mt-1">Recuperar senha</h1>
+            <p className="text-[var(--dd-ink-muted)] mt-1.5 text-sm">
+              Informe seu e-mail institucional para receber um link seguro de redefinição.
             </p>
           </div>
 
           {lockoutSeconds > 0 && (
-            <div className="mb-6 p-4 bg-amber-50 text-amber-800 rounded-lg text-sm font-medium border border-amber-200 flex items-start gap-2.5">
-              <ShieldAlert className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="mb-5 p-3.5 bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-xl text-sm font-medium border border-amber-500/25 flex items-start gap-2.5">
+              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
               <div>
-                <strong className="block font-bold">Proteção contra tentativas repetidas</strong>
-                Aguarde {Math.ceil(lockoutSeconds / 60)} minuto(s) ({lockoutSeconds}s) antes de realizar uma nova tentativa de recuperação.
+                <strong className="block font-semibold">Proteção contra tentativas repetidas</strong>
+                Aguarde {Math.ceil(lockoutSeconds / 60)} minuto(s) ({lockoutSeconds}s) antes de tentar novamente.
               </div>
             </div>
           )}
 
           {success && (
-            <div className="mb-6 p-4 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium border border-emerald-100 text-center space-y-3">
+            <div className="mb-5 p-3.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-xl text-sm font-medium border border-emerald-500/25 text-center space-y-2">
               <p>{success}</p>
               {cooldownSeconds > 0 && (
-                <div className="text-xs text-emerald-600 flex items-center justify-center gap-1">
+                <div className="text-xs flex items-center justify-center gap-1 opacity-85">
                   <Clock className="w-3.5 h-3.5" />
                   Próximo reenvio disponível em {cooldownSeconds}s
                 </div>
@@ -205,57 +206,55 @@ export default function RecuperarSenha() {
           )}
 
           {error && !lockoutSeconds && (
-            <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-lg text-sm font-medium border border-red-100 text-center">
+            <div className="mb-5 p-3.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-xl text-sm font-medium border border-rose-500/25 text-center">
               {error}
             </div>
           )}
 
           {!success && (
-            <form onSubmit={handleRecuperar} className="space-y-6">
-              <div className="space-y-2">
-                <label htmlFor="email" className="block text-base font-medium text-slate-700">E-mail</label>
-                <input 
-                  type="email" 
-                  id="email" 
-                  name="email" 
-                  placeholder="seu@email.com" 
-                  required 
+            <form onSubmit={handleRecuperar} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="email" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">E-mail</label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  placeholder="seu@email.com"
+                  required
                   autoComplete="email"
                   disabled={isLoading || isBlocked}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/10 focus:border-[#6354c7] transition-all placeholder-slate-400 font-medium bg-slate-50/30 disabled:bg-slate-100 disabled:text-slate-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all placeholder-[var(--dd-ink-muted)] text-sm font-medium disabled:opacity-50"
                 />
               </div>
 
-              <div className="pt-2">
-                <button 
-                  type="submit"
-                  disabled={isLoading || isBlocked}
-                  className="w-full flex justify-center items-center bg-[#6354c7] hover:bg-[#5142ad] disabled:bg-slate-400 text-white text-base font-bold py-4 px-4 rounded-xl shadow-lg shadow-[#6354c7]/20 transition-all active:scale-95 disabled:cursor-not-allowed"
-                >
-                  {isLoading ? (
-                    <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Processando...</>
-                  ) : isBlocked ? (
-                    <><Clock className="w-5 h-5 mr-2" /> Aguarde {activeWaitSeconds}s</>
-                  ) : (
-                    'Enviar Link de Recuperação'
-                  )}
-                </button>
-              </div>
+              <button
+                type="submit"
+                disabled={isLoading || isBlocked}
+                className="portal-button w-full !py-3 !text-sm"
+              >
+                {isLoading ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Processando…</>
+                ) : isBlocked ? (
+                  <><Clock className="w-4 h-4" /> Aguarde {activeWaitSeconds}s</>
+                ) : (
+                  'Enviar link de recuperação'
+                )}
+              </button>
             </form>
           )}
 
-          <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-            <Link to="/" className="text-[#6354c7] font-bold hover:underline flex items-center justify-center gap-1 transition-all">
+          <div className="mt-6 pt-5 border-t border-[var(--dd-border)] text-center">
+            <Link to="/" className="text-sm text-[var(--dd-primary)] font-semibold hover:underline inline-flex items-center justify-center gap-1.5">
               <ArrowLeft className="w-4 h-4" />
               Voltar ao Login
             </Link>
           </div>
         </section>
-
-        <footer className="mt-6 text-center text-slate-400 text-xs">
-          © {APP_CONFIG.YEAR} Diário Digital. Todos os direitos reservados.
-        </footer>
       </main>
+
+      <footer className="relative z-10 text-center text-[var(--dd-ink-muted)] text-xs">
+        © {APP_CONFIG.YEAR} DC Digital. Todos os direitos reservados.
+      </footer>
     </div>
   );
 }

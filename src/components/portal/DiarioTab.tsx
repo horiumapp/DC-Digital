@@ -193,7 +193,7 @@ export default function DiarioTab({
         <div className="aluno-diario-panel">
           {loadingConteudo ? (
             <div className="aluno-diario-loading">
-              <Loader2 className="w-7 h-7 animate-spin text-[#6354c7]" />
+              <Loader2 className="w-7 h-7 animate-spin text-[var(--dd-primary)]" />
               <p>Carregando conteúdos…</p>
             </div>
           ) : erroConteudo ? (
@@ -220,17 +220,17 @@ export default function DiarioTab({
                       }`}
                     >
                       <div className="flex items-center gap-4">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${aberto ? 'bg-[#6354c7] text-white' : 'bg-slate-50 text-slate-400'}`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${aberto ? 'bg-[var(--dd-primary)] text-white' : 'bg-slate-50 text-slate-400'}`}>
                           <BookOpen className="w-5 h-5" />
                         </div>
                         <div className="text-left">
-                          <h4 className="font-black text-[#6354c7] text-sm uppercase tracking-wider">{mesNome}</h4>
+                          <h4 className="font-black text-[var(--dd-primary)] text-sm uppercase tracking-wider">{mesNome}</h4>
                           <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">
                             {itens.length.toString().padStart(2, '0')} registros
                           </p>
                         </div>
                       </div>
-                      <ChevronRight className={`w-5 h-5 transition-transform ${aberto ? 'rotate-90 text-[#6354c7]' : 'text-slate-300'}`} />
+                      <ChevronRight className={`w-5 h-5 transition-transform ${aberto ? 'rotate-90 text-[var(--dd-primary)]' : 'text-slate-300'}`} />
                     </button>
                     {aberto && (
                       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
@@ -287,7 +287,7 @@ export default function DiarioTab({
                     className={`w-full px-5 py-4 bg-gradient-to-r from-[#f7f4ff] to-white flex items-center justify-between gap-3 cursor-pointer text-left ${aberta ? 'border-b border-slate-100' : ''}`}
                   >
                     <span className="flex items-center gap-3 min-w-0">
-                      <BookOpen className="w-5 h-5 text-[#6354c7] shrink-0" />
+                      <BookOpen className="w-5 h-5 text-[var(--dd-primary)] shrink-0" />
                       <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">{disciplina}</h3>
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                         {notasDisc.length} {notasDisc.length === 1 ? 'nota' : 'notas'}
@@ -359,8 +359,8 @@ export default function DiarioTab({
               <p className="text-2xl font-black text-amber-600 mt-1">{faltasJustificadas}</p>
             </div>
             <div className={`rounded-2xl border p-4 text-center ${!avaliacaoFrequencia.calculada ? 'bg-slate-50 border-slate-200' : frequenciaEmAlerta ? 'bg-orange-50 border-orange-100' : 'bg-[#efeaff] border-[#e4defa]'}`}>
-              <span className={`text-[10px] font-black uppercase tracking-widest ${!avaliacaoFrequencia.calculada ? 'text-slate-400' : frequenciaEmAlerta ? 'text-orange-500' : 'text-[#6354c7]'}`}>Frequência</span>
-              <p className={`text-2xl font-black mt-1 ${!avaliacaoFrequencia.calculada ? 'text-slate-500 text-sm' : frequenciaEmAlerta ? 'text-orange-600' : 'text-[#6354c7]'}`}>{avaliacaoFrequencia.frequenciaExibicao}</p>
+              <span className={`text-[10px] font-black uppercase tracking-widest ${!avaliacaoFrequencia.calculada ? 'text-slate-400' : frequenciaEmAlerta ? 'text-orange-500' : 'text-[var(--dd-primary)]'}`}>Frequência</span>
+              <p className={`text-2xl font-black mt-1 ${!avaliacaoFrequencia.calculada ? 'text-slate-500 text-sm' : frequenciaEmAlerta ? 'text-orange-600' : 'text-[var(--dd-primary)]'}`}>{avaliacaoFrequencia.frequenciaExibicao}</p>
               {avaliacaoFrequencia.alerta && <p className="mt-2 text-[10px] font-bold leading-snug text-orange-700">{avaliacaoFrequencia.alerta}</p>}
               {avaliacaoFrequencia.calculada && <p className="mt-2 text-[10px] font-bold text-slate-400">Ausência {avaliacaoFrequencia.ausenciaExibicao}</p>}
             </div>
@@ -386,13 +386,13 @@ export default function DiarioTab({
                       }`}
                     >
                       <div className="flex items-center gap-4">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isExpanded ? 'bg-[#6354c7] text-white' : 'bg-slate-50 text-slate-400'}`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isExpanded ? 'bg-[var(--dd-primary)] text-white' : 'bg-slate-50 text-slate-400'}`}>
                           <Calendar className="w-5 h-5" />
                         </div>
                         <div className="text-left">
-                          <h4 className="font-black text-[#6354c7] text-sm uppercase tracking-wider">{mesNome}</h4>
+                          <h4 className="font-black text-[var(--dd-primary)] text-sm uppercase tracking-wider">{mesNome}</h4>
                           <p className="text-[10px] font-bold uppercase tracking-widest mt-0.5 flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[#6354c7]">{freqsDoMes.length.toString().padStart(2, '0')} Aulas</span>
+                            <span className="text-[var(--dd-primary)]">{freqsDoMes.length.toString().padStart(2, '0')} Aulas</span>
                             <span className="text-slate-300">•</span>
                             <span className="text-emerald-500">{presencasMes.toString().padStart(2, '0')} Presenças</span>
                             <span className="text-slate-300">•</span>
@@ -406,7 +406,7 @@ export default function DiarioTab({
                           </p>
                         </div>
                       </div>
-                      <ChevronRight className={`w-5 h-5 transition-transform ${isExpanded ? 'rotate-90 text-[#6354c7]' : 'text-slate-300'}`} />
+                      <ChevronRight className={`w-5 h-5 transition-transform ${isExpanded ? 'rotate-90 text-[var(--dd-primary)]' : 'text-slate-300'}`} />
                     </button>
                     {isExpanded && (
                       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">

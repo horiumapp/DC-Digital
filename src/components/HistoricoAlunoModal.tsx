@@ -186,7 +186,7 @@ export default function HistoricoAlunoModal({ aluno, onClose }: HistoricoAlunoMo
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
           <div>
             <h2 id="historico-aluno-titulo" className="text-lg font-black text-slate-800">Histórico escolar</h2>
-            <p className="mt-1 text-sm font-bold text-[#6354c7]">{aluno.nome}</p>
+            <p className="mt-1 text-sm font-bold text-[var(--dd-primary)]">{aluno.nome}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Fechar">
             <X className="h-4 w-4" />
@@ -201,7 +201,7 @@ export default function HistoricoAlunoModal({ aluno, onClose }: HistoricoAlunoMo
                 type="button"
                 onClick={arquivarSistema}
                 disabled={arquivando || loading}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 px-3 py-2 text-xs font-bold text-[#6354c7] hover:bg-violet-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 px-3 py-2 text-xs font-bold text-[var(--dd-primary)] hover:bg-violet-100 disabled:opacity-50"
                 title="Congela/arquiva os anos gerados pelo sistema"
               >
                 {arquivando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Archive className="h-3.5 w-3.5" />}
@@ -211,7 +211,7 @@ export default function HistoricoAlunoModal({ aluno, onClose }: HistoricoAlunoMo
 
             {loading ? (
               <div className="flex items-center gap-2 py-8 text-sm text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin text-[#6354c7]" />
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--dd-primary)]" />
                 Carregando…
               </div>
             ) : anos.length === 0 ? (
@@ -225,7 +225,7 @@ export default function HistoricoAlunoModal({ aluno, onClose }: HistoricoAlunoMo
                     <button
                       type="button"
                       onClick={() => preencherDoAno(item)}
-                      className="w-full rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-[#6354c7]/40 hover:bg-[#f7f4ff]"
+                      className="w-full rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-[var(--dd-primary)]/40 hover:bg-[#f7f4ff]"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <strong className="text-sm text-slate-800">{item.ano_letivo}</strong>
@@ -283,7 +283,7 @@ export default function HistoricoAlunoModal({ aluno, onClose }: HistoricoAlunoMo
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">Disciplinas</h4>
-                <button type="button" onClick={adicionarDisciplina} className="inline-flex items-center gap-1 text-xs font-bold text-[#6354c7]">
+                <button type="button" onClick={adicionarDisciplina} className="inline-flex items-center gap-1 text-xs font-bold text-[var(--dd-primary)]">
                   <Plus className="h-3.5 w-3.5" /> Adicionar
                 </button>
               </div>
@@ -343,7 +343,7 @@ export default function HistoricoAlunoModal({ aluno, onClose }: HistoricoAlunoMo
               type="button"
               disabled={salvando}
               onClick={salvar}
-              className="w-full rounded-xl bg-[#6354c7] py-3 text-sm font-bold text-white disabled:opacity-50"
+              className="w-full rounded-xl bg-[var(--dd-primary)] py-3 text-sm font-bold text-white disabled:opacity-50"
             >
               {salvando ? 'Salvando…' : 'Salvar ano do histórico'}
             </button>

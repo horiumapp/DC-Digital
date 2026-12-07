@@ -248,15 +248,15 @@ export default function Diario() {
 
   if (!turmaAtiva) {
     return (
-      <div className="min-h-screen bg-[var(--dd-canvas)] flex items-center justify-center p-6">
-        <div className="bg-[var(--dd-surface)] p-8 rounded-2xl shadow-lg border border-[var(--dd-border)] text-center max-w-md w-full">
-          <div className="w-16 h-16 bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mx-auto mb-4">
-            <BookOpen className="w-8 h-8" />
+      <div className="portal-page flex items-center justify-center min-h-[65vh]">
+        <div className="dd-card p-8 text-center max-w-md w-full">
+          <div className="w-14 h-14 bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <BookOpen className="w-7 h-7" />
           </div>
-          <h2 className="text-xl font-bold text-[var(--dd-ink)] mb-2">Nenhuma turma selecionada</h2>
-          <p className="text-[var(--dd-ink-muted)] mb-6">Escolha a turma e o componente na lista. Depois de escolher, você abre o diário direto.</p>
-          <Link to="/turmas" className="inline-flex flex-1 items-center justify-center gap-2 w-full px-6 py-3 bg-[var(--dd-primary)] text-white font-bold rounded-xl hover:opacity-90 transition shadow-lg">
-            <ArrowLeft className="w-5 h-5" />
+          <h2 className="text-lg font-bold text-[var(--dd-ink)] mb-2">Nenhuma turma selecionada</h2>
+          <p className="text-sm text-[var(--dd-ink-muted)] mb-6">Escolha a turma e o componente curricular para abrir o diário de classe.</p>
+          <Link to="/turmas" className="portal-button w-full">
+            <ArrowLeft className="w-4 h-4" />
             Escolher turma
           </Link>
         </div>

@@ -279,12 +279,12 @@ export default function RelatorioListaAlunos() {
         <div className="flex items-center gap-4">
           <Link
             to={homePath}
-            className="bg-[#eef2ff] text-[#6354c7] px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm cursor-pointer"
+            className="bg-[#eef2ff] text-[var(--dd-primary)] px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Voltar
           </Link>
           <div>
-            <h1 className="text-xl font-bold text-[#6354c7] leading-tight">Lista de alunos</h1>
+            <h1 className="text-xl font-bold text-[var(--dd-primary)] leading-tight">Lista de alunos</h1>
             <p className="text-xs text-slate-500 font-medium hidden sm:block">
               Consulta e impressão da relação de alunos por turma e turno
             </p>
@@ -299,12 +299,12 @@ export default function RelatorioListaAlunos() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 mb-6">
           <div className="p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <h2 className="text-xl font-bold text-[#6354c7]">Filtros</h2>
+              <h2 className="text-xl font-bold text-[var(--dd-primary)]">Filtros</h2>
               <button
                 type="button"
                 onClick={handleImprimir}
                 disabled={loadingAlunos || !hasSearched || alunos.length === 0}
-                className="inline-flex items-center gap-2 px-5 py-2 bg-[#eef2ff] text-[#6354c7] border border-blue-100 rounded-lg text-sm font-semibold hover:bg-[#e0e7ff] transition shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-2 px-5 py-2 bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 rounded-lg text-sm font-semibold hover:bg-[#e0e7ff] transition shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Printer className="w-4 h-4" aria-hidden="true" />
                 Imprimir / Salvar PDF
@@ -336,7 +336,7 @@ export default function RelatorioListaAlunos() {
                         id="filtro-turno"
                         value={turnoFiltro}
                         onChange={(e) => setTurnoFiltro(e.target.value)}
-                        className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 pr-10 text-sm font-semibold text-slate-700 focus:border-[#6354c7] focus:outline-none focus:ring-2 focus:ring-[#6354c7]/20"
+                        className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 pr-10 text-sm font-semibold text-slate-700 focus:border-[var(--dd-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20"
                       >
                         <option value="">Todos os turnos</option>
                         {turnosDisponiveis.map((turno) => (
@@ -366,7 +366,7 @@ export default function RelatorioListaAlunos() {
                         setEscolaInfo(null);
                         setErroAlunos(null);
                       }}
-                      className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-10 text-sm font-semibold text-slate-700 focus:border-[#6354c7] focus:outline-none focus:ring-2 focus:ring-[#6354c7]/20"
+                      className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-10 text-sm font-semibold text-slate-700 focus:border-[var(--dd-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20"
                     >
                       <option value="">Selecione a turma</option>
                       {turmasFiltradas.map((turma) => (
@@ -387,7 +387,7 @@ export default function RelatorioListaAlunos() {
                     type="button"
                     onClick={handleExibir}
                     disabled={!selectedTurmaId || loadingAlunos}
-                    className="w-full rounded-xl bg-[#6354c7] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#5646b8] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="w-full rounded-xl bg-[var(--dd-primary)] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#5646b8] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {loadingAlunos ? 'Carregando...' : 'Exibir lista'}
                   </button>
@@ -434,7 +434,7 @@ export default function RelatorioListaAlunos() {
                       <span className="font-bold text-slate-700">{turmaSelecionada.fase || '—'}</span>
                     </div>
                   </div>
-                  <p className="mt-3 text-sm font-semibold text-[#6354c7]">
+                  <p className="mt-3 text-sm font-semibold text-[var(--dd-primary)]">
                     {alunos.length} {alunos.length === 1 ? 'aluno encontrado' : 'alunos encontrados'}
                   </p>
                 </div>

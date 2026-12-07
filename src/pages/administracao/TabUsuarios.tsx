@@ -194,7 +194,7 @@ export default function TabUsuarios() {
     if (loading) {
       return (
         <div className="flex items-center justify-center h-48">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#6354c7]" />
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--dd-primary)]" />
         </div>
       );
     }
@@ -313,7 +313,7 @@ export default function TabUsuarios() {
         <div className="p-6 flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 gap-4 bg-white shrink-0">
           <div className="shrink-0">
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#6354c7]" />
+              <Users className="w-5 h-5 text-[var(--dd-primary)]" />
               Usuários de Acesso
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 font-medium">
@@ -329,12 +329,12 @@ export default function TabUsuarios() {
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Filtrar escolas..."
-              className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#6354c7] focus:border-[#6354c7] bg-slate-50/50 transition-all font-medium"
+              className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-slate-50/50 transition-all font-medium"
             />
           </div>
         </div>
       ) : (
-        <div className="bg-[#6354c7] p-6 md:p-8 relative overflow-hidden shrink-0">
+        <div className="bg-[var(--dd-primary)] p-6 md:p-8 relative overflow-hidden shrink-0">
           <Users className="absolute -right-8 -bottom-8 w-48 h-48 text-white/5 pointer-events-none rotate-12" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -398,7 +398,7 @@ export default function TabUsuarios() {
                 onClick={() => setFiltroCargo(cargo)}
                 className={`shrink-0 px-3 py-1.5 rounded-md text-xs font-bold transition-all whitespace-nowrap ${
                   filtroCargo === cargo
-                    ? 'bg-white text-[#6354c7] shadow-sm'
+                    ? 'bg-white text-[var(--dd-primary)] shadow-sm'
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
@@ -411,7 +411,7 @@ export default function TabUsuarios() {
               <button
                 type="button"
                 onClick={() => setCadastroAberto(true)}
-                className="flex items-center gap-2 bg-[#6354c7] hover:bg-[#5142ad] text-white px-3 py-2 rounded-lg text-xs font-bold"
+                className="flex items-center gap-2 bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white px-3 py-2 rounded-lg text-xs font-bold"
               >
                 <Plus className="w-4 h-4" />
                 Gestor SEMEC
@@ -426,7 +426,7 @@ export default function TabUsuarios() {
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar por nome ou e-mail..."
-                className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#6354c7] focus:border-[#6354c7] bg-slate-50/50 transition-all font-medium"
+                className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-slate-50/50 transition-all font-medium"
               />
             </div>
           </div>
@@ -437,7 +437,7 @@ export default function TabUsuarios() {
         {!selecao ? (
           loading ? (
             <div className="flex items-center justify-center h-48">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#6354c7]" />
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--dd-primary)]" />
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 tracking-tight">
@@ -506,10 +506,10 @@ export default function TabUsuarios() {
                         />
                       </div>
                     </div>
-                    <div className="w-12 h-12 bg-[#eef2ff] text-[#6354c7] rounded-xl flex items-center justify-center mb-4 group-hover:bg-[#6354c7] group-hover:text-white transition-colors duration-300">
+                    <div className="w-12 h-12 bg-[#eef2ff] text-[var(--dd-primary)] rounded-xl flex items-center justify-center mb-4 group-hover:bg-[var(--dd-primary)] group-hover:text-white transition-colors duration-300">
                       <Building2 className="w-6 h-6" />
                     </div>
-                    <h3 className="font-bold text-slate-800 text-lg leading-snug mb-2 group-hover:text-[#6354c7] transition-colors pr-10">
+                    <h3 className="font-bold text-slate-800 text-lg leading-snug mb-2 group-hover:text-[var(--dd-primary)] transition-colors pr-10">
                       {escola.nome}
                     </h3>
                     <div className="mt-auto flex items-center justify-between">
@@ -519,7 +519,7 @@ export default function TabUsuarios() {
                           {count.toString().padStart(2, '0')}
                         </span>
                       </div>
-                      <div className="p-2 bg-slate-50 text-slate-400 rounded-lg group-hover:bg-[#eef2ff] group-hover:text-[#6354c7] transition-colors">
+                      <div className="p-2 bg-slate-50 text-slate-400 rounded-lg group-hover:bg-[#eef2ff] group-hover:text-[var(--dd-primary)] transition-colors">
                         <ChevronRight className="w-5 h-5" />
                       </div>
                     </div>
@@ -588,7 +588,7 @@ export default function TabUsuarios() {
               <button type="button" onClick={() => setCadastroAberto(false)} className="px-4 py-2 text-sm font-bold text-slate-600">
                 Cancelar
               </button>
-              <button type="submit" disabled={salvando} className="px-4 py-2 rounded-lg bg-[#6354c7] text-white text-sm font-bold disabled:opacity-60">
+              <button type="submit" disabled={salvando} className="px-4 py-2 rounded-lg bg-[var(--dd-primary)] text-white text-sm font-bold disabled:opacity-60">
                 {salvando ? 'Salvando...' : 'Cadastrar'}
               </button>
             </div>

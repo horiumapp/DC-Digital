@@ -160,10 +160,10 @@ export default function RelatorioNotas() {
         {/* SubHeader */}
         <div className="bg-white/80 backdrop-blur-md px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 shadow-sm sticky top-0 z-20">
           <div className="flex items-center gap-4">
-            <Link to="/diario" className="bg-[#eef2ff] text-[#6354c7] px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm">
+            <Link to="/diario" className="bg-[#eef2ff] text-[var(--dd-primary)] px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm">
               <ArrowLeft className="w-4 h-4" /> Voltar
             </Link>
-            <h1 className="text-xl font-semibold text-[#6354c7]">Relatório de Notas</h1>
+            <h1 className="text-xl font-semibold text-[var(--dd-primary)]">Relatório de Notas</h1>
           </div>
           <span className="bg-emerald-100 text-emerald-700 text-[12px] font-bold px-3 py-1 rounded-full border border-emerald-200">Ano: {APP_CONFIG.YEAR}</span>
         </div>
@@ -174,10 +174,10 @@ export default function RelatorioNotas() {
         <div className="w-full max-w-7xl bg-white rounded-xl shadow-sm border border-slate-200 min-h-[600px] overflow-hidden">
           {/* Card Header Area */}
           <div className="p-6 pb-0 flex justify-between items-start">
-            <h3 className="text-xl font-semibold text-[#6354c7]">Pesquisa</h3>
+            <h3 className="text-xl font-semibold text-[var(--dd-primary)]">Pesquisa</h3>
             <button 
               onClick={() => imprimirRelatorio()}
-              className="bg-[#eef2ff] text-[#6354c7] border border-blue-100 px-6 py-2 rounded text-base font-semibold hover:bg-[#e0e7ff] transition shadow-sm cursor-pointer"
+              className="bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-6 py-2 rounded text-base font-semibold hover:bg-[#e0e7ff] transition shadow-sm cursor-pointer"
             >
               Imprimir
             </button>
@@ -238,7 +238,7 @@ export default function RelatorioNotas() {
                 <button 
                   onClick={handleExibir}
                   disabled={dataLoading}
-                  className="bg-[#eef2ff] text-[#6354c7] border border-blue-100 px-6 py-3 rounded-md flex items-center gap-2 text-base font-semibold hover:bg-[#e0e7ff] transition shadow-sm disabled:opacity-70"
+                  className="bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-6 py-3 rounded-md flex items-center gap-2 text-base font-semibold hover:bg-[#e0e7ff] transition shadow-sm disabled:opacity-70"
                 >
                   <Search className="h-5 w-5" />
                   {dataLoading ? 'Buscando...' : 'Exibir'}
@@ -259,8 +259,8 @@ export default function RelatorioNotas() {
               <div className="flex flex-col h-full">
                 {/* Tabs */}
                 <div className="flex border-b border-slate-200 px-6">
-                  <div className="px-4 py-3 border-b-2 border-[#6354c7] text-sm font-semibold text-[#6354c7]">Alunos</div>
-                  <div className="px-4 py-3 text-sm font-medium text-slate-500 hover:text-[#6354c7] cursor-pointer">Com notas importadas</div>
+                  <div className="px-4 py-3 border-b-2 border-[var(--dd-primary)] text-sm font-semibold text-[var(--dd-primary)]">Alunos</div>
+                  <div className="px-4 py-3 text-sm font-medium text-slate-500 hover:text-[var(--dd-primary)] cursor-pointer">Com notas importadas</div>
                 </div>
 
                 <div className="p-6 pb-4">
@@ -283,7 +283,7 @@ export default function RelatorioNotas() {
                       <tr>
                         <th className="px-4 py-4 border-b border-slate-200 w-16 text-center">
                           <div className="flex flex-col items-center justify-center relative">
-                            <span className="text-[13px] text-[#6354c7] font-bold">Nº</span>
+                            <span className="text-[13px] text-[var(--dd-primary)] font-bold">Nº</span>
                             <div className="absolute right-1 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
                               <span>▲</span><span>▼</span>
                             </div>
@@ -291,7 +291,7 @@ export default function RelatorioNotas() {
                         </th>
                         <th className="px-6 py-4 border-b border-slate-200 border-l border-slate-100 min-w-[250px] text-left">
                           <div className="flex items-center justify-between relative pr-4">
-                            <span className="text-[13px] text-[#6354c7] font-bold">NOME DO ALUNO</span>
+                            <span className="text-[13px] text-[var(--dd-primary)] font-bold">NOME DO ALUNO</span>
                             <div className="absolute right-0 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
                               <span>▲</span><span>▼</span>
                             </div>
@@ -307,10 +307,10 @@ export default function RelatorioNotas() {
                             <React.Fragment key={av.id}>
                               <th className="px-2 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[80px] hover:bg-slate-50 transition-colors">
                                 <div className="flex flex-col items-center justify-center relative">
-                                  {diaMesAv && <span className="text-[13px] text-[#6354c7] font-bold tracking-tight mb-1">{diaMesAv}</span>}
+                                  {diaMesAv && <span className="text-[13px] text-[var(--dd-primary)] font-bold tracking-tight mb-1">{diaMesAv}</span>}
                                   <div className="w-[80%] h-[1px] bg-slate-200 mb-1"></div>
                                   <div className="flex items-center justify-center w-full relative">
-                                    <span className="text-[13px] text-[#6354c7] font-bold">{av.tipo}</span>
+                                    <span className="text-[13px] text-[var(--dd-primary)] font-bold">{av.tipo}</span>
                                     <div className="absolute right-0 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
                                       <span>▲</span><span>▼</span>
                                     </div>
@@ -322,10 +322,10 @@ export default function RelatorioNotas() {
                                   <div className="flex flex-col items-center justify-center relative">
                                     {ch ? (
                                       <>
-                                        {diaMesCh ? <span className="text-[13px] text-[#6354c7] font-bold tracking-tight mb-1">{diaMesCh}</span> : <div className="h-[20px] mb-1"></div>}
+                                        {diaMesCh ? <span className="text-[13px] text-[var(--dd-primary)] font-bold tracking-tight mb-1">{diaMesCh}</span> : <div className="h-[20px] mb-1"></div>}
                                         <div className="w-[80%] h-[1px] bg-slate-200 mb-1"></div>
                                         <div className="flex items-center justify-center w-full relative">
-                                          <span className="text-[13px] text-[#6354c7] font-bold">2ª CH</span>
+                                          <span className="text-[13px] text-[var(--dd-primary)] font-bold">2ª CH</span>
                                           <div className="absolute right-0 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
                                             <span>▲</span><span>▼</span>
                                           </div>
@@ -341,10 +341,10 @@ export default function RelatorioNotas() {
                                 <div className="flex flex-col items-center justify-center relative">
                                   {rp ? (
                                     <>
-                                      {diaMesRp ? <span className="text-[13px] text-[#6354c7] font-bold tracking-tight mb-1">{diaMesRp}</span> : <div className="h-[20px] mb-1"></div>}
+                                      {diaMesRp ? <span className="text-[13px] text-[var(--dd-primary)] font-bold tracking-tight mb-1">{diaMesRp}</span> : <div className="h-[20px] mb-1"></div>}
                                       <div className="w-[80%] h-[1px] bg-slate-200 mb-1"></div>
                                       <div className="flex items-center justify-center w-full relative">
-                                        <span className="text-[13px] text-[#6354c7] font-bold">{rp.tipo}</span>
+                                        <span className="text-[13px] text-[var(--dd-primary)] font-bold">{rp.tipo}</span>
                                         <div className="absolute right-0 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
                                           <span>▲</span><span>▼</span>
                                         </div>
@@ -360,7 +360,7 @@ export default function RelatorioNotas() {
                         })}
                         <th className="px-4 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[140px]">
                           <div className="flex flex-col items-center justify-center relative">
-                            <span className="text-[13px] text-[#6354c7] font-bold">SOMA PARCIAL</span>
+                            <span className="text-[13px] text-[var(--dd-primary)] font-bold">SOMA PARCIAL</span>
                             <div className="absolute right-1 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
                               <span>▲</span><span>▼</span>
                             </div>
@@ -368,7 +368,7 @@ export default function RelatorioNotas() {
                         </th>
                         <th className="px-4 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[140px]">
                           <div className="flex flex-col items-center justify-center relative">
-                            <span className="text-[13px] text-[#6354c7] font-bold">SOMA PROCESSADA</span>
+                            <span className="text-[13px] text-[var(--dd-primary)] font-bold">SOMA PROCESSADA</span>
                             <div className="absolute right-1 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
                               <span>▲</span><span>▼</span>
                             </div>
@@ -456,7 +456,7 @@ export default function RelatorioNotas() {
                         <button className="px-4 py-2 bg-white border border-slate-200 rounded-l-md hover:bg-slate-50 transition text-slate-400 flex items-center gap-1 font-medium">
                           &larr; Anterior
                         </button>
-                        <button className="px-4 py-2 bg-[#6354c7] text-white font-bold shadow-sm border border-[#6354c7]">1</button>
+                        <button className="px-4 py-2 bg-[var(--dd-primary)] text-white font-bold shadow-sm border border-[var(--dd-primary)]">1</button>
                         <button className="px-4 py-2 bg-white border border-slate-200 rounded-r-md hover:bg-slate-50 transition text-slate-600 flex items-center gap-1 font-medium">
                           Seguinte &rarr;
                         </button>

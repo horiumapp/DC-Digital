@@ -90,7 +90,7 @@ export default function AtestadoMedicoModal({ aluno, onClose }: AtestadoMedicoMo
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 id="atestado-titulo" className="text-lg font-black text-slate-800">Atestado médico</h2>
-            <p className="text-sm font-bold text-[#6354c7]">{aluno.nome}</p>
+            <p className="text-sm font-bold text-[var(--dd-primary)]">{aluno.nome}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Fechar">
             <X className="h-4 w-4" />
@@ -118,7 +118,7 @@ export default function AtestadoMedicoModal({ aluno, onClose }: AtestadoMedicoMo
           Observação
           <input value={observacao} onChange={event => setObservacao(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700" placeholder="Opcional" />
         </label>
-        <button type="button" onClick={salvar} disabled={salvando} className="mt-4 w-full rounded-xl bg-[#6354c7] py-3 text-sm font-bold text-white disabled:opacity-60">
+        <button type="button" onClick={salvar} disabled={salvando} className="mt-4 w-full rounded-xl bg-[var(--dd-primary)] py-3 text-sm font-bold text-white disabled:opacity-60">
           {salvando ? 'Registrando...' : 'Registrar atestado'}
         </button>
         {lista.length > 0 && (

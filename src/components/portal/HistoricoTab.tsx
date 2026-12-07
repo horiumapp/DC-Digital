@@ -139,7 +139,7 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
   if (loading) {
     return (
       <div className="aluno-historico-loading">
-        <Loader2 className="w-7 h-7 animate-spin text-[#6354c7]" />
+        <Loader2 className="w-7 h-7 animate-spin text-[var(--dd-primary)]" />
         <p>Carregando histórico…</p>
       </div>
     );

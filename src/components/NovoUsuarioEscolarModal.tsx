@@ -182,7 +182,7 @@ export default function NovoUsuarioEscolarModal({
               disabled={loading}
               value={formData.nome}
               onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/20 focus:border-[#6354c7] transition-all font-medium disabled:opacity-50 disabled:bg-slate-50"
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all font-medium disabled:opacity-50 disabled:bg-slate-50"
               placeholder="Ex: Maria da Silva"
             />
           </div>
@@ -198,7 +198,7 @@ export default function NovoUsuarioEscolarModal({
               disabled={loading}
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/20 focus:border-[#6354c7] transition-all font-medium disabled:opacity-50 disabled:bg-slate-50"
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all font-medium disabled:opacity-50 disabled:bg-slate-50"
               placeholder="email@exemplo.com"
             />
           </div>
@@ -215,7 +215,7 @@ export default function NovoUsuarioEscolarModal({
               value={formData.senha}
               onChange={(e) => setFormData({ ...formData, senha: e.target.value })}
               autoComplete="new-password"
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/20 focus:border-[#6354c7] transition-all font-medium disabled:opacity-50 disabled:bg-slate-50"
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all font-medium disabled:opacity-50 disabled:bg-slate-50"
               placeholder="Mínimo 8 caracteres, com letras e números"
             />
             <p className="text-[10px] text-slate-400 font-medium ml-1">
@@ -235,7 +235,7 @@ export default function NovoUsuarioEscolarModal({
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2.5 text-sm font-medium text-white bg-[#6354c7] hover:bg-[#5142ad] rounded-lg transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2"
+              className="px-5 py-2.5 text-sm font-medium text-white bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] rounded-lg transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2"
             >
               {loading ? (
                 <>

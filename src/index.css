@@ -2,74 +2,141 @@
 @variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* ── Paleta de Cores do Sistema (DC Digital - Tinta Azul Profunda & Superfícies Acolhedoras) ── */
-  --color-primary: #14594f;
-  --color-primary-hover: #10483f;
-  --color-primary-light: #f0f6f3;
-  --color-primary-light-hover: #e2eaf8;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --color-primary: #5b4ce6;
+  --color-primary-hover: #4a3bd4;
+  --color-primary-light: #f0effe;
+  --color-primary-light-hover: #e4e1fd;
 
-  /* ── Escalonamento Tipográfico ── */
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.125rem;
-  
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.375rem;
-  
-  --text-base: 1.0625rem;
-  --text-base--line-height: 1.625rem;
-  
-  --text-lg: 1.1875rem;
-  --text-lg--line-height: 1.875rem;
-  
-  --text-xl: 1.3125rem;
-  --text-xl--line-height: 1.875rem;
+  --color-blue-50: #f3f2ff;
+  --color-blue-100: #e7e4fe;
+  --color-blue-200: #d1cafd;
+  --color-blue-300: #b2a5fb;
+  --color-blue-400: #8f7bf7;
+  --color-blue-500: #6d58f0;
+  --color-blue-600: #5b4ce6;
+  --color-blue-700: #4a3bd4;
+  --color-blue-800: #3d31ad;
+  --color-blue-900: #332a8a;
+
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-md: 0 4px 16px -2px rgb(15 23 42 / 0.06), 0 2px 6px -2px rgb(15 23 42 / 0.03);
 }
 
-/* ── Animações do Sistema ── */
+/* ── Animações Sutis SaaS ── */
 @keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(100%) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
+  from { opacity: 0; transform: translateX(24px) scale(0.98); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes pulseSubtle {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+  50% { opacity: 0.65; }
 }
 
-/* ── Design System: Espaço de Trabalho Pedagógico ── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* ── Design System Global: Light & Dark ── */
 :root {
-  --dd-primary: #14594f;
-  --dd-primary-hover: #10483f;
-  --dd-surface: #ffffff;
+  --dd-primary: #5b4ce6;
+  --dd-primary-hover: #4a3bd4;
+  --dd-primary-soft: #f0effe;
+  --dd-primary-border: #d9d4fb;
+  --dd-focus: #5b4ce6;
+
   --dd-canvas: #f8fafc;
+  --dd-surface: #ffffff;
+  --dd-surface-elevated: #ffffff;
   --dd-surface-subtle: #f1f5f9;
+  --dd-surface-hover: #f8fafc;
+
   --dd-border: #e2e8f0;
   --dd-border-strong: #cbd5e1;
-  --dd-focus: #2563eb;
   --dd-ink: #0f172a;
+  --dd-ink-secondary: #334155;
   --dd-ink-muted: #64748b;
-  --dd-accent-emerald: #059669;
-  --dd-accent-amber: #d97706;
-  --dd-accent-rose: #dc2626;
+
+  --dd-accent-emerald: #10b981;
+  --dd-accent-amber: #f59e0b;
+  --dd-accent-rose: #ef4444;
+  --dd-status-done: #059669;
+  --dd-status-partial: #d97706;
+  --dd-status-pending: #dc2626;
+
+  --portal-accent: #5b4ce6;
+  --portal-ink: #0f172a;
+  --portal-muted: #64748b;
+  --portal-line: #e2e8f0;
+  --portal-bg: #f8fafc;
+  --portal-surface: #ffffff;
+
+  --dd-shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --dd-shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --dd-shadow-md: 0 8px 24px -4px rgb(15 23 42 / 0.08), 0 2px 8px -2px rgb(15 23 42 / 0.04);
+  --dd-shadow-lg: 0 20px 48px -12px rgb(15 23 42 / 0.14);
+
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--dd-ink);
+  background: var(--dd-canvas);
 }
 
 .dark {
-  --dd-primary: #38bdf8;
-  --dd-primary-hover: #7dd3fc;
-  --dd-surface: #0f172a;
-  --dd-canvas: #090e17;
-  --dd-surface-subtle: #1e293b;
-  --dd-border: #334155;
-  --dd-border-strong: #475569;
-  --dd-focus: #38bdf8;
-  --dd-ink: #f8fafc;
+  --dd-primary: #818cf8;
+  --dd-primary-hover: #a5b4fc;
+  --dd-primary-soft: rgb(129 140 248 / 0.14);
+  --dd-primary-border: rgb(129 140 248 / 0.28);
+  --dd-focus: #818cf8;
+
+  --dd-canvas: #090b10;
+  --dd-surface: #11141d;
+  --dd-surface-elevated: #171b26;
+  --dd-surface-subtle: #1c212e;
+  --dd-surface-hover: #1e2433;
+
+  --dd-border: #232838;
+  --dd-border-strong: #32394e;
+  --dd-ink: #f1f5f9;
+  --dd-ink-secondary: #cbd5e1;
   --dd-ink-muted: #94a3b8;
+
+  --dd-status-done: #34d399;
+  --dd-status-partial: #fbbf24;
+  --dd-status-pending: #f87171;
+
+  --portal-accent: #818cf8;
+  --portal-ink: #f1f5f9;
+  --portal-muted: #94a3b8;
+  --portal-line: #232838;
+  --portal-bg: #090b10;
+  --portal-surface: #11141d;
+
+  --dd-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.25);
+  --dd-shadow-sm: 0 2px 6px 0 rgb(0 0 0 / 0.35);
+  --dd-shadow-md: 0 10px 28px -4px rgb(0 0 0 / 0.45);
+  --dd-shadow-lg: 0 24px 56px -12px rgb(0 0 0 / 0.65);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -78,62 +145,81 @@
   }
 }
 
+body {
+  margin: 0;
+  background-color: var(--dd-canvas);
+  color: var(--dd-ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled), summary {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+input, select, textarea {
+  accent-color: var(--dd-primary);
+}
+
+input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select {
+  min-height: 40px;
+}
+
+textarea {
+  line-height: 1.65;
+}
+
+a, button {
+  touch-action: manipulation;
+}
+
+svg {
+  flex-shrink: 0;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.025em;
+}
+
 :focus-visible {
   outline: 2px solid var(--dd-focus);
   outline-offset: 2px;
 }
 
-/* Estrutura de Navegação */
-.dd-sidebar {
-  display: none !important;
+/* ── Utilitários SaaS ── */
+.dd-card {
+  background: var(--dd-surface);
+  border: 1px solid var(--dd-border);
+  border-radius: 1rem;
+  box-shadow: var(--dd-shadow-xs);
 }
 
-@media (min-width: 1024px) {
-  .dd-sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 40;
-    width: 17.5rem;
-    display: flex !important;
-    flex-direction: column;
-    background: var(--dd-surface);
-    border-right: 1px solid var(--dd-border);
-    transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  }
+.dd-skeleton {
+  background: linear-gradient(90deg, var(--dd-surface-subtle) 25%, var(--dd-border) 50%, var(--dd-surface-subtle) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+  border-radius: 0.5rem;
 }
 
-.dd-sidebar-collapsed {
-  width: 4.75rem;
+.dd-tabular {
+  font-variant-numeric: tabular-nums;
 }
 
-.dd-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: var(--dd-primary);
-  text-decoration: none;
-  padding: 1.25rem 1.25rem 1rem;
-}
-
-.dd-brand span {
-  display: grid;
-  line-height: 1.1;
-  font-size: 1.1rem;
-  letter-spacing: -0.02em;
-}
-
-.dd-brand small {
-  margin-top: 0.15rem;
-  color: var(--dd-ink-muted);
-  font-weight: 600;
-  font-size: 0.75rem;
-}
-
+/* ── Navegação (Sidebar & Topbar) ── */
 .dd-nav-label {
-  margin: 0 0 0.5rem 0.85rem;
+  margin: 0 0 0.375rem 0.75rem;
   color: var(--dd-ink-muted);
   font-size: 0.6875rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -141,86 +227,85 @@
 .dd-nav-item {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  min-height: 2.65rem;
-  margin: 0.15rem 0.5rem;
-  padding: 0.6rem 0.85rem;
-  border-radius: 0.65rem;
-  color: #475569;
-  font-size: 0.925rem;
-  font-weight: 600;
+  gap: 0.6875rem;
+  min-height: 2.375rem;
+  margin: 0.125rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.625rem;
+  color: var(--dd-ink-secondary);
+  font-size: 0.84375rem;
+  font-weight: 500;
   text-decoration: none;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .dd-nav-item svg {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.125rem;
+  height: 1.125rem;
   flex: none;
+  opacity: 0.8;
+  transition: opacity 0.15s ease;
 }
 
 .dd-nav-item:hover {
   background: var(--dd-surface-subtle);
-  color: var(--dd-primary);
+  color: var(--dd-ink);
+}
+
+.dd-nav-item:hover svg {
+  opacity: 1;
 }
 
 .dd-nav-item-active {
-  background: #eaf5f0;
-  color: #14594f;
-  font-weight: 700;
+  background: var(--dd-primary-soft);
+  color: var(--dd-primary);
+  font-weight: 600;
+}
+
+.dd-nav-item-active svg {
+  opacity: 1;
+  color: var(--dd-primary);
 }
 
 .dark .dd-nav-item {
-  color: #cbd5e1;
+  color: var(--dd-ink-muted);
 }
 
 .dark .dd-nav-item:hover {
-  background: #1e293b;
-  color: #38bdf8;
+  background: var(--dd-surface-subtle);
+  color: var(--dd-ink);
 }
 
 .dark .dd-nav-item-active {
-  background: #172554;
-  color: #7dd3fc;
-}
-
-/* Topbar & Workspace Header */
-.dd-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  display: flex;
-  min-height: 4rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.65rem 1.25rem;
-  background: color-mix(in srgb, var(--dd-surface) 95%, transparent);
-  border-bottom: 1px solid var(--dd-border);
-  backdrop-filter: blur(10px);
+  background: var(--dd-primary-soft);
+  color: var(--dd-primary);
 }
 
 .dd-icon-button, .dd-secondary-button {
   display: inline-flex;
-  min-height: 2.5rem;
+  min-height: 2.375rem;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border: 1px solid var(--dd-border);
-  border-radius: 0.55rem;
+  border-radius: 0.625rem;
   background: var(--dd-surface);
   color: var(--dd-ink);
-  font-size: 0.875rem;
-  font-weight: 650;
-  transition: all 0.15s ease;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  padding-inline: 0.875rem;
+  box-shadow: var(--dd-shadow-xs);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .dd-icon-button {
-  width: 2.5rem;
+  width: 2.375rem;
+  padding-inline: 0;
 }
 
 .dd-icon-button svg, .dd-secondary-button svg {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
 .dd-icon-button:hover, .dd-secondary-button:hover {
@@ -228,118 +313,67 @@
   border-color: var(--dd-border-strong);
 }
 
-/* Mobile Bottom Dock */
-.dd-mobile-nav {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 50;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--dd-surface) 98%, transparent);
-  border-top: 1px solid var(--dd-border);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 -4px 20px rgb(11 31 63 / 0.07);
-}
-
-@media (min-width: 1024px) {
-  .dd-mobile-nav {
-    display: none !important;
-  }
-}
-
-.dd-mobile-nav a, .dd-mobile-nav button {
-  display: grid;
-  min-height: 3.4rem;
-  place-items: center;
-  gap: 0.15rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: transparent;
-  color: var(--dd-ink-muted);
-  font-size: 0.6875rem;
-  font-weight: 700;
-}
-
-.dd-mobile-nav svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.dd-mobile-nav .active {
-  background: #eaf5f0;
-  color: #14594f;
-}
-
-.dark .dd-sidebar, .dark .dd-topbar, .dark .dd-icon-button, .dark .dd-secondary-button, .dark .dd-mobile-nav {
-  background: #0f172a;
-  border-color: #1e293b;
-  color: #f8fafc;
-}
-
-.dark .dd-mobile-nav .active {
-  background: #172554;
-  color: #7dd3fc;
-}
-
-/* Auth / Login Shell */
+/* Auth Shell */
 .dd-auth-shell {
-  background: radial-gradient(circle at 10% 20%, #f0f5fc 0%, #fbfcfd 50%, #e8effa 100%);
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 10%, rgb(91 76 230 / 0.08), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 90% 90%, rgb(16 185 129 / 0.06), transparent 60%),
+    var(--dd-canvas);
 }
 
 .dark .dd-auth-shell {
-  background: radial-gradient(circle at 10% 20%, #0a1120 0%, #0f172a 50%, #080d18 100%);
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 10%, rgb(129 140 248 / 0.12), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 90% 90%, rgb(16 185 129 / 0.07), transparent 60%),
+    var(--dd-canvas);
 }
 
 /* ── Diário em Foco: Calendar Redesign Modern SaaS ── */
 :root {
-  --dd-cal-primary: #102B6A;
-  --dd-cal-selected: #1677FF;
-  --dd-cal-selected-bg: #EFF6FF;
-  --dd-cal-selected-border: #1677FF;
-  --dd-cal-success: #3B9345;
-  --dd-cal-success-bg: #EFFBF2;
-  --dd-cal-success-border: #D3F0DA;
-  --dd-cal-warning: #F0A21A;
-  --dd-cal-warning-bg: #FFF9E8;
-  --dd-cal-warning-border: #F8DEA0;
-  --dd-cal-danger: #F04444;
-  --dd-cal-danger-bg: #FFF1F1;
-  --dd-cal-danger-border: #F8D1D1;
-  --dd-cal-bg: #FFFFFF;
-  --dd-cal-header: #F8FAFC;
-  --dd-cal-border: #E2E8F0;
-  --dd-cal-text-primary: #10204F;
-  --dd-cal-text-secondary: #64748B;
-  --dd-cal-text-muted: #94A3B8;
+  --dd-cal-primary: #0f172a;
+  --dd-cal-selected: #5b4ce6;
+  --dd-cal-selected-bg: #f0effe;
+  --dd-cal-selected-border: #5b4ce6;
+  --dd-cal-success: #10b981;
+  --dd-cal-success-bg: rgb(16 185 129 / 0.08);
+  --dd-cal-success-border: rgb(16 185 129 / 0.25);
+  --dd-cal-warning: #f59e0b;
+  --dd-cal-warning-bg: rgb(245 158 11 / 0.09);
+  --dd-cal-warning-border: rgb(245 158 11 / 0.28);
+  --dd-cal-danger: #ef4444;
+  --dd-cal-danger-bg: rgb(239 68 68 / 0.08);
+  --dd-cal-danger-border: rgb(239 68 68 / 0.24);
+  --dd-cal-bg: #ffffff;
+  --dd-cal-header: #f8fafc;
+  --dd-cal-border: #e2e8f0;
+  --dd-cal-text-primary: #0f172a;
+  --dd-cal-text-secondary: #475569;
+  --dd-cal-text-muted: #94a3b8;
   --dd-cal-cell-min: 6.25rem;
 }
 
 .dark {
-  --dd-cal-primary: #38bdf8;
-  --dd-cal-selected: #38bdf8;
-  --dd-cal-selected-bg: #172554;
-  --dd-cal-selected-border: #38bdf8;
+  --dd-cal-primary: #f1f5f9;
+  --dd-cal-selected: #818cf8;
+  --dd-cal-selected-bg: rgb(129 140 248 / 0.14);
+  --dd-cal-selected-border: #818cf8;
   --dd-cal-success: #34d399;
-  --dd-cal-success-bg: rgba(59, 147, 69, 0.14);
-  --dd-cal-success-border: rgba(59, 147, 69, 0.32);
+  --dd-cal-success-bg: rgb(52 211 153 / 0.11);
+  --dd-cal-success-border: rgb(52 211 153 / 0.26);
   --dd-cal-warning: #fbbf24;
-  --dd-cal-warning-bg: rgba(240, 162, 26, 0.14);
-  --dd-cal-warning-border: rgba(240, 162, 26, 0.32);
+  --dd-cal-warning-bg: rgb(251 191 36 / 0.11);
+  --dd-cal-warning-border: rgb(251 191 36 / 0.26);
   --dd-cal-danger: #f87171;
-  --dd-cal-danger-bg: rgba(240, 68, 68, 0.14);
-  --dd-cal-danger-border: rgba(240, 68, 68, 0.32);
-  --dd-cal-bg: #0f172a;
-  --dd-cal-header: #1e293b;
-  --dd-cal-border: #334155;
-  --dd-cal-text-primary: #f8fafc;
+  --dd-cal-danger-bg: rgb(248 113 113 / 0.11);
+  --dd-cal-danger-border: rgb(248 113 113 / 0.26);
+  --dd-cal-bg: #11141d;
+  --dd-cal-header: #171b26;
+  --dd-cal-border: #232838;
+  --dd-cal-text-primary: #f1f5f9;
   --dd-cal-text-secondary: #cbd5e1;
-  --dd-cal-text-muted: #94A3B8;
+  --dd-cal-text-muted: #64748b;
 }
 
-/* Calendar cell base */
 .dd-cal-cell {
   position: relative;
   min-height: var(--dd-cal-cell-min);
@@ -350,7 +384,6 @@
   transition: background-color 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
 
-/* Today ring */
 .dd-cal-today {
   position: relative;
 }
@@ -367,7 +400,6 @@
   pointer-events: none;
 }
 
-/* Selected day */
 .dd-cal-selected {
   box-shadow: inset 0 0 0 2px var(--dd-cal-selected) !important;
   z-index: 2;
@@ -377,12 +409,10 @@
   background-color: var(--dd-cal-selected-bg) !important;
 }
 
-/* Lesson day base */
 .dd-cal-lesson {
   cursor: pointer;
 }
 
-/* Calendar cell status backgrounds - Cores suaves, claras e modernas */
 .dd-cal-cell-full {
   background-color: var(--dd-cal-success-bg) !important;
   border-color: var(--dd-cal-success-border);
@@ -401,13 +431,13 @@
 .dd-cal-cell-full:hover,
 .dd-cal-cell-partial:hover,
 .dd-cal-cell-pending:hover {
-  filter: brightness(0.985);
+  filter: brightness(0.98);
 }
 
 .dark .dd-cal-cell-full:hover,
 .dark .dd-cal-cell-partial:hover,
 .dark .dd-cal-cell-pending:hover {
-  filter: brightness(1.12);
+  filter: brightness(1.14);
 }
 
 .dd-cal-lesson:focus-visible {
@@ -415,7 +445,6 @@
   outline-offset: -2px;
 }
 
-/* Badges F, C, A - Modern SaaS squircle (22-24px, cantos arredondados) */
 .dd-circle-badge {
   width: 22px;
   height: 22px;
@@ -430,26 +459,17 @@
   user-select: none;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   flex-shrink: 0;
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition: transform 0.12s ease;
 }
 
 .dd-circle-badge:hover {
   transform: scale(1.06);
 }
 
-.dd-circle-done {
-  background-color: var(--dd-cal-success);
-}
+.dd-circle-done { background-color: var(--dd-cal-success); }
+.dd-circle-partial { background-color: var(--dd-cal-warning); }
+.dd-circle-pending { background-color: var(--dd-cal-danger); }
 
-.dd-circle-partial {
-  background-color: var(--dd-cal-warning);
-}
-
-.dd-circle-pending {
-  background-color: var(--dd-cal-danger);
-}
-
-/* Empty/disabled day */
 .dd-cal-empty {
   background-color: var(--dd-cal-bg);
   color: var(--dd-cal-text-muted);
@@ -457,29 +477,28 @@
 
 .dd-cal-disabled {
   background-color: var(--dd-cal-header);
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
-/* Status indicator badges */
 .dd-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.15rem 0.4rem;
-  border-radius: 0.3rem;
+  gap: 0.25rem;
+  padding: 0.175rem 0.5rem;
+  border-radius: 9999px;
   font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 1;
+  font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
 .dd-badge-done {
-  background: color-mix(in srgb, var(--dd-status-done) 15%, transparent);
+  background: color-mix(in srgb, var(--dd-status-done) 14%, transparent);
   color: var(--dd-status-done);
 }
 
 .dd-badge-partial {
-  background: color-mix(in srgb, var(--dd-status-partial) 15%, transparent);
+  background: color-mix(in srgb, var(--dd-status-partial) 14%, transparent);
   color: var(--dd-status-partial);
 }
 
@@ -488,7 +507,6 @@
   color: var(--dd-status-pending);
 }
 
-/* Agenda week separator */
 .dd-agenda-week {
   display: flex;
   align-items: center;
@@ -498,7 +516,7 @@
   font-weight: 700;
   color: var(--dd-ink-muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
 }
 
 .dd-agenda-week::after {
@@ -508,44 +526,50 @@
   background: var(--dd-border);
 }
 
-/* Mobile-first: conteúdo legível sem rotação do aparelho */
 .dd-calendar-weekday-short { display: none; }
+
 @media (max-width: 639px) {
-  .dd-topbar { min-height: 3.75rem; padding: .5rem .75rem; gap: .5rem; }
-  .dd-topbar > div { gap: .45rem; }
-  .dd-topbar .dd-icon-button { width: 2.5rem; min-height: 2.5rem; }
-  .dd-topbar .dd-secondary-button { min-height: 2.5rem; padding-inline: .65rem; }
-  .dd-calendar-header { padding: .75rem; gap: .35rem; }
-  .dd-calendar-header button { min-width: 2.4rem; padding: .55rem; border-radius: .65rem; }
+  .dd-calendar-header { padding: 0.75rem; gap: 0.35rem; }
+  .dd-calendar-header button { min-width: 2.4rem; padding: 0.5rem; border-radius: 0.625rem; }
   .dd-calendar-button-label { display: none; }
-  .dd-calendar-title { font-size: 1rem; letter-spacing: -.03em; }
-  .dd-calendar-weekday { padding: .65rem .1rem; font-size: .68rem; }
+  .dd-calendar-title { font-size: 1rem; letter-spacing: -0.02em; }
+  .dd-calendar-weekday { padding: 0.625rem 0.1rem; font-size: 0.68rem; }
   .dd-calendar-weekday-full { display: none; }
   .dd-calendar-weekday-short { display: inline; }
-  .dd-calendar-day { min-height: 5.25rem !important; padding: .35rem !important; }
+  .dd-calendar-day { min-height: 5.25rem !important; padding: 0.35rem !important; }
   .dd-mobile-table { display: block; width: 100%; min-width: 0; }
   .dd-mobile-table thead { display: none; }
-  .dd-mobile-table tbody { display: grid; gap: .65rem; padding: .65rem; background: var(--dd-canvas); }
-  .dd-mobile-table tr { display: grid; gap: .35rem; padding: .8rem; border: 1px solid var(--dd-border); border-radius: .75rem; background: var(--dd-surface); box-shadow: 0 1px 3px rgb(11 31 63 / .04); }
-  .dd-mobile-table td { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem 0; white-space: normal !important; text-align: left !important; }
+  .dd-mobile-table tbody { display: grid; gap: 0.625rem; padding: 0.625rem; background: var(--dd-canvas); }
+  .dd-mobile-table tr {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.875rem;
+    border: 1px solid var(--dd-border);
+    border-radius: 0.75rem;
+    background: var(--dd-surface);
+    box-shadow: var(--dd-shadow-xs);
+  }
+  .dd-mobile-table td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    white-space: normal !important;
+    text-align: left !important;
+  }
   .dd-frequency-summary { width: 100%; align-items: stretch; }
   .dd-frequency-summary > div, .dd-frequency-summary > button { width: 100%; }
   .dd-frequency-summary .flex.items-center { flex-wrap: wrap; }
 
-  /* Calendar mobile adjustments */
-  :root { --dd-cal-cell-min: 5.15rem; }
-  .dd-cal-cell {
-    padding: 0.45rem 0.35rem 0.35rem;
-  }
-  .dd-circle-badge {
-    width: 20px;
-    height: 20px;
-    font-size: 0.625rem;
-    border-radius: 5px;
-  }
-  .dd-badge { font-size: 0.625rem; padding: 0.1rem 0.3rem; }
+  :root { --dd-cal-cell-min: 5rem; }
+  .dd-cal-cell { padding: 0.4rem 0.3rem 0.3rem; }
+  .dd-circle-badge { width: 20px; height: 20px; font-size: 0.625rem; border-radius: 5px; }
+  .dd-badge { font-size: 0.625rem; padding: 0.125rem 0.35rem; }
 }
-/* Fase 6 � Economia de Internet / conex�o fraca */
+
+/* Economia de Internet / conexão fraca */
 html.dc-data-saver *,
 html.dc-data-saver *::before,
 html.dc-data-saver *::after {

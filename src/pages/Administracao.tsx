@@ -15,9 +15,9 @@ const TabFeriados = React.lazy(() => import('./administracao/TabFeriados'));
 
 function TabLoading() {
   return (
-    <div className="flex items-center justify-center gap-2 py-16 text-slate-500" role="status">
-      <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-      <span className="text-sm font-medium">Carregando…</span>
+    <div className="flex items-center justify-center gap-2.5 py-16 text-[var(--dd-ink-muted)]" role="status">
+      <Loader2 className="h-5 w-5 animate-spin text-[var(--dd-primary)]" aria-hidden />
+      <span className="text-sm font-medium">Carregando módulo…</span>
     </div>
   );
 }
@@ -34,63 +34,118 @@ export default function Administracao() {
     ...(isAdmin ? [{ id: 'escolas', label: 'Escolas', description: 'Unidades da rede', icon: Building2 }] : []),
     { id: 'turmas', label: 'Turmas', description: 'Organização das classes', icon: Users },
     { id: 'professores', label: 'Professores', description: 'Equipe pedagógica', icon: GraduationCap },
-    { id: 'alunos', label: 'Alunos', description: 'Trajetórias de aprendizagem', icon: User },
-    ...(user?.role === 'ADMIN' ? [{ id: 'usuarios', label: 'Usuários', description: 'Acessos ao sistema', icon: Users }, { id: 'calendario', label: 'Calendário', description: 'Planejamento do ano', icon: CalendarDays }] : []),
+    { id: 'alunos', label: 'Alunos', description: 'Matrículas e histórico', icon: User },
+    ...(user?.role === 'ADMIN'
+      ? [
+          { id: 'usuarios', label: 'Usuários', description: 'Acessos e perfis', icon: Users },
+          { id: 'calendario', label: 'Calendário', description: 'Ano letivo e bimestres', icon: CalendarDays },
+        ]
+      : []),
     ...(seesAllSchools ? [{ id: 'feriados', label: 'Feriados', description: 'Datas da rede', icon: CalendarDays }] : []),
-    ...(user?.role === 'ADMIN' ? [{ id: 'lgpd', label: 'LGPD', description: 'Cuidado com os dados', icon: ShieldAlert }] : []),
+    ...(user?.role === 'ADMIN' ? [{ id: 'lgpd', label: 'LGPD', description: 'Privacidade e dados', icon: ShieldAlert }] : []),
   ];
-  const shortcutIds = ['turmas', 'alunos', 'professores'];
-  const shortcuts = sections.filter(section => shortcutIds.includes(section.id));
-  const railRepeatsShortcuts = sections.every(section => shortcutIds.includes(section.id));
+
+  const activeSection = sections.find((s) => s.id === activeTab) || sections[0];
+  const compactMode = sections.length <= 3;
 
   return (
     <div className="portal-page portal-admin">
-      {!railRepeatsShortcuts && (
-        <PageHeading
-          eyebrow="CONEXÕES QUE FAZEM A ESCOLA"
-          title="Gestão que aproxima."
-          description={isSemec ? 'Uma visão integrada de todas as escolas da rede.' : 'Pessoas e planejamento. Tudo no seu lugar.'}
-        />
-      )}
-      <nav className="portal-admin-shortcuts" aria-label="Atalhos da gestão">
-        {shortcuts.map(({ id, label, description, icon: Icon }) => (
-          <button key={id} onClick={() => setActiveTab(id)} aria-label={`Gerenciar ${label.toLowerCase()}`} aria-pressed={activeTab === id}>
-            <span><Icon size={23} /></span>
-            <div><strong>{label}</strong><small>{description}</small></div>
-          </button>
-        ))}
-      </nav>
-      <div className={`portal-admin-workspace${railRepeatsShortcuts ? ' is-focused' : ''}`}>
-        {!railRepeatsShortcuts && (
-          <aside className="portal-admin-rail">
-            <span className="portal-eyebrow">EXPLORE A ESCOLA</span>
+      <PageHeading
+        eyebrow="GESTÃO ESCOLAR"
+        title={isSemec ? 'Rede de ensino' : 'Administração escolar'}
+        description={
+          isSemec
+            ? 'Consulte unidades escolares, turmas, docentes e estudantes da rede.'
+            : 'Gerencie escolas, turmas, professores, alunos e configurações do ano letivo.'
+        }
+      />
+
+      {compactMode ? (
+        <>
+          <nav className="portal-admin-shortcuts" aria-label="Atalhos da gestão">
             {sections.map(({ id, label, description, icon: Icon }) => (
-              <button key={id} onClick={() => setActiveTab(id)} aria-pressed={activeTab === id}>
-                <Icon size={19} />
-                <span><strong>{label}</strong><small>{description}</small></span>
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                aria-label={`Gerenciar ${label.toLowerCase()}`}
+                aria-pressed={activeTab === id}
+              >
+                <span>
+                  <Icon size={20} />
+                </span>
+                <div>
+                  <strong>{label}</strong>
+                  <small>{description}</small>
+                </div>
+              </button>
+            ))}
+          </nav>
+
+          <section className="portal-admin-content">
+            <header className="flex items-center justify-between gap-4">
+              <div>
+                <span className="portal-eyebrow">MÓDULO ATIVO</span>
+                <h2>{activeSection?.label}</h2>
+              </div>
+              {activeSection?.description && (
+                <span className="hidden sm:inline-block text-xs text-[var(--dd-ink-muted)]">
+                  {activeSection.description}
+                </span>
+              )}
+            </header>
+            <Suspense fallback={<TabLoading />}>
+              {activeTab === 'alunos' && <TabAlunos />}
+              {activeTab === 'turmas' && <TabTurmas />}
+              {activeTab === 'professores' && <TabProfessores />}
+            </Suspense>
+          </section>
+        </>
+      ) : (
+        <div className="portal-admin-workspace">
+          <aside className="portal-admin-rail" aria-label="Módulos administrativos">
+            <span className="portal-eyebrow">MÓDULOS</span>
+            {sections.map(({ id, label, description, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                aria-pressed={activeTab === id}
+              >
+                <Icon size={17} />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{description}</small>
+                </span>
               </button>
             ))}
           </aside>
-        )}
-        <section className="portal-admin-content">
-          <header>
-            <span className="portal-eyebrow">GESTÃO ESCOLAR</span>
-            {!(railRepeatsShortcuts && shortcutIds.includes(activeTab)) && (
-              <h2>{sections.find(s => s.id === activeTab)?.label}</h2>
-            )}
-          </header>
-          <Suspense fallback={<TabLoading />}>
-            {isAdmin && activeTab === 'escolas' && <TabEscolas />}
-            {user?.role === 'ADMIN' && activeTab === 'calendario' && <TabCalendario />}
-            {seesAllSchools && activeTab === 'feriados' && <TabFeriados />}
-            {user?.role === 'ADMIN' && activeTab === 'usuarios' && <TabUsuarios />}
-            {user?.role === 'ADMIN' && activeTab === 'lgpd' && <TabLgpd />}
-            {activeTab === 'alunos' && <TabAlunos />}
-            {activeTab === 'turmas' && <TabTurmas />}
-            {activeTab === 'professores' && <TabProfessores />}
-          </Suspense>
-        </section>
-      </div>
+
+          <section className="portal-admin-content">
+            <header className="flex items-center justify-between gap-4">
+              <div>
+                <span className="portal-eyebrow">GESTÃO ESCOLAR</span>
+                <h2>{activeSection?.label}</h2>
+              </div>
+              {activeSection?.description && (
+                <span className="hidden sm:inline-block text-xs text-[var(--dd-ink-muted)]">
+                  {activeSection.description}
+                </span>
+              )}
+            </header>
+            <Suspense fallback={<TabLoading />}>
+              {isAdmin && activeTab === 'escolas' && <TabEscolas />}
+              {user?.role === 'ADMIN' && activeTab === 'calendario' && <TabCalendario />}
+              {seesAllSchools && activeTab === 'feriados' && <TabFeriados />}
+              {user?.role === 'ADMIN' && activeTab === 'usuarios' && <TabUsuarios />}
+              {user?.role === 'ADMIN' && activeTab === 'lgpd' && <TabLgpd />}
+              {activeTab === 'alunos' && <TabAlunos />}
+              {activeTab === 'turmas' && <TabTurmas />}
+              {activeTab === 'professores' && <TabProfessores />}
+            </Suspense>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

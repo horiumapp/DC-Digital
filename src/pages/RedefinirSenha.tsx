@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import Background from '../components/Background';
+import { PortalBrand } from '../components/common/PortalUI';
+import ThemeToggle from '../components/common/ThemeToggle';
 import { supabase } from '../lib/supabase';
 import { clearKeyCache } from '../lib/crypto';
 import { clearAllLocalData } from '../services/offlineStorage';
@@ -148,93 +150,92 @@ export default function RedefinirSenha() {
   };
 
   return (
-    <div className="portal-recovery dd-auth-shell min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="dd-auth-shell min-h-dvh flex flex-col justify-between p-4 sm:p-6 relative overflow-hidden">
       <Background />
-      <div className="absolute inset-0 bg-gradient-to-b from-white/80 to-slate-50/40 pointer-events-none" />
+      <div className="relative z-10 w-full max-w-6xl mx-auto flex items-center justify-between">
+        <PortalBrand />
+        <ThemeToggle />
+      </div>
 
-      <main className="relative w-full max-w-md z-10 dd-auth-content">
-        <section className="dd-auth-card bg-white p-8 md:p-10 border rounded-2xl">
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-6">
-              <img src="/brand/dc-digital-logo.svg" alt="DC Digital" className="h-14 w-auto max-w-full object-contain" />
-            </div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Criar Nova Senha</h1>
-            <p className="text-slate-500 mt-2 text-sm">
-              Sua redefinição foi validada. Escolha uma nova senha para sua conta.
+      <main className="relative w-full max-w-md mx-auto my-auto z-10 py-6">
+        <section className="dd-card p-6 sm:p-8 shadow-lg">
+          <div className="mb-6">
+            <span className="portal-eyebrow">REDEFINIÇÃO DE SENHA</span>
+            <h1 className="text-2xl font-bold text-[var(--dd-ink)] mt-1">Criar nova senha</h1>
+            <p className="text-[var(--dd-ink-muted)] mt-1.5 text-sm">
+              Sua redefinição foi validada. Escolha uma nova senha segura para sua conta.
             </p>
           </div>
 
           {isVerifyingSession ? (
-            <div className="flex flex-col items-center justify-center py-8 gap-3 text-slate-600">
-              <Loader2 className="w-8 h-8 animate-spin text-[#6354c7]" />
-              <p className="text-sm font-medium">Validando link de recuperação...</p>
+            <div className="flex flex-col items-center justify-center py-8 gap-3 text-[var(--dd-ink-muted)]">
+              <Loader2 className="w-7 h-7 animate-spin text-[var(--dd-primary)]" />
+              <p className="text-sm font-medium">Validando link de recuperação…</p>
             </div>
           ) : (
             <>
               {error && (
-                <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-lg text-sm font-medium border border-red-100 text-center">
+                <div className="mb-5 p-3.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-xl text-sm font-medium border border-rose-500/25 text-center">
                   {error}
                 </div>
               )}
 
               {!isSessionValid ? (
                 <div className="space-y-4 text-center">
-                  <p className="text-slate-600 text-sm">
+                  <p className="text-[var(--dd-ink-muted)] text-sm">
                     Para sua segurança, solicite um novo e-mail de recuperação de senha.
                   </p>
                   <Link
                     to="/recuperar-senha"
-                    className="w-full inline-flex justify-center items-center bg-[#6354c7] hover:bg-[#5142ad] text-white text-base font-bold py-3 px-4 rounded-xl shadow-lg transition-all"
+                    className="portal-button w-full"
                   >
-                    Solicitar Novo Link
+                    Solicitar novo link
                   </Link>
                 </div>
               ) : (
-                <form onSubmit={handleRedefinir} className="space-y-6">
-                  <div className="space-y-2">
-                    <label htmlFor="password" className="block text-base font-medium text-slate-700">Nova Senha</label>
+                <form onSubmit={handleRedefinir} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="password" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">Nova senha</label>
                     <CampoSenha
-                      id="password" 
-                      name="password" 
-                      placeholder="••••••••" 
-                      required 
+                      id="password"
+                      name="password"
+                      placeholder="••••••••"
+                      required
                       minLength={8}
                       autoComplete="new-password"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/10 focus:border-[#6354c7] transition-all placeholder-slate-400 font-medium bg-slate-50/30"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all placeholder-[var(--dd-ink-muted)] text-sm font-medium"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <label htmlFor="confirmPassword" className="block text-base font-medium text-slate-700">Confirmar Nova Senha</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="confirmPassword" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">Confirmar nova senha</label>
                     <CampoSenha
-                      id="confirmPassword" 
-                      name="confirmPassword" 
-                      placeholder="••••••••" 
-                      required 
+                      id="confirmPassword"
+                      name="confirmPassword"
+                      placeholder="••••••••"
+                      required
                       minLength={8}
                       autoComplete="new-password"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6354c7]/10 focus:border-[#6354c7] transition-all placeholder-slate-400 font-medium bg-slate-50/30"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all placeholder-[var(--dd-ink-muted)] text-sm font-medium"
                     />
                   </div>
 
-                  <div className="pt-2">
-                    <button 
-                      type="submit"
-                      disabled={isLoading}
-                      className="w-full flex justify-center items-center bg-[#6354c7] hover:bg-[#5142ad] disabled:bg-slate-400 text-white text-base font-bold py-4 px-4 rounded-xl shadow-lg shadow-[#6354c7]/20 transition-all active:scale-95"
-                    >
-                      {isLoading ? (
-                        <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Atualizando...</>
-                      ) : (
-                        'Salvar Nova Senha'
-                      )}
-                    </button>
-                  </div>
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="portal-button w-full !py-3 !text-sm mt-2"
+                  >
+                    {isLoading ? (
+                      <><Loader2 className="w-4 h-4 animate-spin" /> Atualizando…</>
+                    ) : (
+                      'Salvar nova senha'
+                    )}
+                  </button>
                 </form>
               )}
 
-              <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-                <Link to="/" className="text-[#6354c7] font-bold hover:underline flex items-center justify-center gap-1 transition-all text-sm">
+              <div className="mt-6 pt-5 border-t border-[var(--dd-border)] text-center">
+                <Link to="/" className="text-sm text-[var(--dd-primary)] font-semibold hover:underline inline-flex items-center justify-center gap-1.5">
                   <ArrowLeft className="w-4 h-4" />
                   Voltar ao Login
                 </Link>
@@ -242,11 +243,11 @@ export default function RedefinirSenha() {
             </>
           )}
         </section>
-
-        <footer className="mt-6 text-center text-slate-400 text-xs">
-          © {APP_CONFIG.YEAR} Diário Digital. Todos os direitos reservados.
-        </footer>
       </main>
+
+      <footer className="relative z-10 text-center text-[var(--dd-ink-muted)] text-xs">
+        © {APP_CONFIG.YEAR} DC Digital. Todos os direitos reservados.
+      </footer>
     </div>
   );
 }

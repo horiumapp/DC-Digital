@@ -178,7 +178,7 @@ export default function Frequencia() {
         <div role="status" className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full text-center">
           <h2 className="text-xl font-bold text-slate-800 mb-2">Escolha a turma para lançar</h2>
           <p className="text-slate-500 mb-6">A frequência, o conteúdo e as avaliações são lançados por turma e componente. Depois de escolher, você volta direto para esta tela.</p>
-          <Link to="/turmas?destino=frequencia" className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 bg-[#6354c7] text-white font-bold rounded-xl hover:opacity-90 transition">
+          <Link to="/turmas?destino=frequencia" className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 bg-[var(--dd-primary)] text-white font-bold rounded-xl hover:opacity-90 transition">
             Escolher turma
           </Link>
         </div>
@@ -194,7 +194,7 @@ export default function Frequencia() {
             <h2 className="text-xl font-bold text-slate-800 mb-2">Não foi possível abrir o lançamento</h2>
             <p className="text-slate-500 mb-6">{entradaErro}</p>
             <div className="flex flex-col gap-3">
-              <Link to="/diario" className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 bg-[#6354c7] text-white font-bold rounded-xl hover:opacity-90 transition">
+              <Link to="/diario" className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 bg-[var(--dd-primary)] text-white font-bold rounded-xl hover:opacity-90 transition">
                 Ir ao Diário
               </Link>
               <Link to="/turmas" className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition">

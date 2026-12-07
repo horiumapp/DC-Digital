@@ -105,7 +105,7 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
           type="button"
           onClick={() => void salvarPdf()}
           disabled={gerandoPdf}
-          className="flex items-center gap-2 px-4 py-2 bg-[#6354c7] border border-[#6354c7] rounded-xl text-sm font-bold text-white hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--dd-primary)] border border-[var(--dd-primary)] rounded-xl text-sm font-bold text-white hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
         >
           <Download className="w-4 h-4" /> {gerandoPdf ? 'Gerando PDF…' : 'Salvar PDF'}
         </button>
@@ -113,7 +113,7 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
       {erroPdf && <p className="text-sm font-semibold text-rose-700 no-print">{erroPdf}</p>}
 
       <section className="boletim-mobile-view md:hidden space-y-4" aria-label="Boletim resumido">
-        <div className="rounded-2xl bg-[#6354c7] p-5 text-white shadow-sm">
+        <div className="rounded-2xl bg-[var(--dd-primary)] p-5 text-white shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wider text-blue-200">Boletim individual</p>
           <h2 className="mt-1 text-lg font-black uppercase leading-tight">{alunoData.nome}</h2>
           <p className="mt-2 text-sm text-blue-100">{alunoData.turma_nome} · {alunoData.turma_turno.toUpperCase()}</p>

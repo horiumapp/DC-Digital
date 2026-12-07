@@ -164,7 +164,7 @@ export default function HorarioTab({ aluno }: HorarioTabProps) {
   if (loading) {
     return (
       <div className="aluno-horario-loading">
-        <Loader2 className="w-7 h-7 animate-spin text-[#6354c7]" />
+        <Loader2 className="w-7 h-7 animate-spin text-[var(--dd-primary)]" />
         <p>Carregando horário…</p>
       </div>
     );
