@@ -223,7 +223,7 @@ export default function BoletimDocumento({
               let bimestresComNota = 0;
 
               return (
-                <tr key={disc} className="border-b border-black last:border-0 h-[25px]">
+                <tr key={disc} className="border-b border-[#e5e5e0] last:border-0 h-[25px]">
                   <td className="boletim-td-disciplina border-r border-black px-2 py-0.5 font-bold uppercase truncate max-w-[180px]">
                     {isEmpty ? '' : disc}
                   </td>

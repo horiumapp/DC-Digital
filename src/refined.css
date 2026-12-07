@@ -534,6 +534,7 @@
 .boletim-doc table.boletim-tabela td { padding: 2px 4px; font-size: 10px; }
 .boletim-doc table.boletim-tabela td.boletim-td-disciplina { padding: 2px 8px; }
 .boletim-doc table.boletim-tabela td.boletim-td-resultado { font-size: 8px; }
+.boletim-doc table.boletim-tabela tbody tr { border-color: #e5e5e0; }
 .boletim-doc table.boletim-tabela tbody tr:hover { background: transparent; }
 .boletim-doc table.boletim-tabela td.boletim-total-faltas-box { padding: 6px; border-color: #000; }
 .boletim-doc .aluno-doc-assinaturas { margin-top: 28px; }
