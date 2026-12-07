@@ -1,8 +1,7 @@
  
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, ChevronDown, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChevronDown, Printer, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { formatarDataParaISO, formatarDiaMes } from '../utils/dateUtils';
@@ -35,6 +34,7 @@ import { useToast } from '../components/common/Toast';
 import type { TurmaRelatorioInfo } from '../services/turmaService';
 import { getEscolaLogo, LOGO_PADRAO_SEMED } from '../utils/escolaUtils';
 import { imprimirRelatorio, PRINT_RELATORIO_MEDIA_CSS } from '../utils/printRelatorio';
+import { StatusBadge, TableSkeleton } from '../components/ui/UIPrimitives';
 
 interface AlunoFrequencia {
   id: string;
@@ -59,7 +59,6 @@ export default function RelatorioFrequencia() {
 
   const [opcaoFiltro, setOpcaoFiltro] = useState('Período');
   const [periodoSelecionado, setPeriodoSelecionado] = useState(labelBimestreAtual);
-  const [activeTab, setActiveTab] = useState('Alunos');
   const [buscaAluno, setBuscaAluno] = useState('');
 
   const alunosFiltrados = useMemo(() => {
@@ -248,24 +247,25 @@ export default function RelatorioFrequencia() {
       });
 
       setAlunosRelatorio(mappedAlunos);
-
-      const oldTitle = document.title;
-      const turmaNome = selectedTurmaObj?.nome?.replace(/\s+/g, '_') || 'Turma';
-      const disciplinaNome = (componente || 'Disciplina').replace(/\s+/g, '_');
-       
-      document.title = `FREQ_${periodoSelecionado.replace(/\s+/g, '')}_${turmaNome}_${disciplinaNome}`;
-
-      setTimeout(() => {
-        imprimirRelatorio();
-        document.title = oldTitle;
-        setDataLoading(false);
-      }, 500);
+      setDataLoading(false);
 
     } catch (err) {
       console.error(err);
       showError('Erro ao carregar dados.');
       setDataLoading(false);
     }
+  };
+
+  const handleImprimir = () => {
+    if (alunosRelatorio.length === 0) return;
+    const oldTitle = document.title;
+    const turmaNome = selectedTurmaObj?.nome?.replace(/\s+/g, '_') || 'Turma';
+    const disciplinaNome = (selectedTurmaObj?.componente || 'Disciplina').replace(/\s+/g, '_');
+    document.title = `FREQ_${periodoSelecionado.replace(/\s+/g, '')}_${turmaNome}_${disciplinaNome}`;
+    setTimeout(() => {
+      imprimirRelatorio();
+      document.title = oldTitle;
+    }, 100);
   };
 
   const selectedTurmaObj = turmas.find(t => `${t.id}|${t.componente}` === selectedTurmaId) || turmas.find(t => t.id === selectedTurmaId);
@@ -298,219 +298,207 @@ export default function RelatorioFrequencia() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 relative pb-10">
-      <div className="relative z-10 no-print">
-        {/* SubHeader */}
-        <div className="bg-white/80 backdrop-blur-md px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 shadow-sm sticky top-0 z-20">
-          <div className="flex items-center gap-3">
-            <Link to="/diario" className="bg-[#eef2ff] text-[var(--dd-primary)] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm shrink-0">
-              <ArrowLeft className="w-4 h-4" /> Voltar
-            </Link>
-            <h1 className="text-base sm:text-xl font-bold text-[var(--dd-primary)] truncate">Relatório de Frequências da Turma</h1>
+    <div className="space-y-6 pb-10">
+      <div className="no-print mx-auto max-w-[1400px] space-y-6 px-4 pt-4 sm:px-6">
+        <div className="dd-card overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dd-border)] px-5 py-4">
+            <div className="flex items-center gap-3">
+              <h2 className="text-base font-semibold text-[var(--dd-ink)]">Filtros de frequência</h2>
+              <StatusBadge tone="success">Ano: {APP_CONFIG.YEAR}</StatusBadge>
+            </div>
+            <button
+              type="button"
+              onClick={handleImprimir}
+              disabled={alunosRelatorio.length === 0 || dataLoading}
+              className="dd-btn-primary h-9 gap-2 px-4 text-xs"
+            >
+              <Printer className="h-4 w-4" />
+              Imprimir
+            </button>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <span className="bg-emerald-100 text-emerald-700 text-[11px] sm:text-[12px] font-bold px-2.5 sm:px-3 py-1 rounded-full border border-emerald-200 uppercase">Ano: {APP_CONFIG.YEAR}</span>
-            <button onClick={handleExibir} className="bg-[var(--dd-primary)] text-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-[var(--dd-primary)]/20 hover:bg-[var(--dd-primary-hover)] transition">Imprimir</button>
+
+          <div className="p-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+              <div className="space-y-1.5 md:col-span-6">
+                <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Turma</label>
+                <div className="relative">
+                  <select
+                    value={selectedTurmaId}
+                    onChange={(e) => setSelectedTurmaId(e.target.value)}
+                    className="dd-select h-10 pr-10 text-sm font-medium"
+                  >
+                    {turmas.map(t => (
+                      <option key={`${t.id}-${t.componente}`} value={`${t.id}|${t.componente}`}>
+                        {t.ensino} - {t.fase} {t.numero} - {t.componente}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                </div>
+              </div>
+
+              <div className="space-y-1.5 md:col-span-2">
+                <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Opção</label>
+                <div className="relative">
+                  <select
+                    value={opcaoFiltro}
+                    onChange={(e) => setOpcaoFiltro(e.target.value)}
+                    className="dd-select h-10 pr-9 text-sm font-medium"
+                  >
+                    <option value="Período">Período</option>
+                    <option value="Mensal">Mensal</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                </div>
+              </div>
+
+              <div className="space-y-1.5 md:col-span-4">
+                <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Período</label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <select
+                    value={periodoSelecionado}
+                    onChange={(e) => setPeriodoSelecionado(e.target.value)}
+                    className="dd-select h-10 min-w-0 flex-1 text-sm font-medium"
+                  >
+                    {opcaoFiltro === 'Período' ? (
+                      <>
+                        <option value="ANO LETIVO">Ano letivo</option>
+                        {APP_CONFIG.PERIODOS.filter(p => p.id.includes('BIMESTRE')).map(p => <option key={p.label} value={p.label}>{p.label}</option>)}
+                      </>
+                    ) : (
+                      ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'].map(m => <option key={m} value={m}>{m}</option>)
+                    )}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleExibir}
+                    disabled={dataLoading}
+                    className="dd-btn-primary h-10 shrink-0 justify-center gap-2 px-5 text-sm"
+                  >
+                    <Search className="h-4 w-4" /> Exibir
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <main className="px-3 py-4 sm:px-8 sm:py-8 flex flex-col items-center gap-4 sm:gap-8">
-          <div className="w-full max-w-[1400px] bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="p-4 sm:p-6 border-b border-slate-100">
-              <h2 className="text-base sm:text-lg font-bold text-[var(--dd-primary)]">Pesquisa</h2>
-            </div>
-
-            <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6">
-                <div className="space-y-1.5 md:col-span-6 lg:col-span-6">
-                  <label className="text-xs sm:text-sm font-bold text-slate-600">Turma</label>
-                  <div className="relative">
-                    <select
-                      value={selectedTurmaId}
-                      onChange={(e) => setSelectedTurmaId(e.target.value)}
-                      className="w-full py-2.5 pl-3.5 pr-10 bg-slate-50 border border-slate-200 rounded-lg text-sm appearance-none focus:ring-2 focus:ring-blue-500/10 outline-none font-bold text-[var(--dd-primary)]"
-                    >
-                      {turmas.map(t => (
-                        <option key={`${t.id}-${t.componente}`} value={`${t.id}|${t.componente}`}>
-                          {t.ensino} - {t.fase} {t.numero} - {t.componente}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 md:col-span-2 lg:col-span-2">
-                  <label className="text-xs sm:text-sm font-bold text-slate-600">Opção</label>
-                  <div className="relative">
-                    <select
-                      value={opcaoFiltro}
-                      onChange={(e) => setOpcaoFiltro(e.target.value)}
-                      className="w-full py-2.5 pl-3.5 pr-10 bg-slate-50 border border-slate-200 rounded-lg text-sm appearance-none focus:ring-2 focus:ring-blue-500/10 outline-none font-bold text-[var(--dd-primary)]"
-                    >
-                      <option value="Período">Período</option>
-                      <option value="Mensal">Mensal</option>
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 md:col-span-4 lg:col-span-4">
-                  <label className="text-xs sm:text-sm font-bold text-slate-600">Período</label>
-                  <div className="relative flex flex-col sm:flex-row gap-2">
-                    <select
-                      value={periodoSelecionado}
-                      onChange={(e) => setPeriodoSelecionado(e.target.value)}
-                      className="w-full sm:flex-1 min-w-0 py-2.5 px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-sm appearance-none focus:ring-2 focus:ring-blue-500/10 outline-none font-bold text-[var(--dd-primary)]"
-                    >
-                      {opcaoFiltro === 'Período' ? (
-                        <>
-                          <option value="ANO LETIVO">Ano letivo</option>
-                          {APP_CONFIG.PERIODOS.filter(p => p.id.includes('BIMESTRE')).map(p => <option key={p.label} value={p.label}>{p.label}</option>)}
-                        </>
-                      ) : (
-                        ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'].map(m => <option key={m} value={m}>{m}</option>)
-                      )}
-                    </select>
-                    <button
-                      onClick={handleExibir}
-                      disabled={dataLoading}
-                      className="w-full sm:w-auto justify-center bg-[var(--dd-primary)] text-white px-5 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-[var(--dd-primary-hover)] transition shadow-md shadow-blue-900/20 shrink-0"
-                    >
-                      <Search className="w-4 h-4" /> Exibir
-                    </button>
-                  </div>
-                </div>
+        <div className="dd-card overflow-hidden">
+          <div className="space-y-5 p-5">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-base font-semibold text-[var(--dd-ink)]">Alunos</h3>
+                <StatusBadge tone="neutral">
+                  <span className="dd-tabular">{alunosFiltrados.length}</span>
+                </StatusBadge>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3.5 py-2 text-xs text-[var(--dd-ink-muted)]">
+                <span className="font-semibold text-[var(--dd-ink-subtle)]">Legenda:</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--dd-border-strong)]" /> Sem freq.</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--dd-danger)]" /> Falta</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--dd-success)]" /> Presença</span>
               </div>
             </div>
-          </div>
 
-          <div className="w-full max-w-[1400px] bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="flex border-b border-slate-100 bg-[#f8fafc] overflow-x-auto scrollbar-none">
-              {['Alunos', 'Com faltas importadas', 'Saíram da Turma', 'Com Faltas Justificadas'].map(tab => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`whitespace-nowrap px-4 sm:px-6 py-3 sm:py-4 text-xs font-bold transition-all relative uppercase tracking-wider shrink-0 ${activeTab === tab ? 'text-[var(--dd-primary)]' : 'text-slate-400 hover:text-slate-600'}`}
-                >
-                  {tab}
-                  {activeTab === tab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--dd-primary)]" />}
-                </button>
-              ))}
+            {alunosRelatorio.length > 0 && (
+              <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-4 py-3 text-sm text-[var(--dd-ink-muted)]">
+                <p className="font-semibold text-[var(--dd-ink)]">
+                  {momentoRelatorio === 'fechamento' ? 'Fechamento do período letivo' : 'Acompanhamento da carga horária já realizada'}
+                </p>
+                <p className="mt-1 text-xs">
+                  {alunosRelatorio[0].avaliacao.observacao}
+                  {' '}Cada tempo de aula entra na carga horária. Falta justificada não é abonada automaticamente.
+                </p>
+                {podeRegistrarFechamento && (
+                  <button
+                    type="button"
+                    onClick={registrarFechamento}
+                    disabled={registrandoDecisao}
+                    className="dd-btn-primary mt-3 h-9 px-4 text-xs"
+                  >
+                    {registrandoDecisao ? 'Registrando...' : 'Registrar decisão de fechamento'}
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+              <input
+                type="text"
+                value={buscaAluno}
+                onChange={(e) => setBuscaAluno(e.target.value)}
+                placeholder="Pesquisar aluno por nome..."
+                className="dd-input h-10 pl-9 text-sm"
+              />
             </div>
 
-            <div className="p-4 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base sm:text-lg font-bold text-slate-700">Alunos</h3>
-                  <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">
-                    {alunosFiltrados.length}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 sm:gap-4 bg-slate-50 px-3 sm:px-4 py-2 rounded-xl border border-slate-100">
-                  <span className="text-[10px] uppercase font-black text-slate-400">Legenda</span>
-                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                    <span className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500"><span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-slate-300 shrink-0"></span> Sem freq.</span>
-                    <span className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500"><span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-red-500 shrink-0"></span> Falta</span>
-                    <span className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500"><span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-green-500 shrink-0"></span> Presença</span>
-                  </div>
-                </div>
-              </div>
-
-              {alunosRelatorio.length > 0 && (
-                <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                  <p className="font-bold text-slate-700">
-                    {momentoRelatorio === 'fechamento' ? 'Fechamento do período letivo' : 'Acompanhamento da carga horária já realizada'}
-                  </p>
-                  <p className="mt-1">
-                    {alunosRelatorio[0].avaliacao.observacao}
-                    {' '}Cada tempo de aula entra na carga horária. Falta justificada não é abonada automaticamente.
-                  </p>
-                  {podeRegistrarFechamento && (
-                    <button
-                      type="button"
-                      onClick={registrarFechamento}
-                      disabled={registrandoDecisao}
-                      className="mt-3 bg-[var(--dd-primary)] text-white px-4 py-2 rounded-lg text-sm font-bold disabled:opacity-60"
-                    >
-                      {registrandoDecisao ? 'Registrando...' : 'Registrar decisão de fechamento'}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <div className="relative mb-4 sm:mb-6">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={buscaAluno}
-                  onChange={(e) => setBuscaAluno(e.target.value)}
-                  placeholder="Pesquisar aluno por nome..."
-                  className="w-full pl-12 pr-4 py-2.5 sm:py-3 bg-[#f8f9fa] border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/10 outline-none"
-                />
-              </div>
-
-              {/* Dica de rolagem horizontal em telas pequenas */}
-              <div className="flex items-center justify-between text-xs text-slate-500 mb-2 md:hidden">
-                <span className="flex items-center gap-1.5 font-medium text-[11px]">
-                  <span className="inline-block animate-pulse">👉</span> Deslize para o lado para ver todas as datas
-                </span>
-              </div>
-
-              <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-inner bg-white">
-                <table className="w-full text-left border-collapse min-w-[700px] sm:min-w-[1000px]">
+            {dataLoading ? (
+              <TableSkeleton rows={6} cols={6} />
+            ) : (
+              <div className="dd-table-wrap overflow-x-auto">
+                <table className="dd-table w-full min-w-[700px] text-left sm:min-w-[1000px]">
                   <thead>
-                    <tr className="bg-[#f0f4f8] text-[var(--dd-primary)] border-b border-slate-200">
-                      <th className="sticky left-0 z-20 bg-[#f0f4f8] px-3 sm:px-4 py-3 font-bold text-[11px] w-12 border-r border-slate-200 text-center">Nº</th>
-                      <th className="sticky left-12 z-20 bg-[#f0f4f8] px-3 sm:px-6 py-3 font-bold text-[11px] min-w-[140px] sm:w-80 border-r border-slate-200 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)]">Nome</th>
+                    <tr>
+                      <th className="sticky left-0 z-20 w-12 border-r border-[var(--dd-border)] bg-[var(--dd-surface-alt)] text-center">Nº</th>
+                      <th className="sticky left-12 z-20 min-w-[140px] border-r border-[var(--dd-border)] bg-[var(--dd-surface-alt)] shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] sm:w-80">Nome</th>
                       {colunasDatas.map(col => {
                         const [data] = col.split('|');
                         return (
-                          <th key={col} className="px-1.5 py-3 font-black text-[10px] text-center border-r border-slate-200 w-11 min-w-[2.75rem] leading-tight tabular-nums">
+                          <th key={col} className="w-11 min-w-[2.75rem] border-r border-[var(--dd-border)] px-1.5 text-center text-[11px] dd-tabular leading-tight">
                             {formatarDiaMes(data)}
                           </th>
                         );
                       })}
-                      <th className="px-3 sm:px-4 py-3 font-bold text-[11px] text-center w-20 sm:w-24 border-r border-slate-200 bg-blue-50">FALTAS</th>
-                      <th className="px-3 sm:px-4 py-3 font-bold text-[11px] text-center w-20 sm:w-24 border-r border-slate-200 bg-blue-50">FREQ.</th>
-                      <th className="px-3 sm:px-4 py-3 font-bold text-[11px] text-center w-20 sm:w-24 bg-blue-50">AUSÊNCIA</th>
+                      <th className="w-20 border-r border-[var(--dd-border)] bg-[var(--dd-primary-soft)] text-center sm:w-24">FALTAS</th>
+                      <th className="w-20 border-r border-[var(--dd-border)] bg-[var(--dd-primary-soft)] text-center sm:w-24">FREQ.</th>
+                      <th className="w-20 bg-[var(--dd-primary-soft)] text-center sm:w-24">AUSÊNCIA</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {alunosFiltrados.map((aluno, idx) => (
-                      <tr key={aluno.id} className="group hover:bg-[#f8faff] transition-colors">
-                        <td className="sticky left-0 z-10 bg-white group-hover:bg-[#f8faff] px-3 sm:px-4 py-3 text-slate-500 font-bold border-r border-slate-100 text-center">{String(idx + 1).padStart(2, '0')}</td>
-                        <td className="sticky left-12 z-10 bg-white group-hover:bg-[#f8faff] px-3 sm:px-6 py-3 font-medium text-slate-700 border-r border-slate-100 truncate max-w-[150px] sm:max-w-none shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)]" title={aluno.nome}>{aluno.nome}</td>
+                      <tr key={aluno.id} className="group">
+                        <td className="sticky left-0 z-10 border-r border-[var(--dd-border)] bg-[var(--dd-surface)] text-center font-semibold dd-tabular text-[var(--dd-ink-subtle)] group-hover:bg-[var(--dd-surface-alt)]">
+                          {String(idx + 1).padStart(2, '0')}
+                        </td>
+                        <td className="sticky left-12 z-10 max-w-[150px] truncate border-r border-[var(--dd-border)] bg-[var(--dd-surface)] font-medium text-[var(--dd-ink)] shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] group-hover:bg-[var(--dd-surface-alt)] sm:max-w-none" title={aluno.nome}>
+                          {aluno.nome}
+                        </td>
                         {colunasDatas.map(col => {
                           const status = aluno.frequencias[col];
                           return (
-                            <td key={col} className="px-1 py-3 text-center border-r border-slate-100 w-11 min-w-[2.75rem]">
-                              <div className={`w-5 h-5 rounded-full mx-auto flex items-center justify-center text-[9px] font-black
-                                  ${status === 'P' ? 'bg-green-500 text-white' :
-                                  status === 'F' ? 'bg-red-500 text-white' :
-                                    'bg-slate-200 text-slate-400'}`}>
+                            <td key={col} className="w-11 min-w-[2.75rem] border-r border-[var(--dd-border)] px-1 text-center">
+                              <div className={`mx-auto flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+                                status === 'P'
+                                  ? 'bg-[var(--dd-success)] text-white'
+                                  : status === 'F'
+                                    ? 'bg-[var(--dd-danger)] text-white'
+                                    : 'bg-[var(--dd-surface-alt)] text-[var(--dd-ink-subtle)]'
+                              }`}>
                                 {status || ''}
                               </div>
                             </td>
                           );
                         })}
-                        <td className="px-3 sm:px-4 py-3 text-center border-r border-slate-100 font-black text-[var(--dd-primary)] bg-[#eef2ff]/30">
-                          <span className="bg-[#eef2ff] px-2 py-0.5 rounded-full border border-blue-100 text-xs">{aluno.totalFaltas}</span>
+                        <td className="border-r border-[var(--dd-border)] bg-[var(--dd-primary-soft)]/50 text-center">
+                          <StatusBadge tone="primary"><span className="dd-tabular">{aluno.totalFaltas}</span></StatusBadge>
                         </td>
-                        <td className="px-3 sm:px-4 py-3 text-center font-black text-white bg-[#eef2ff]/30">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] ${aluno.avaliacao.alerta ? 'bg-red-500' : 'bg-blue-600'}`}>
-                            {aluno.avaliacao.frequenciaExibicao}
-                          </span>
+                        <td className="bg-[var(--dd-primary-soft)]/50 text-center">
+                          <StatusBadge tone={aluno.avaliacao.alerta ? 'danger' : 'success'}>
+                            <span className="dd-tabular">{aluno.avaliacao.frequenciaExibicao}</span>
+                          </StatusBadge>
                         </td>
-                        <td className="px-3 sm:px-4 py-3 text-center text-xs font-bold text-slate-600">{aluno.avaliacao.ausenciaExibicao}</td>
+                        <td className="text-center text-xs font-semibold dd-tabular text-[var(--dd-ink-muted)]">
+                          {aluno.avaliacao.ausenciaExibicao}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </div>
+            )}
           </div>
-        </main>
+        </div>
       </div>
 
       {/* ÁREA DE IMPRESSÃO OFICIAL */}

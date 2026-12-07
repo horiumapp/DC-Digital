@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ChevronDown, Printer, Users } from 'lucide-react';
-import { Link, Navigate } from 'react-router-dom';
+import { ChevronDown, Printer, Users } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
 import { ADMIN_ROLES } from '../constants/authConstants';
@@ -24,6 +24,7 @@ import {
   type TurmaListaAlunos,
 } from '../utils/relatorioListaAlunos';
 import { useToast } from '../components/common/Toast';
+import { EmptyPanel, Skeleton, StatusBadge, TableSkeleton } from '../components/ui/UIPrimitives';
 
 function dataEmissaoHoje(): string {
   return new Date().toLocaleDateString('pt-BR');
@@ -258,7 +259,6 @@ export default function RelatorioListaAlunos() {
     }, 1000);
   };
 
-  const homePath = '/administracao';
   const escolaNome = textoCampoOpcional(escolaInfo?.nome) || turmaSelecionada?.escolaNome || 'Escola';
   const enderecoEscola = textoCampoOpcional(escolaInfo?.distrito);
   const inepEscola = textoCampoOpcional(escolaInfo?.inep);
@@ -274,204 +274,195 @@ export default function RelatorioListaAlunos() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 relative pb-16">
-      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 shadow-sm no-print">
-        <div className="flex items-center gap-4">
-          <Link
-            to={homePath}
-            className="bg-[#eef2ff] text-[var(--dd-primary)] px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Voltar
-          </Link>
-          <div>
-            <h1 className="text-xl font-bold text-[var(--dd-primary)] leading-tight">Lista de alunos</h1>
-            <p className="text-xs text-slate-500 font-medium hidden sm:block">
-              Consulta e impressão da relação de alunos por turma e turno
-            </p>
+    <div className="mx-auto max-w-[1200px] space-y-6 p-4 sm:p-6">
+      <div className="no-print space-y-6">
+        <div className="dd-card p-5 sm:p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dd-border)] pb-4">
+            <div className="flex items-center gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-[var(--dd-ink)]">Lista de alunos</h2>
+                <p className="text-xs text-[var(--dd-ink-muted)]">Consulta e impressão da relação de alunos por turma e turno.</p>
+              </div>
+              <StatusBadge tone="success">Ano: {APP_CONFIG.YEAR}</StatusBadge>
+            </div>
+            <button
+              type="button"
+              onClick={handleImprimir}
+              disabled={loadingAlunos || !hasSearched || alunos.length === 0}
+              className="dd-btn-secondary h-9 gap-2 px-4 text-xs"
+            >
+              <Printer className="h-4 w-4 text-[var(--dd-primary)]" aria-hidden="true" />
+              Imprimir / Salvar PDF
+            </button>
           </div>
-        </div>
-        <span className="bg-emerald-100 text-emerald-700 text-[12px] font-bold px-3 py-1 rounded-full border border-emerald-200">
-          Ano: {APP_CONFIG.YEAR}
-        </span>
-      </div>
 
-      <main className="mx-auto max-w-[1200px] px-4 py-6 sm:p-6 no-print">
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 mb-6">
-          <div className="p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <h2 className="text-xl font-bold text-[var(--dd-primary)]">Filtros</h2>
-              <button
-                type="button"
-                onClick={handleImprimir}
-                disabled={loadingAlunos || !hasSearched || alunos.length === 0}
-                className="inline-flex items-center gap-2 px-5 py-2 bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 rounded-lg text-sm font-semibold hover:bg-[#e0e7ff] transition shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Printer className="w-4 h-4" aria-hidden="true" />
-                Imprimir / Salvar PDF
+          {loadingTurmas ? (
+            <div className="space-y-3" role="status">
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </div>
+          ) : erroTurmas ? (
+            <div className="rounded-xl border border-[var(--dd-danger)]/30 bg-[var(--dd-danger-soft)] px-4 py-3 text-sm text-[var(--dd-danger)]" role="alert">
+              {erroTurmas}
+              <button type="button" onClick={carregarTurmas} className="ml-2 font-semibold underline">
+                Tentar novamente
               </button>
             </div>
-
-            {loadingTurmas ? (
-              <p className="text-sm text-slate-500" role="status">Carregando turmas disponíveis...</p>
-            ) : erroTurmas ? (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
-                {erroTurmas}
-                <button type="button" onClick={carregarTurmas} className="ml-2 font-semibold underline">
-                  Tentar novamente
-                </button>
-              </div>
-            ) : turmas.length === 0 ? (
-              <p className="text-sm text-slate-500" role="status">
-                Nenhuma turma encontrada para a sua escola. Verifique se há turmas cadastradas no ano letivo atual.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-end">
-                {turnosDisponiveis.length > 0 && (
-                  <div className="md:col-span-3">
-                    <label htmlFor="filtro-turno" className="block text-sm font-semibold text-slate-500 mb-1">
-                      Turno
-                    </label>
-                    <div className="relative">
-                      <select
-                        id="filtro-turno"
-                        value={turnoFiltro}
-                        onChange={(e) => setTurnoFiltro(e.target.value)}
-                        className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 pr-10 text-sm font-semibold text-slate-700 focus:border-[var(--dd-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20"
-                      >
-                        <option value="">Todos os turnos</option>
-                        {turnosDisponiveis.map((turno) => (
-                          <option key={turno} value={turno}>{turno}</option>
-                        ))}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                    </div>
-                  </div>
-                )}
-
-                <div className={turnosDisponiveis.length > 0 ? 'md:col-span-6' : 'md:col-span-9'}>
-                  <label htmlFor="filtro-turma" className="block text-sm font-semibold text-slate-500 mb-1">
-                    Turma
+          ) : turmas.length === 0 ? (
+            <EmptyPanel
+              icon={<Users className="h-5 w-5" />}
+              title="Nenhuma turma encontrada"
+              description="Verifique se há turmas cadastradas no ano letivo atual."
+            />
+          ) : (
+            <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+              {turnosDisponiveis.length > 0 && (
+                <div className="md:col-span-3">
+                  <label htmlFor="filtro-turno" className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">
+                    Turno
                   </label>
                   <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                      <Users className="h-5 w-5 text-slate-400" aria-hidden="true" />
-                    </div>
                     <select
-                      id="filtro-turma"
-                      value={selectedTurmaId}
-                      onChange={(e) => {
-                        setSelectedTurmaId(e.target.value);
-                        setHasSearched(false);
-                        setAlunos([]);
-                        setEscolaInfo(null);
-                        setErroAlunos(null);
-                      }}
-                      className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-10 text-sm font-semibold text-slate-700 focus:border-[var(--dd-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20"
+                      id="filtro-turno"
+                      value={turnoFiltro}
+                      onChange={(e) => setTurnoFiltro(e.target.value)}
+                      className="dd-select h-10 pr-9 text-sm font-medium"
                     >
-                      <option value="">Selecione a turma</option>
-                      {turmasFiltradas.map((turma) => (
-                        <option key={turma.id} value={turma.id}>
-                          {turma.nome}{turma.turno ? ` — ${turma.turno}` : ''}
-                        </option>
+                      <option value="">Todos os turnos</option>
+                      {turnosDisponiveis.map((turno) => (
+                        <option key={turno} value={turno}>{turno}</option>
                       ))}
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
                   </div>
-                  {turnoFiltro && turmasFiltradas.length === 0 && (
-                    <p className="mt-2 text-xs text-amber-700">Nenhuma turma neste turno.</p>
-                  )}
                 </div>
+              )}
 
-                <div className="md:col-span-3">
-                  <button
-                    type="button"
-                    onClick={handleExibir}
-                    disabled={!selectedTurmaId || loadingAlunos}
-                    className="w-full rounded-xl bg-[var(--dd-primary)] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#5646b8] disabled:cursor-not-allowed disabled:opacity-50"
+              <div className={turnosDisponiveis.length > 0 ? 'md:col-span-6' : 'md:col-span-9'}>
+                <label htmlFor="filtro-turma" className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">
+                  Turma
+                </label>
+                <div className="relative">
+                  <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
+                  <select
+                    id="filtro-turma"
+                    value={selectedTurmaId}
+                    onChange={(e) => {
+                      setSelectedTurmaId(e.target.value);
+                      setHasSearched(false);
+                      setAlunos([]);
+                      setEscolaInfo(null);
+                      setErroAlunos(null);
+                    }}
+                    className="dd-select h-10 pl-9 pr-9 text-sm font-medium"
                   >
-                    {loadingAlunos ? 'Carregando...' : 'Exibir lista'}
-                  </button>
+                    <option value="">Selecione a turma</option>
+                    {turmasFiltradas.map((turma) => (
+                      <option key={turma.id} value={turma.id}>
+                        {turma.nome}{turma.turno ? ` — ${turma.turno}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
                 </div>
+                {turnoFiltro && turmasFiltradas.length === 0 && (
+                  <p className="mt-1.5 text-xs text-[var(--dd-warning)]">Nenhuma turma neste turno.</p>
+                )}
               </div>
-            )}
-          </div>
+
+              <div className="md:col-span-3">
+                <button
+                  type="button"
+                  onClick={handleExibir}
+                  disabled={!selectedTurmaId || loadingAlunos}
+                  className="dd-btn-primary h-10 w-full px-4 text-sm"
+                >
+                  {loadingAlunos ? 'Carregando...' : 'Exibir lista'}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {hasSearched && (
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="dd-card overflow-hidden">
             {loadingAlunos ? (
-              <div className="px-6 py-12 text-center text-sm text-slate-500" role="status">
-                Carregando relação de alunos...
+              <div className="p-5" role="status">
+                <TableSkeleton rows={6} cols={5} />
               </div>
             ) : erroAlunos ? (
-              <div className="px-6 py-8 text-sm text-rose-700" role="alert">
+              <div className="px-6 py-8 text-sm text-[var(--dd-danger)]" role="alert">
                 {erroAlunos}
               </div>
             ) : !turmaSelecionada ? (
-              <div className="px-6 py-8 text-sm text-amber-700" role="alert">
+              <div className="px-6 py-8 text-sm text-[var(--dd-warning)]" role="alert">
                 A turma selecionada não está disponível para a sua conta.
               </div>
             ) : (
               <>
-                <div className="border-b border-slate-100 bg-slate-50/80 px-6 py-4">
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Escola</p>
-                  <p className="text-base font-bold text-slate-800">{escolaNome}</p>
-                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+                <div className="border-b border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-5 py-4">
+                  <p className="text-xs font-medium text-[var(--dd-ink-subtle)]">Escola</p>
+                  <p className="text-base font-semibold text-[var(--dd-ink)]">{escolaNome}</p>
+                  <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
                     <div>
-                      <span className="text-slate-400 font-semibold">Turma: </span>
-                      <span className="font-bold text-slate-700">{turmaSelecionada.nome}</span>
+                      <span className="text-[var(--dd-ink-subtle)]">Turma: </span>
+                      <span className="font-semibold text-[var(--dd-ink)]">{turmaSelecionada.nome}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 font-semibold">Turno: </span>
-                      <span className="font-bold text-slate-700">{turmaSelecionada.turno || '—'}</span>
+                      <span className="text-[var(--dd-ink-subtle)]">Turno: </span>
+                      <span className="font-semibold text-[var(--dd-ink)]">{turmaSelecionada.turno || '—'}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 font-semibold">Ensino: </span>
-                      <span className="font-bold text-slate-700">{turmaSelecionada.ensino || '—'}</span>
+                      <span className="text-[var(--dd-ink-subtle)]">Ensino: </span>
+                      <span className="font-semibold text-[var(--dd-ink)]">{turmaSelecionada.ensino || '—'}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 font-semibold">Fase: </span>
-                      <span className="font-bold text-slate-700">{turmaSelecionada.fase || '—'}</span>
+                      <span className="text-[var(--dd-ink-subtle)]">Fase: </span>
+                      <span className="font-semibold text-[var(--dd-ink)]">{turmaSelecionada.fase || '—'}</span>
                     </div>
                   </div>
-                  <p className="mt-3 text-sm font-semibold text-[var(--dd-primary)]">
+                  <p className="mt-3 text-xs font-semibold dd-tabular text-[var(--dd-primary)]">
                     {alunos.length} {alunos.length === 1 ? 'aluno encontrado' : 'alunos encontrados'}
                   </p>
                 </div>
 
                 {alunos.length === 0 ? (
-                  <div className="px-6 py-12 text-center text-sm text-slate-500" role="status">
-                    Nenhum aluno encontrado nesta turma.
+                  <div className="p-6" role="status">
+                    <EmptyPanel
+                      icon={<Users className="h-5 w-5" />}
+                      title="Nenhum aluno encontrado nesta turma"
+                    />
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left">
+                    <table className="dd-table w-full text-left">
                       <thead>
-                        <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
-                          <th scope="col" className="px-4 py-3 w-16">Nº</th>
-                          <th scope="col" className="px-4 py-3">Código</th>
-                          <th scope="col" className="px-4 py-3">Nome do aluno</th>
-                          <th scope="col" className="px-4 py-3">Nascimento</th>
-                          <th scope="col" className="px-4 py-3">Situação</th>
+                        <tr>
+                          <th scope="col" className="w-16">Nº</th>
+                          <th scope="col">Código</th>
+                          <th scope="col">Nome do aluno</th>
+                          <th scope="col">Nascimento</th>
+                          <th scope="col">Situação</th>
                         </tr>
                       </thead>
                       <tbody>
                         {alunos.map((aluno, index) => (
-                          <tr key={aluno.id} className="border-b border-slate-50 last:border-0">
-                            <td className="px-4 py-3 text-sm font-semibold text-slate-400">
+                          <tr key={aluno.id}>
+                            <td className="font-semibold dd-tabular text-[var(--dd-ink-subtle)]">
                               {formatarNumeroLista(index + 1)}
                             </td>
-                            <td className="px-4 py-3 text-sm font-medium text-slate-600">
+                            <td className="font-mono text-xs font-medium dd-tabular text-[var(--dd-ink-muted)]">
                               {formatarCodigoAluno(aluno.matricula)}
                             </td>
-                            <td className="px-4 py-3 text-sm font-semibold text-slate-800 uppercase">
+                            <td className="font-semibold uppercase text-[var(--dd-ink)]">
                               {aluno.nome}
                             </td>
-                            <td className="px-4 py-3 text-sm text-slate-600">
+                            <td className="text-xs dd-tabular text-[var(--dd-ink-muted)]">
                               {formatarDataNascimentoLista(aluno.data_nascimento)}
                             </td>
-                            <td className="px-4 py-3 text-sm font-semibold text-slate-700">
-                              {mapearSituacaoAluno(aluno.status)}
+                            <td>
+                              <StatusBadge tone="neutral">
+                                {mapearSituacaoAluno(aluno.status)}
+                              </StatusBadge>
                             </td>
                           </tr>
                         ))}
@@ -483,11 +474,7 @@ export default function RelatorioListaAlunos() {
             )}
           </div>
         )}
-      </main>
-
-      <footer className="mt-4 pb-10 text-center text-slate-400 text-xs no-print">
-        © {APP_CONFIG.YEAR} Diário Digital - Sistema de Gestão Escolar
-      </footer>
+      </div>
 
       {turmaSelecionada && hasSearched && alunos.length > 0 && (
         <div id="printable-relatorio" aria-hidden="true" style={{ display: 'none' }}>

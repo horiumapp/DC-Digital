@@ -10,6 +10,7 @@ import { APP_CONFIG, getBimestreAtual } from '../config/appConfig';
 import { getBimestreNumero } from '../utils/dateUtils';
 import { classeElipseNota, corNota, limitePontosBimestre } from '../utils/corNota';
 import { getEscolaLogo, LOGO_PADRAO_SEMED } from '../utils/escolaUtils';
+import { Modal, StatusBadge } from '../components/ui/UIPrimitives';
 
 export default function AparataDetalhes() {
   const { turmaAtiva, alunos, avaliacoes, lancamentos, fechamentos, salvarFechamento } = useTurma();
@@ -306,149 +307,162 @@ export default function AparataDetalhes() {
       Boolean(_user?.escola_id && turmaAtiva?.escola_id && _user.escola_id === turmaAtiva.escola_id));
 
   return (
-    <div className="min-h-screen bg-slate-50 relative">
-      <div className="relative z-10 p-8 max-w-7xl mx-auto space-y-6 no-print">
-        <div className="max-w-[1400px] mx-auto p-4 space-y-4">
-
-          {/* Header */}
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+      <div className="no-print space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => navigate(-1)}
-              className="flex items-center gap-1 px-4 py-2 bg-[#eef2ff] text-[var(--dd-primary)] text-sm font-bold rounded-xl border border-blue-100 hover:bg-[#e0e7ff] transition shadow-sm cursor-pointer"
+              className="dd-btn-secondary h-9 gap-1.5 px-3 text-xs"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="h-4 w-4" />
               Voltar
             </button>
-            <h2 className="text-xl font-medium text-slate-700 flex items-center gap-2">
-              Detalhes da Movimentação
-              <span className="bg-emerald-100 text-emerald-800 text-sm font-bold px-3 py-1 rounded">Ano: {APP_CONFIG.YEAR}</span>
-              <span className="bg-[#eef2ff] text-[var(--dd-primary)] text-sm font-bold px-3 py-1 rounded">Período: {bimestreInfo.id}</span>
+            <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--dd-ink)] sm:text-xl">
+              Detalhes da movimentação
             </h2>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge tone="success">Ano: {APP_CONFIG.YEAR}</StatusBadge>
+            <StatusBadge tone="primary">Período: {bimestreInfo.id}</StatusBadge>
+          </div>
+        </div>
 
-          {/* Main Card */}
-          <div className="bg-white/70 rounded-2xl p-6 border border-slate-200 space-y-6">
+        <div className="dd-card space-y-6 p-5 sm:p-6">
+          <TurmaHeaderInfo turmaAtiva={turmaAtiva} />
 
-            {/* Info da Turma */}
-            <TurmaHeaderInfo turmaAtiva={turmaAtiva} />
-
-            {/* Seção Detalhes da Movimentação */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-bold text-slate-700">Detalhes da Movimentação</h3>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => window.print()}
-                    className="flex items-center gap-2 bg-[var(--dd-primary)] text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-[var(--dd-primary-hover)] transition shadow-md shadow-[var(--dd-primary)]/20 active:scale-95"
-                  >
-                    <Printer className="w-4 h-4" />
-                    Imprimir
-                  </button>
-                  {!isAparataFechada && (
-                    <button
-                      onClick={handleFecharAparata}
-                      className="flex items-center gap-2 bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-800 transition"
-                    >
-                      Fechar aparata
-                    </button>
-                  )}
-                  {isAparataFechada && canReabrir && (
-                    <button
-                      onClick={handleReabrirAparata}
-                      className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-700 transition"
-                    >
-                      Reabrir aparata
-                    </button>
-                  )}
-                </div>
+          <div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-base font-semibold text-[var(--dd-ink)]">Detalhes da movimentação</h3>
+                <StatusBadge tone={isAparataFechada ? 'danger' : 'success'}>
+                  {isAparataFechada ? 'FECHADA' : 'ABERTURA'}
+                </StatusBadge>
               </div>
-
-              {/* Campos de detalhe */}
-              <div className="grid grid-cols-4 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Período</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">{periodo}</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Componente</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50 font-bold">{componenteAtivo}</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Ensino</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">{turmaAtiva.ensino}</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Fase/Turma</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">{turmaAtiva.fase}</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Mês(es)</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">{meses}</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Ano letivo</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">{APP_CONFIG.YEAR}</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Data</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">{dataHoje}</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Operação</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">ABERTURA</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Aulas dadas</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">{aulasDadas}</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1" title="Quantidade real de avaliações feitas no bimestre">Qtde de AVs Feitas</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">{avsFeitas}</div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Usuário</label>
-                  <div className="border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 bg-slate-50">{turmaAtiva.professor}</div>
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="dd-btn-primary h-9 gap-2 px-4 text-xs"
+                >
+                  <Printer className="h-4 w-4" />
+                  Imprimir
+                </button>
+                {!isAparataFechada && (
+                  <button
+                    type="button"
+                    onClick={handleFecharAparata}
+                    className="dd-btn-secondary h-9 gap-2 px-4 text-xs"
+                  >
+                    <Lock className="h-3.5 w-3.5" />
+                    Fechar aparata
+                  </button>
+                )}
+                {isAparataFechada && canReabrir && (
+                  <button
+                    type="button"
+                    onClick={handleReabrirAparata}
+                    className="dd-btn-secondary h-9 gap-2 border-[var(--dd-success)]/40 bg-[var(--dd-success-soft)] px-4 text-xs text-[var(--dd-success)]"
+                  >
+                    <Unlock className="h-3.5 w-3.5" />
+                    Reabrir aparata
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Tabela de Alunos */}
-            <div>
-              <div className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Pesquisar aluno..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-[var(--dd-primary)] font-bold focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10"
-                />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Período</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm text-[var(--dd-ink)]">{periodo}</div>
               </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Componente</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm font-semibold text-[var(--dd-ink)]">{componenteAtivo}</div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Ensino</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm text-[var(--dd-ink)]">{turmaAtiva.ensino}</div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Fase/Turma</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm text-[var(--dd-ink)]">{turmaAtiva.fase}</div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Mês(es)</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm text-[var(--dd-ink)]">{meses}</div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Ano letivo</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm dd-tabular text-[var(--dd-ink)]">{APP_CONFIG.YEAR}</div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Data</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm dd-tabular text-[var(--dd-ink)]">{dataHoje}</div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Operação</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm font-semibold text-[var(--dd-ink)]">
+                  {isAparataFechada ? 'FECHADA' : 'ABERTURA'}
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Aulas dadas</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm font-semibold dd-tabular text-[var(--dd-ink)]">{aulasDadas}</div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]" title="Quantidade real de avaliações feitas no bimestre">Qtde de AVs Feitas</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm font-semibold dd-tabular text-[var(--dd-ink)]">{avsFeitas}</div>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-subtle)]">Usuário</label>
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3 py-2 text-sm text-[var(--dd-ink)]">{turmaAtiva.professor}</div>
+              </div>
+            </div>
+          </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50 border-b border-slate-200">
+          <div>
+            <div className="relative mb-3">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+              <input
+                type="text"
+                placeholder="Pesquisar aluno..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="dd-input h-10 pl-9 text-sm"
+              />
+            </div>
+
+            <div className="dd-table-wrap">
+              <div className="overflow-x-auto">
+                <table className="dd-table w-full text-left text-sm">
+                  <thead>
                     <tr>
-                      <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase w-12">Nº</th>
-                      <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase">Nome</th>
-                      <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase">Matrícula</th>
-                      <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase">Soma Parcial</th>
-                      <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase">Faltas</th>
+                      <th className="w-12">Nº</th>
+                      <th>Nome</th>
+                      <th>Matrícula</th>
+                      <th>Soma parcial</th>
+                      <th>Faltas</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {alunosFiltrados.map((aluno, i) => (
-                      <tr key={aluno.id} className={`border-b border-slate-100 hover:bg-slate-50 transition ${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}>
-                        <td className="px-4 py-2.5 text-slate-500 text-sm font-bold tabular-nums">{String(aluno.n).padStart(2, '0')}</td>
-                        <td className="px-4 py-2.5 text-[var(--dd-primary)] font-bold text-sm hover:underline cursor-pointer">{aluno.nome}</td>
-                        <td className="px-4 py-2.5 text-slate-700 text-sm font-mono uppercase">{aluno.matricula}</td>
-                        <td className="px-4 py-2.5">
-                          <span className={`inline-block text-white text-xs font-bold px-2.5 py-0.5 rounded-full min-w-[42px] text-center ${classeElipseNota(parseFloat(aluno.somaParcial.replace(',', '.')), limitePontosBimestre(targetBimestreNum))}`}>
+                    {alunosFiltrados.map((aluno) => (
+                      <tr key={aluno.id}>
+                        <td className="font-semibold dd-tabular text-[var(--dd-ink-subtle)]">{String(aluno.n).padStart(2, '0')}</td>
+                        <td className="cursor-pointer font-semibold text-[var(--dd-primary)] hover:underline">{aluno.nome}</td>
+                        <td className="font-mono text-xs uppercase dd-tabular text-[var(--dd-ink-muted)]">{aluno.matricula}</td>
+                        <td>
+                          <span className={`inline-block min-w-[42px] rounded-full px-2.5 py-0.5 text-center text-xs font-bold text-white dd-tabular ${classeElipseNota(parseFloat(aluno.somaParcial.replace(',', '.')), limitePontosBimestre(targetBimestreNum))}`}>
                             {aluno.somaParcial}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5">
-                          <span className={`inline-block text-xs font-bold px-2.5 py-0.5 rounded-full min-w-[32px] text-center ${aluno.faltas > 0 ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-50'}`}>
+                        <td>
+                          <span className={`inline-block min-w-[32px] rounded-full border px-2.5 py-0.5 text-center text-xs font-bold dd-tabular ${
+                            aluno.faltas > 0
+                              ? 'border-[var(--dd-danger)]/30 bg-[var(--dd-danger-soft)] text-[var(--dd-danger)]'
+                              : 'border-[var(--dd-primary)]/20 bg-[var(--dd-primary-soft)] text-[var(--dd-primary)]'
+                          }`}>
                             {aluno.faltas}
                           </span>
                         </td>
@@ -456,180 +470,159 @@ export default function AparataDetalhes() {
                     ))}
                   </tbody>
                 </table>
+              </div>
 
-                {/* Paginação */}
-                <div className="px-4 py-3 bg-white border-t border-slate-200 flex items-center justify-between text-sm text-slate-500">
-                  <span>
-                    Mostrando de 1 até {alunosFiltrados.length} de{' '}
-                    <span className="font-bold text-slate-700">{alunosFiltrados.length}</span> registros
-                    &nbsp;&nbsp;Mostrar{' '}
-                    <select defaultValue="100" className="border border-slate-300 rounded px-1 py-0.5 text-xs bg-white ml-1 mr-1">
-                      <option value="10">10</option>
-                      <option value="25">25</option>
-                      <option value="100">100</option>
-                    </select>{' '}
-                    registros
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <button className="px-3 py-1 border border-slate-200 rounded text-xs text-slate-500 hover:bg-slate-50 transition disabled:opacity-40" disabled>
-                      ← Anterior
-                    </button>
-                    <button className="px-3 py-1 bg-[var(--dd-primary)] text-white rounded-lg text-xs font-bold">1</button>
-                    <button className="px-3 py-1 border border-slate-200 rounded text-xs text-slate-500 hover:bg-slate-50 transition disabled:opacity-40" disabled>
-                      Seguinte →
-                    </button>
-                  </div>
-                </div>
+              <div className="flex items-center justify-between border-t border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-4 py-2.5 text-xs text-[var(--dd-ink-muted)]">
+                <span className="dd-tabular">
+                  Exibindo <strong className="text-[var(--dd-ink)]">{alunosFiltrados.length}</strong> {alunosFiltrados.length === 1 ? 'aluno' : 'alunos'}
+                </span>
               </div>
             </div>
-
           </div>
         </div>
       </div>
 
-      {/* Modal de Confirmação de Fechamento */}
-      {isFecharModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in no-print">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                <Lock className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-slate-800">Fechar Aparata</h3>
-                <p className="text-xs text-slate-500 font-medium">
-                  {periodo} • {componenteAtivo}
-                </p>
-              </div>
-            </div>
-
-            <p className="text-sm text-slate-600">
-              Tem certeza que deseja fechar a aparata do <strong>{periodo}</strong> ({componenteAtivo})? 
-              Após o fechamento, não será mais possível lançar novas frequências, conteúdos ou notas para este período até que seja reaberta pela gestão.
-            </p>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsFecharModalOpen(false)}
-                disabled={fechando}
-                className="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarFechamento}
-                disabled={fechando}
-                className="px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-900 text-white shadow-md transition flex items-center gap-2 cursor-pointer"
-              >
-                {fechando ? 'Fechando...' : 'Confirmar Fechamento'}
-              </button>
-            </div>
+      <Modal
+        isOpen={isFecharModalOpen}
+        onClose={() => !fechando && setIsFecharModalOpen(false)}
+        title="Fechar Aparata"
+        description={`${periodo} · ${componenteAtivo}`}
+        icon={<Lock className="h-5 w-5" />}
+        size="sm"
+        footer={
+          <div className="flex w-full items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setIsFecharModalOpen(false)}
+              disabled={fechando}
+              className="dd-btn-secondary h-9 px-4 text-xs"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmarFechamento}
+              disabled={fechando}
+              className="dd-btn-primary h-9 px-4 text-xs"
+            >
+              {fechando ? 'Fechando...' : 'Confirmar Fechamento'}
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <p className="text-sm text-[var(--dd-ink-muted)]">
+          Tem certeza que deseja fechar a aparata do <strong className="text-[var(--dd-ink)]">{periodo}</strong> ({componenteAtivo})?
+          Após o fechamento, não será mais possível lançar novas frequências, conteúdos ou notas para este período até que seja reaberta pela gestão.
+        </p>
+      </Modal>
 
-      {/* Modal de Confirmação de Reabertura Granular */}
-      {isReabrirModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in no-print">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <Unlock className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-slate-800">Reabrir Aparata</h3>
-                <p className="text-xs text-slate-500 font-medium">
-                  {periodo} • {turmaAtiva.fase}
-                </p>
-              </div>
-            </div>
+      <Modal
+        isOpen={isReabrirModalOpen}
+        onClose={() => !reabrindo && setIsReabrirModalOpen(false)}
+        title="Reabrir Aparata"
+        description={`${periodo} · ${turmaAtiva.fase}`}
+        icon={<Unlock className="h-5 w-5" />}
+        size="md"
+        footer={
+          <div className="flex w-full items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setIsReabrirModalOpen(false)}
+              disabled={reabrindo}
+              className="dd-btn-secondary h-9 px-4 text-xs"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmarReabertura}
+              disabled={reabrindo}
+              className="dd-btn-primary h-9 px-4 text-xs"
+            >
+              {reabrindo ? 'Reabrindo...' : 'Confirmar Reabertura'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--dd-ink-muted)]">
+            Selecione o escopo da reabertura para permitir novos lançamentos e correções pelo professor:
+          </p>
 
-            <p className="text-sm text-slate-600">
-              Selecione o escopo da reabertura para permitir novos lançamentos e correções pelo professor:
-            </p>
-
-            <div className="space-y-3">
-              <label className={`flex flex-col gap-2 p-3.5 rounded-xl border cursor-pointer transition ${escopoReabertura === 'COMPONENTE' ? 'border-emerald-500 bg-emerald-50/40 text-emerald-950' : 'border-slate-200 hover:bg-slate-50 text-slate-700'}`}>
-                <div className="flex items-start gap-3">
-                  <input
-                    type="radio"
-                    name="escopo-reabertura"
-                    checked={escopoReabertura === 'COMPONENTE'}
-                    onChange={() => setEscopoReabertura('COMPONENTE')}
-                    className="mt-1 text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <div className="space-y-0.5">
-                    <span className="text-sm font-bold block">
-                      Apenas uma disciplina específica (Recomendado)
-                    </span>
-                    <span className="text-xs text-slate-500 block">
-                      Reabre apenas o diário deste componente curricular para correções pontuais. As demais disciplinas continuam fechadas.
-                    </span>
-                  </div>
-                </div>
-
-                {escopoReabertura === 'COMPONENTE' && (
-                  <div className="mt-1 ml-7">
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Qual disciplina deseja reabrir?</label>
-                    <select
-                      value={disciplinaEscolhidaReabrir}
-                      onChange={(e) => setDisciplinaEscolhidaReabrir(e.target.value)}
-                      className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm font-bold text-[var(--dd-primary)]"
-                    >
-                      {disciplinasTurma.length > 0 ? (
-                        disciplinasTurma.map(d => (
-                          <option key={d} value={d}>{d}</option>
-                        ))
-                      ) : (
-                        <option value={componenteAtivo}>{componenteAtivo}</option>
-                      )}
-                    </select>
-                  </div>
-                )}
-              </label>
-
-              <label className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${escopoReabertura === 'TODAS' ? 'border-blue-500 bg-blue-50/40 text-blue-950' : 'border-slate-200 hover:bg-slate-50 text-slate-700'}`}>
+          <div className="space-y-3">
+            <label
+              className={`flex cursor-pointer flex-col gap-2 rounded-xl border p-3.5 transition-colors ${
+                escopoReabertura === 'COMPONENTE'
+                  ? 'border-[var(--dd-success)] bg-[var(--dd-success-soft)]'
+                  : 'border-[var(--dd-border)] hover:border-[var(--dd-border-strong)]'
+              }`}
+            >
+              <div className="flex items-start gap-3">
                 <input
                   type="radio"
                   name="escopo-reabertura"
-                  checked={escopoReabertura === 'TODAS'}
-                  onChange={() => setEscopoReabertura('TODAS')}
-                  className="mt-1 text-blue-600 focus:ring-blue-500"
+                  checked={escopoReabertura === 'COMPONENTE'}
+                  onChange={() => setEscopoReabertura('COMPONENTE')}
+                  className="mt-1 h-4 w-4 text-[var(--dd-success)]"
                 />
                 <div className="space-y-0.5">
-                  <span className="text-sm font-bold block">
-                    Todas as disciplinas da turma
+                  <span className="block text-sm font-semibold text-[var(--dd-ink)]">
+                    Apenas uma disciplina específica (Recomendado)
                   </span>
-                  <span className="text-xs text-slate-500 block">
-                    Reabre todos os componentes curriculares desta turma para o {periodo} (ideal após conselho de classe geral).
+                  <span className="block text-xs text-[var(--dd-ink-muted)]">
+                    Reabre apenas o diário deste componente curricular para correções pontuais. As demais disciplinas continuam fechadas.
                   </span>
                 </div>
-              </label>
-            </div>
+              </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsReabrirModalOpen(false)}
-                disabled={reabrindo}
-                className="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarReabertura}
-                disabled={reabrindo}
-                className="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition flex items-center gap-2 cursor-pointer"
-              >
-                {reabrindo ? 'Reabrindo...' : 'Confirmar Reabertura'}
-              </button>
-            </div>
+              {escopoReabertura === 'COMPONENTE' && (
+                <div className="ml-7 mt-1">
+                  <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-muted)]">
+                    Qual disciplina deseja reabrir?
+                  </label>
+                  <select
+                    value={disciplinaEscolhidaReabrir}
+                    onChange={(e) => setDisciplinaEscolhidaReabrir(e.target.value)}
+                    className="dd-select h-9 text-sm"
+                  >
+                    {disciplinasTurma.length > 0 ? (
+                      disciplinasTurma.map(d => (
+                        <option key={d} value={d}>{d}</option>
+                      ))
+                    ) : (
+                      <option value={componenteAtivo}>{componenteAtivo}</option>
+                    )}
+                  </select>
+                </div>
+              )}
+            </label>
+
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
+                escopoReabertura === 'TODAS'
+                  ? 'border-[var(--dd-primary)] bg-[var(--dd-primary-soft)]'
+                  : 'border-[var(--dd-border)] hover:border-[var(--dd-border-strong)]'
+              }`}
+            >
+              <input
+                type="radio"
+                name="escopo-reabertura"
+                checked={escopoReabertura === 'TODAS'}
+                onChange={() => setEscopoReabertura('TODAS')}
+                className="mt-1 h-4 w-4 text-[var(--dd-primary)]"
+              />
+              <div className="space-y-0.5">
+                <span className="block text-sm font-semibold text-[var(--dd-ink)]">
+                  Todas as disciplinas da turma
+                </span>
+                <span className="block text-xs text-[var(--dd-ink-muted)]">
+                  Reabre todos os componentes curriculares desta turma para o {periodo} (ideal após conselho de classe geral).
+                </span>
+              </div>
+            </label>
           </div>
         </div>
-      )}
+      </Modal>
 
       <div id="printable-aparata" aria-hidden="true" style={{ display: 'none' }}>
         <style dangerouslySetInnerHTML={{ __html: `

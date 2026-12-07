@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { ArrowLeft, Printer, Download, Users, GraduationCap, ChevronDown, AlertCircle } from 'lucide-react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Printer, Download, Users, GraduationCap, ChevronDown, AlertCircle } from 'lucide-react';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
 import { supabase } from '../lib/supabase';
@@ -21,6 +21,7 @@ import {
 import { useToast } from '../components/common/Toast';
 import { useTurma } from '../contexts/TurmaContext';
 import { ADMIN_ROLES } from '../constants/authConstants';
+import { EmptyPanel, Skeleton, StatusBadge } from '../components/ui/UIPrimitives';
 
 interface TurmaOpcao {
   id: string;
@@ -464,76 +465,60 @@ export default function RelatorioBoletins() {
     }
   };
 
-  const homePath = user?.role === 'PROFESSOR' ? '/turmas' : '/administracao';
-
   // Apenas secretário, gestor e administrador podem visualizar/imprimir boletins escolares oficiais
   if (user && !ADMIN_ROLES.includes(user.role)) {
     return <Navigate to="/turmas" replace />;
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16 print:min-h-0 print:bg-white print:p-0">
-      {/* SubHeader / Navegação Superior */}
-      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 shadow-sm no-print">
-        <div className="flex items-center gap-4">
-          <Link
-            to={homePath}
-            className="bg-[#eef2ff] text-[var(--dd-primary)] px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" /> Voltar
-          </Link>
-          <div>
-            <h1 className="text-xl font-bold text-[var(--dd-primary)] flex items-center gap-2 leading-tight">
-              Boletins Escolares
-            </h1>
-            <p className="text-xs text-slate-500 font-medium hidden sm:block">
-              Emissão e impressão oficial em folhas A4 individuais ou em lote
-            </p>
+    <div className="space-y-6 pb-12 print:min-h-0 print:bg-white print:p-0">
+      <div className="no-print mx-auto max-w-7xl space-y-5 px-4 pt-4 sm:px-6">
+        <div className="dd-card space-y-5 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--dd-border)] pb-4">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--dd-ink)]">Boletins escolares</h2>
+              <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+                Emissão e impressão oficial em folhas A4 individuais ou em lote.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => void handleSalvarPdf()}
+                disabled={loadingDados || salvandoPdf || boletinsFiltrados.length === 0}
+                className="dd-btn-secondary h-9 gap-2 px-4 text-xs"
+                title="Salvar boletins em PDF padronizado"
+              >
+                <Download className="h-4 w-4 text-[var(--dd-primary)]" />
+                <span>{salvandoPdf ? 'Gerando PDF…' : 'Salvar PDF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleImprimir}
+                disabled={loadingDados || salvandoPdf || boletinsFiltrados.length === 0}
+                className="dd-btn-primary h-9 gap-2 px-4 text-xs"
+                title="Imprimir boletins visualizados"
+              >
+                <Printer className="h-4 w-4" />
+                <span>
+                  Imprimir {boletinsFiltrados.length > 1 ? `turma (${boletinsFiltrados.length})` : 'boletim'}
+                </span>
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => void handleSalvarPdf()}
-            disabled={loadingDados || salvandoPdf || boletinsFiltrados.length === 0}
-            className="flex items-center gap-2 px-5 py-2.5 bg-white text-[var(--dd-primary)] border border-[var(--dd-primary)] rounded-xl text-sm font-bold hover:bg-[#f5f3ff] transition-all shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            title="Salvar boletins em PDF padronizado"
-          >
-            <Download className="w-4 h-4" />
-            <span>{salvandoPdf ? 'Gerando PDF…' : 'Salvar PDF'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleImprimir}
-            disabled={loadingDados || salvandoPdf || boletinsFiltrados.length === 0}
-            className="flex items-center gap-2 px-6 py-2.5 bg-[var(--dd-primary)] text-white rounded-xl text-sm font-bold hover:bg-[var(--dd-primary-hover)] transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            title="Imprimir boletins visualizados"
-          >
-            <Printer className="w-4 h-4" />
-            <span>
-              Imprimir {boletinsFiltrados.length > 1 ? `Turma (${boletinsFiltrados.length})` : 'Boletim'}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Barra de Filtros e Seleção */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-4 no-print">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-            {/* Seletor de Turma */}
-            <div className="md:col-span-6 space-y-1.5">
-              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-blue-600" />
-                Turma da Escola
+          <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+            <div className="space-y-1.5 md:col-span-6">
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--dd-ink-muted)]">
+                <Users className="h-4 w-4 text-[var(--dd-primary)]" />
+                Turma da escola
               </label>
               <div className="relative">
                 <select
                   value={selectedTurmaId}
                   onChange={(e) => handleMudarTurma(e.target.value)}
                   disabled={loadingTurmas || turmas.length === 0}
-                  className="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-[var(--dd-primary)] focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] appearance-none cursor-pointer transition disabled:opacity-50"
+                  className="dd-select h-10 pr-10 text-sm font-medium"
                 >
                   {turmas.length === 0 ? (
                     <option value="">Nenhuma turma disponível</option>
@@ -545,25 +530,24 @@ export default function RelatorioBoletins() {
                     ))
                   )}
                 </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
               </div>
             </div>
 
-            {/* Seletor de Aluno */}
-            <div className="md:col-span-6 space-y-1.5">
-              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4 text-emerald-600" />
-                Estudante / Emissão
+            <div className="space-y-1.5 md:col-span-6">
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--dd-ink-muted)]">
+                <GraduationCap className="h-4 w-4 text-[var(--dd-success)]" />
+                Estudante / emissão
               </label>
               <div className="relative">
                 <select
                   value={selectedAlunoId}
                   onChange={(e) => handleMudarAluno(e.target.value)}
                   disabled={loadingDados || boletins.length === 0}
-                  className="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-[var(--dd-primary)] focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] appearance-none cursor-pointer transition disabled:opacity-50"
+                  className="dd-select h-10 pr-10 text-sm font-medium"
                 >
                   <option value="">
-                    📄 Turma Completa em Lote (Todos os {boletins.length} alunos)
+                    Turma completa em lote (Todos os {boletins.length} alunos)
                   </option>
                   {boletins.map((b) => (
                     <option key={b.alunoData.id} value={b.alunoData.id}>
@@ -571,29 +555,24 @@ export default function RelatorioBoletins() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
               </div>
             </div>
           </div>
 
-          {/* Badges de Resumo e Instruções */}
           {turmaAtual && (
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--dd-border)] pt-3 text-xs text-[var(--dd-ink-muted)]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="bg-blue-50 text-[var(--dd-primary)] px-3 py-1 rounded-lg border border-blue-100">
-                  <strong>Turma:</strong> {turmaAtual.nome}
-                </span>
-                <span className="bg-slate-100 text-slate-700 px-3 py-1 rounded-lg border border-slate-200">
-                  <strong>Turno:</strong> {turmaAtual.turno}
-                </span>
-                <span className="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-lg border border-emerald-100">
-                  <strong>Total:</strong> {boletins.length} estudante(s)
-                </span>
+                <StatusBadge tone="primary">Turma: {turmaAtual.nome}</StatusBadge>
+                <StatusBadge tone="neutral">Turno: {turmaAtual.turno}</StatusBadge>
+                <StatusBadge tone="success">
+                  Total: {boletins.length} estudante(s)
+                </StatusBadge>
               </div>
-              <p className="text-[11px] text-slate-400 italic">
-                {selectedAlunoId 
-                  ? 'Visualizando boletim individual selecionado' 
-                  : 'Ao imprimir a turma completa, cada boletim será impresso em sua própria folha A4 com quebra de página automática.'}
+              <p className="text-xs text-[var(--dd-ink-subtle)]">
+                {selectedAlunoId
+                  ? 'Visualizando boletim individual selecionado.'
+                  : 'Ao imprimir a turma completa, cada boletim sai em sua própria folha A4.'}
               </p>
             </div>
           )}
@@ -601,40 +580,42 @@ export default function RelatorioBoletins() {
       </div>
 
       {/* Conteúdo Principal / Visualização dos Boletins */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 mt-4 print:max-w-none print:m-0 print:p-0">
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 print:m-0 print:max-w-none print:p-0">
         {loadingDados ? (
-          <div className="p-16 text-center bg-white rounded-2xl border border-slate-200 shadow-sm no-print">
-            <div className="animate-spin w-10 h-10 border-4 border-[var(--dd-primary)] border-t-transparent rounded-full mx-auto mb-4"></div>
-            <p className="text-slate-600 font-bold text-base">Consolidando notas, frequências e dados dos alunos...</p>
-            <p className="text-slate-400 text-xs mt-1">Isso levará apenas alguns segundos.</p>
+          <div className="dd-card no-print space-y-4 p-8">
+            <Skeleton className="h-6 w-1/3" />
+            <Skeleton className="h-72 w-full rounded-xl" />
           </div>
         ) : boletinsFiltrados.length === 0 ? (
-          <div className="p-16 text-center bg-white rounded-2xl border border-dashed border-slate-300 shadow-sm no-print">
-            <AlertCircle className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-slate-700">Nenhum aluno encontrado para esta turma</h3>
-            <p className="text-xs text-slate-500 mt-1">Verifique se os alunos já foram matriculados nesta turma.</p>
+          <div className="no-print">
+            <EmptyPanel
+              icon={<AlertCircle className="h-5 w-5" />}
+              title="Nenhum aluno encontrado para esta turma"
+              description="Verifique se os alunos já foram matriculados nesta turma."
+            />
           </div>
         ) : (
-          <div id="boletim-impressao-area" className="space-y-8 print:space-y-0">
-            {boletinsFiltrados.map((item, index) => {
-              const isLast = index === boletinsFiltrados.length - 1;
-              return (
-                <div key={item.alunoData.id} className="relative boletim-wrapper">
-                  {/* Indicador na tela para navegação amigável (oculto na impressão) */}
-                  <div className="no-print max-w-[21cm] mx-auto mb-2 flex items-center justify-between px-2 text-xs font-bold text-slate-400">
-                    <span>Aluno {index + 1} de {boletinsFiltrados.length}</span>
-                    <span className="uppercase text-[var(--dd-primary)]">{item.alunoData.nome}</span>
-                  </div>
+          <div className="overflow-x-auto pb-4 print:overflow-visible print:pb-0">
+            <div id="boletim-impressao-area" className="min-w-fit space-y-8 print:space-y-0">
+              {boletinsFiltrados.map((item, index) => {
+                const isLast = index === boletinsFiltrados.length - 1;
+                return (
+                  <div key={item.alunoData.id} className="boletim-wrapper relative">
+                    <div className="no-print mx-auto mb-2 flex max-w-[21cm] items-center justify-between px-2 text-xs font-medium text-[var(--dd-ink-muted)]">
+                      <span className="dd-tabular">Aluno {index + 1} de {boletinsFiltrados.length}</span>
+                      <span className="font-semibold text-[var(--dd-primary)]">{item.alunoData.nome}</span>
+                    </div>
 
-                  <BoletimDocumento
-                    alunoData={item.alunoData}
-                    notas={item.notas}
-                    frequencias={item.frequencias}
-                    pageBreak={boletinsFiltrados.length > 1 && !isLast}
-                  />
-                </div>
-              );
-            })}
+                    <BoletimDocumento
+                      alunoData={item.alunoData}
+                      notas={item.notas}
+                      frequencias={item.frequencias}
+                      pageBreak={boletinsFiltrados.length > 1 && !isLast}
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </main>

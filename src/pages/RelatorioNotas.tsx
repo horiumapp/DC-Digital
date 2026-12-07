@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, ChevronDown, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChevronDown, Printer, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
 import {
@@ -21,6 +20,7 @@ import { useToast } from '../components/common/Toast';
 import { classeElipseNota, corNota, maximoDaAvaliacao, limitePontosBimestre } from '../utils/corNota';
 import { getEscolaLogo, LOGO_PADRAO_SEMED } from '../utils/escolaUtils';
 import { imprimirRelatorio, PRINT_RELATORIO_MEDIA_CSS } from '../utils/printRelatorio';
+import { EmptyPanel, StatusBadge, TableSkeleton } from '../components/ui/UIPrimitives';
 
 function formatDiaMes(dateStr: string) {
   if (!dateStr) return '';
@@ -45,6 +45,7 @@ export default function RelatorioNotas() {
   
   const [dataLoading, setDataLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [buscaAluno, setBuscaAluno] = useState('');
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [avaliacoes, setAvaliacoes] = useState<Avaliacao[]>([]);
   const [notas, setNotas] = useState<NotaRecord[]>([]);
@@ -154,321 +155,245 @@ export default function RelatorioNotas() {
     logo_url: selectedTurmaObj?.escolaLogoUrl,
   });
 
+  const alunosFiltrados = React.useMemo(() => {
+    const termo = buscaAluno.trim().toLowerCase();
+    if (!termo) return alunos;
+    return alunos.filter((a) => a.nome.toLowerCase().includes(termo));
+  }, [alunos, buscaAluno]);
+
   return (
-    <div className="min-h-screen bg-slate-50 relative">
-      <div className="relative z-10">
-        {/* SubHeader */}
-        <div className="bg-white/80 backdrop-blur-md px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 shadow-sm sticky top-0 z-20">
-          <div className="flex items-center gap-4">
-            <Link to="/diario" className="bg-[#eef2ff] text-[var(--dd-primary)] px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm">
-              <ArrowLeft className="w-4 h-4" /> Voltar
-            </Link>
-            <h1 className="text-xl font-semibold text-[var(--dd-primary)]">Relatório de Notas</h1>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+      <div className="dd-card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dd-border)] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <h2 className="text-base font-semibold text-[var(--dd-ink)]">Pesquisa de notas</h2>
+            <StatusBadge tone="success">Ano: {APP_CONFIG.YEAR}</StatusBadge>
           </div>
-          <span className="bg-emerald-100 text-emerald-700 text-[12px] font-bold px-3 py-1 rounded-full border border-emerald-200">Ano: {APP_CONFIG.YEAR}</span>
+          <button
+            type="button"
+            onClick={() => imprimirRelatorio()}
+            disabled={!hasSearched || alunos.length === 0 || dataLoading}
+            className="dd-btn-secondary h-9 gap-2 px-4 text-xs"
+          >
+            <Printer className="h-4 w-4 text-[var(--dd-primary)]" />
+            Imprimir
+          </button>
         </div>
-      </div>
 
-      {/* MainContent */}
-      <main className="px-4 py-6 sm:p-8 flex justify-center">
-        <div className="w-full max-w-7xl bg-white rounded-xl shadow-sm border border-slate-200 min-h-[600px] overflow-hidden">
-          {/* Card Header Area */}
-          <div className="p-6 pb-0 flex justify-between items-start">
-            <h3 className="text-xl font-semibold text-[var(--dd-primary)]">Pesquisa</h3>
-            <button 
-              onClick={() => imprimirRelatorio()}
-              className="bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-6 py-2 rounded text-base font-semibold hover:bg-[#e0e7ff] transition shadow-sm cursor-pointer"
-            >
-              Imprimir
-            </button>
-          </div>
-
-          <div className="p-6 pt-4 border-b border-slate-100">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
-              {/* Turma Dropdown */}
-              <div className="md:col-span-4">
-                <label className="block text-sm font-semibold text-slate-500 mb-1">Turma</label>
-                <div className="relative">
-                  <select 
-                    value={selectedTurma}
-                    onChange={(e) => setSelectedTurma(e.target.value)}
-                    disabled={loading}
-                    className="w-full border border-slate-300 rounded-md py-3 pl-3 pr-10 text-base appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-700 bg-white"
-                  >
-                    {loading ? (
-                      <option>Carregando turmas...</option>
-                    ) : turmas.length > 0 ? (
-                      turmas.map((t) => (
-                        <option key={`${t.id}-${t.componente}`} value={`${t.id}|${t.componente}`}>
-                          {t.ensino} - {t.fase} {t.numero} - {t.componente}
-                        </option>
-                      ))
-                    ) : (
-                      <option>Nenhuma turma encontrada</option>
-                    )}
-                  </select>
-                  <div className="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                    <ChevronDown className="h-5 w-5" />
-                  </div>
-                </div>
-              </div>
-
-
-              {/* Período Dropdown */}
-              <div className="md:col-span-4 relative">
-                <label className="block text-sm font-semibold text-slate-500 mb-1">Período</label>
-                <div className="relative">
-                  <select 
-                    value={periodo}
-                    onChange={(e) => setPeriodo(e.target.value)}
-                    className="w-full border border-slate-300 rounded-md py-3 pl-3 pr-10 text-base appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-700 bg-white"
-                  >
-                    {APP_CONFIG.PERIODOS.filter(p => !p.id.includes('SEMESTRE') && p.id !== 'ÚNICO').map(p => (
-                      <option key={p.id} value={p.label}>{p.label}</option>
-                    ))}
-                  </select>
-                  <div className="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                    <ChevronDown className="h-5 w-5" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Exibir Button */}
-              <div className="md:col-span-2">
-                <button 
-                  onClick={handleExibir}
-                  disabled={dataLoading}
-                  className="bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-6 py-3 rounded-md flex items-center gap-2 text-base font-semibold hover:bg-[#e0e7ff] transition shadow-sm disabled:opacity-70"
+        <div className="border-b border-[var(--dd-border)] p-5">
+          <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">Turma</label>
+              <div className="relative">
+                <select
+                  value={selectedTurma}
+                  onChange={(e) => setSelectedTurma(e.target.value)}
+                  disabled={loading}
+                  className="dd-select h-10 pr-10 text-sm font-medium"
                 >
-                  <Search className="h-5 w-5" />
-                  {dataLoading ? 'Buscando...' : 'Exibir'}
-                </button>
+                  {loading ? (
+                    <option>Carregando turmas...</option>
+                  ) : turmas.length > 0 ? (
+                    turmas.map((t) => (
+                      <option key={`${t.id}-${t.componente}`} value={`${t.id}|${t.componente}`}>
+                        {t.ensino} - {t.fase} {t.numero} - {t.componente}
+                      </option>
+                    ))
+                  ) : (
+                    <option>Nenhuma turma encontrada</option>
+                  )}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
               </div>
             </div>
-          </div>
 
-          {/* Table Area */}
-          <div className="flex-grow bg-white relative">
-            {dataLoading ? (
-              <div className="h-96 flex items-center justify-center text-slate-500 font-medium">Carregando dados...</div>
-            ) : !hasSearched ? (
-              <div className="h-96 flex items-center justify-center text-slate-400 text-sm"></div>
-            ) : alunos.length === 0 ? (
-              <div className="h-96 flex items-center justify-center text-slate-500 font-medium">Nenhum aluno encontrado para esta turma.</div>
-            ) : (
-              <div className="flex flex-col h-full">
-                {/* Tabs */}
-                <div className="flex border-b border-slate-200 px-6">
-                  <div className="px-4 py-3 border-b-2 border-[var(--dd-primary)] text-sm font-semibold text-[var(--dd-primary)]">Alunos</div>
-                  <div className="px-4 py-3 text-sm font-medium text-slate-500 hover:text-[var(--dd-primary)] cursor-pointer">Com notas importadas</div>
-                </div>
-
-                <div className="p-6 pb-4">
-                  <h4 className="text-lg font-bold text-slate-800 mb-4">Alunos</h4>
-                  <div className="relative w-full max-w-full mb-2 border border-slate-300 rounded-md overflow-hidden bg-slate-50 flex items-center focus-within:ring-1 focus-within:ring-blue-500 focus-within:border-blue-500 transition-shadow">
-                    <div className="flex h-full items-center pl-4 pr-2 bg-slate-50 text-slate-400 border-r border-slate-200">
-                      <Search className="w-5 h-5" />
-                    </div>
-                    <input 
-                      type="text" 
-                      placeholder="Pesquisar" 
-                      className="bg-transparent text-slate-900 text-sm w-full p-2.5 outline-none pl-3"
-                    />
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto px-6 pb-6">
-                  <table className="w-full text-sm text-left border-collapse">
-                    <thead className="bg-[#f8f9fa] border-t border-slate-200">
-                      <tr>
-                        <th className="px-4 py-4 border-b border-slate-200 w-16 text-center">
-                          <div className="flex flex-col items-center justify-center relative">
-                            <span className="text-[13px] text-[var(--dd-primary)] font-bold">Nº</span>
-                            <div className="absolute right-1 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
-                              <span>▲</span><span>▼</span>
-                            </div>
-                          </div>
-                        </th>
-                        <th className="px-6 py-4 border-b border-slate-200 border-l border-slate-100 min-w-[250px] text-left">
-                          <div className="flex items-center justify-between relative pr-4">
-                            <span className="text-[13px] text-[var(--dd-primary)] font-bold">NOME DO ALUNO</span>
-                            <div className="absolute right-0 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
-                              <span>▲</span><span>▼</span>
-                            </div>
-                          </div>
-                        </th>
-                        {principalAvs.map(av => {
-                          const rp = avaliacoes.find(a => String(a.parent_id) === String(av.id) && isRecuperacao(a.tipo));
-                          const ch = avaliacoes.find(a => String(a.parent_id) === String(av.id) && isSecondCall(a.tipo));
-                          const diaMesAv = formatDiaMes(av.data);
-                          const diaMesCh = ch ? formatDiaMes(ch.data) : '';
-                          const diaMesRp = rp ? formatDiaMes(rp.data) : '';
-                          return (
-                            <React.Fragment key={av.id}>
-                              <th className="px-2 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[80px] hover:bg-slate-50 transition-colors">
-                                <div className="flex flex-col items-center justify-center relative">
-                                  {diaMesAv && <span className="text-[13px] text-[var(--dd-primary)] font-bold tracking-tight mb-1">{diaMesAv}</span>}
-                                  <div className="w-[80%] h-[1px] bg-slate-200 mb-1"></div>
-                                  <div className="flex items-center justify-center w-full relative">
-                                    <span className="text-[13px] text-[var(--dd-primary)] font-bold">{av.tipo}</span>
-                                    <div className="absolute right-0 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
-                                      <span>▲</span><span>▼</span>
-                                    </div>
-                                  </div>
-                                </div>
-                              </th>
-                              {hasAnySecondCall && (
-                                <th className="px-2 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[80px] hover:bg-slate-50 transition-colors">
-                                  <div className="flex flex-col items-center justify-center relative">
-                                    {ch ? (
-                                      <>
-                                        {diaMesCh ? <span className="text-[13px] text-[var(--dd-primary)] font-bold tracking-tight mb-1">{diaMesCh}</span> : <div className="h-[20px] mb-1"></div>}
-                                        <div className="w-[80%] h-[1px] bg-slate-200 mb-1"></div>
-                                        <div className="flex items-center justify-center w-full relative">
-                                          <span className="text-[13px] text-[var(--dd-primary)] font-bold">2ª CH</span>
-                                          <div className="absolute right-0 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
-                                            <span>▲</span><span>▼</span>
-                                          </div>
-                                        </div>
-                                      </>
-                                    ) : (
-                                      <span className="text-slate-300 font-black tracking-wide text-xs">-</span>
-                                    )}
-                                  </div>
-                                </th>
-                              )}
-                              <th className="px-2 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[80px] hover:bg-slate-50 transition-colors">
-                                <div className="flex flex-col items-center justify-center relative">
-                                  {rp ? (
-                                    <>
-                                      {diaMesRp ? <span className="text-[13px] text-[var(--dd-primary)] font-bold tracking-tight mb-1">{diaMesRp}</span> : <div className="h-[20px] mb-1"></div>}
-                                      <div className="w-[80%] h-[1px] bg-slate-200 mb-1"></div>
-                                      <div className="flex items-center justify-center w-full relative">
-                                        <span className="text-[13px] text-[var(--dd-primary)] font-bold">{rp.tipo}</span>
-                                        <div className="absolute right-0 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
-                                          <span>▲</span><span>▼</span>
-                                        </div>
-                                      </div>
-                                    </>
-                                  ) : (
-                                    <span className="text-slate-300 font-black tracking-wide text-xs">-</span>
-                                  )}
-                                </div>
-                              </th>
-                            </React.Fragment>
-                          );
-                        })}
-                        <th className="px-4 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[140px]">
-                          <div className="flex flex-col items-center justify-center relative">
-                            <span className="text-[13px] text-[var(--dd-primary)] font-bold">SOMA PARCIAL</span>
-                            <div className="absolute right-1 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
-                              <span>▲</span><span>▼</span>
-                            </div>
-                          </div>
-                        </th>
-                        <th className="px-4 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[140px]">
-                          <div className="flex flex-col items-center justify-center relative">
-                            <span className="text-[13px] text-[var(--dd-primary)] font-bold">SOMA PROCESSADA</span>
-                            <div className="absolute right-1 flex flex-col text-[10px] text-slate-300 opacity-60 font-black leading-[6px] gap-[1px]">
-                              <span>▲</span><span>▼</span>
-                            </div>
-                          </div>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {alunos.map((aluno, index) => {
-                        const somaVal = calcularSomaBimestre(aluno.id);
-                        const numStr = (index + 1).toString().padStart(2, '0');
-                        
-                        const minPass = limitePontosBimestre(periodo) / 2;
-                        
-                        return (
-                          <tr key={aluno.id} className="hover:bg-slate-50 transition even:bg-[#fafbff]">
-                            <td className="px-4 py-4 text-slate-500 font-semibold">{numStr}</td>
-                            <td className="px-6 py-4 text-slate-700 font-medium border-l border-slate-100">{aluno.nome}</td>
-                            {principalAvs.map(av => {
-                              const rp = avaliacoes.find(a => String(a.parent_id) === String(av.id) && isRecuperacao(a.tipo));
-                              const ch = avaliacoes.find(a => String(a.parent_id) === String(av.id) && isSecondCall(a.tipo));
-                              const vAv = getNota(aluno.id, av.id);
-                              const vCh = ch ? getNota(aluno.id, ch.id) : null;
-                              const vRp = rp ? getNota(aluno.id, rp.id) : null;
-                              
-                              return (
-                                <React.Fragment key={av.id}>
-                                  <td className="px-2 py-4 border-l border-slate-100 text-center">
-                                    {vAv !== null ? (
-                                      <span className={`inline-flex min-w-[50px] justify-center text-white px-3 py-1 rounded-full text-[13px] font-bold shadow-sm tracking-wide ${classeElipseNota(Number(vAv), maximoDaAvaliacao(av))}`}>
-                                        {Number(vAv).toFixed(2).replace('.', ',')}
-                                      </span>
-                                    ) : (
-                                      <span className="inline-flex min-w-[50px] justify-center bg-slate-100 text-slate-400 px-3 py-1 rounded-full text-[13px] font-bold">S/N</span>
-                                    )}
-                                  </td>
-                                  {hasAnySecondCall && (
-                                    <td className="px-2 py-4 text-center border-l border-slate-100">
-                                      {ch && vCh !== null ? (
-                                        <span className={`inline-flex min-w-[50px] justify-center text-white px-3 py-1 rounded-full text-[13px] font-bold shadow-sm tracking-wide ${classeElipseNota(Number(vCh), maximoDaAvaliacao(ch.valorMaximo ? ch : av))}`}>
-                                          {Number(vCh).toFixed(2).replace('.', ',')}
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex min-w-[50px] justify-center bg-slate-100 text-slate-400 px-3 py-1 rounded-full text-[13px] font-bold">
-                                          {ch ? 'S/N' : '-'}
-                                        </span>
-                                      )}
-                                    </td>
-                                  )}
-                                  <td className="px-2 py-4 text-center border-l border-slate-100">
-                                    {rp && vRp !== null ? (
-                                      <span className={`inline-flex min-w-[50px] justify-center text-white px-3 py-1 rounded-full text-[13px] font-bold shadow-sm tracking-wide ${classeElipseNota(Number(vRp), maximoDaAvaliacao(rp.valorMaximo ? rp : av))}`}>
-                                        {Number(vRp).toFixed(2).replace('.', ',')}
-                                      </span>
-                                    ) : (
-                                      <span className="inline-flex min-w-[50px] justify-center bg-slate-100 text-slate-400 px-3 py-1 rounded-full text-[13px] font-bold">S/N</span>
-                                    )}
-                                  </td>
-                                </React.Fragment>
-                              )
-                            })}
-                            
-                            <td className="px-4 py-4 border-l border-slate-100 text-center">
-                              {somaVal !== null ? (
-                                <span className={`inline-flex min-w-[50px] justify-center px-3 py-1 rounded-full text-[13px] font-bold shadow-sm text-white tracking-wide ${classeElipseNota(somaVal, minPass * 2)}`}>
-                                  {Number(somaVal).toFixed(2).replace('.', ',')}
-                                </span>
-                              ) : (
-                                <span className="text-slate-300 font-black tracking-wide text-xs">-</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-4 border-l border-slate-100 text-center">
-                              {/* Empty processing media as in screenshot */}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  
-                  {alunos.length > 0 && (
-                    <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-100 text-sm text-slate-500">
-                      <div>Mostrando de 1 até {alunos.length} de {alunos.length} registros</div>
-                      <div className="flex items-center space-x-2">
-                        <button className="px-4 py-2 bg-white border border-slate-200 rounded-l-md hover:bg-slate-50 transition text-slate-400 flex items-center gap-1 font-medium">
-                          &larr; Anterior
-                        </button>
-                        <button className="px-4 py-2 bg-[var(--dd-primary)] text-white font-bold shadow-sm border border-[var(--dd-primary)]">1</button>
-                        <button className="px-4 py-2 bg-white border border-slate-200 rounded-r-md hover:bg-slate-50 transition text-slate-600 flex items-center gap-1 font-medium">
-                          Seguinte &rarr;
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
+            <div className="md:col-span-5">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">Período</label>
+              <div className="relative">
+                <select
+                  value={periodo}
+                  onChange={(e) => setPeriodo(e.target.value)}
+                  className="dd-select h-10 pr-10 text-sm font-medium"
+                >
+                  {APP_CONFIG.PERIODOS.filter(p => !p.id.includes('SEMESTRE') && p.id !== 'ÚNICO').map(p => (
+                    <option key={p.id} value={p.label}>{p.label}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
               </div>
-            )}
+            </div>
+
+            <div className="md:col-span-2">
+              <button
+                type="button"
+                onClick={handleExibir}
+                disabled={dataLoading}
+                className="dd-btn-primary h-10 w-full gap-2 px-4 text-sm"
+              >
+                <Search className="h-4 w-4" />
+                {dataLoading ? 'Buscando...' : 'Exibir'}
+              </button>
+            </div>
           </div>
         </div>
-      </main>
+
+        <div className="p-5">
+          {dataLoading ? (
+            <TableSkeleton rows={6} cols={6} />
+          ) : !hasSearched ? (
+            <EmptyPanel
+              icon={<Search className="h-5 w-5" />}
+              title="Selecione uma turma e período"
+              description="Clique em Exibir para consultar o consolidado de notas e avaliações."
+            />
+          ) : alunos.length === 0 ? (
+            <EmptyPanel
+              icon={<Search className="h-5 w-5" />}
+              title="Nenhum aluno encontrado para esta turma"
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <h4 className="text-base font-semibold text-[var(--dd-ink)]">Alunos ({alunosFiltrados.length})</h4>
+                <div className="relative w-full sm:w-72">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                  <input
+                    type="text"
+                    value={buscaAluno}
+                    onChange={(e) => setBuscaAluno(e.target.value)}
+                    placeholder="Pesquisar aluno por nome..."
+                    className="dd-input h-9 pl-9 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="dd-table-wrap overflow-x-auto">
+                <table className="dd-table w-full text-left text-sm">
+                  <thead>
+                    <tr>
+                      <th className="w-14 text-center">Nº</th>
+                      <th className="min-w-[230px]">Nome do aluno</th>
+                      {principalAvs.map(av => {
+                        const rp = avaliacoes.find(a => String(a.parent_id) === String(av.id) && isRecuperacao(a.tipo));
+                        const ch = avaliacoes.find(a => String(a.parent_id) === String(av.id) && isSecondCall(a.tipo));
+                        const diaMesAv = formatDiaMes(av.data);
+                        const diaMesCh = ch ? formatDiaMes(ch.data) : '';
+                        const diaMesRp = rp ? formatDiaMes(rp.data) : '';
+                        return (
+                          <React.Fragment key={av.id}>
+                            <th className="min-w-[84px] text-center">
+                              <div className="flex flex-col items-center">
+                                {diaMesAv && <span className="text-[11px] font-semibold dd-tabular text-[var(--dd-primary)]">{diaMesAv}</span>}
+                                <span className="text-xs font-semibold text-[var(--dd-ink)]">{av.tipo}</span>
+                              </div>
+                            </th>
+                            {hasAnySecondCall && (
+                              <th className="min-w-[84px] text-center">
+                                {ch ? (
+                                  <div className="flex flex-col items-center">
+                                    {diaMesCh && <span className="text-[11px] font-semibold dd-tabular text-[var(--dd-primary)]">{diaMesCh}</span>}
+                                    <span className="text-xs font-semibold text-[var(--dd-ink)]">2ª CH</span>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-[var(--dd-ink-subtle)]">—</span>
+                                )}
+                              </th>
+                            )}
+                            <th className="min-w-[84px] text-center">
+                              {rp ? (
+                                <div className="flex flex-col items-center">
+                                  {diaMesRp && <span className="text-[11px] font-semibold dd-tabular text-[var(--dd-primary)]">{diaMesRp}</span>}
+                                  <span className="text-xs font-semibold text-[var(--dd-ink)]">{rp.tipo}</span>
+                                </div>
+                              ) : (
+                                <span className="text-xs text-[var(--dd-ink-subtle)]">—</span>
+                              )}
+                            </th>
+                          </React.Fragment>
+                        );
+                      })}
+                      <th className="min-w-[120px] text-center">Soma parcial</th>
+                      <th className="min-w-[120px] text-center">Soma processada</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {alunosFiltrados.map((aluno, index) => {
+                      const somaVal = calcularSomaBimestre(aluno.id);
+                      const numStr = (index + 1).toString().padStart(2, '0');
+                      const minPass = limitePontosBimestre(periodo) / 2;
+
+                      return (
+                        <tr key={aluno.id}>
+                          <td className="text-center text-xs font-semibold dd-tabular text-[var(--dd-ink-subtle)]">{numStr}</td>
+                          <td className="font-medium text-[var(--dd-ink)]">{aluno.nome}</td>
+                          {principalAvs.map(av => {
+                            const rp = avaliacoes.find(a => String(a.parent_id) === String(av.id) && isRecuperacao(a.tipo));
+                            const ch = avaliacoes.find(a => String(a.parent_id) === String(av.id) && isSecondCall(a.tipo));
+                            const vAv = getNota(aluno.id, av.id);
+                            const vCh = ch ? getNota(aluno.id, ch.id) : null;
+                            const vRp = rp ? getNota(aluno.id, rp.id) : null;
+
+                            return (
+                              <React.Fragment key={av.id}>
+                                <td className="text-center">
+                                  {vAv !== null ? (
+                                    <span className={`inline-flex min-w-[50px] justify-center rounded-full px-2.5 py-0.5 text-xs font-bold text-white dd-tabular ${classeElipseNota(Number(vAv), maximoDaAvaliacao(av))}`}>
+                                      {Number(vAv).toFixed(2).replace('.', ',')}
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex min-w-[50px] justify-center rounded-full bg-[var(--dd-surface-alt)] px-2.5 py-0.5 text-xs font-semibold text-[var(--dd-ink-subtle)]">S/N</span>
+                                  )}
+                                </td>
+                                {hasAnySecondCall && (
+                                  <td className="text-center">
+                                    {ch && vCh !== null ? (
+                                      <span className={`inline-flex min-w-[50px] justify-center rounded-full px-2.5 py-0.5 text-xs font-bold text-white dd-tabular ${classeElipseNota(Number(vCh), maximoDaAvaliacao(ch.valorMaximo ? ch : av))}`}>
+                                        {Number(vCh).toFixed(2).replace('.', ',')}
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex min-w-[50px] justify-center rounded-full bg-[var(--dd-surface-alt)] px-2.5 py-0.5 text-xs font-semibold text-[var(--dd-ink-subtle)]">
+                                        {ch ? 'S/N' : '—'}
+                                      </span>
+                                    )}
+                                  </td>
+                                )}
+                                <td className="text-center">
+                                  {rp && vRp !== null ? (
+                                    <span className={`inline-flex min-w-[50px] justify-center rounded-full px-2.5 py-0.5 text-xs font-bold text-white dd-tabular ${classeElipseNota(Number(vRp), maximoDaAvaliacao(rp.valorMaximo ? rp : av))}`}>
+                                      {Number(vRp).toFixed(2).replace('.', ',')}
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex min-w-[50px] justify-center rounded-full bg-[var(--dd-surface-alt)] px-2.5 py-0.5 text-xs font-semibold text-[var(--dd-ink-subtle)]">S/N</span>
+                                  )}
+                                </td>
+                              </React.Fragment>
+                            );
+                          })}
+
+                          <td className="text-center">
+                            {somaVal !== null ? (
+                              <span className={`inline-flex min-w-[50px] justify-center rounded-full px-2.5 py-0.5 text-xs font-bold text-white dd-tabular ${classeElipseNota(somaVal, minPass * 2)}`}>
+                                {Number(somaVal).toFixed(2).replace('.', ',')}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-[var(--dd-ink-subtle)]">—</span>
+                            )}
+                          </td>
+                          <td className="text-center" />
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--dd-border)] pt-3 text-xs text-[var(--dd-ink-muted)]">
+                <span className="dd-tabular">Exibindo {alunosFiltrados.length} de {alunos.length} alunos</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Área de Impressão (invisível na tela, visível apenas na impressão) */}
       {selectedTurmaObj && (

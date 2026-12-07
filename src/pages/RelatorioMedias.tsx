@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, ChevronDown, Search, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChevronDown, Printer, Search, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
 import type { NotaRecord, TurmaRelatorioInfo } from '../services/turmaService';
@@ -18,6 +17,7 @@ import { useToast } from '../components/common/Toast';
 import { classeElipseNota, corNota, limitePontosBimestre } from '../utils/corNota';
 import { getEscolaLogo, LOGO_PADRAO_SEMED } from '../utils/escolaUtils';
 import { imprimirRelatorio, PRINT_RELATORIO_MEDIA_CSS } from '../utils/printRelatorio';
+import { StatusBadge, TableSkeleton } from '../components/ui/UIPrimitives';
 
 export default function RelatorioMedias() {
   const { user } = useAuth();
@@ -135,189 +135,156 @@ export default function RelatorioMedias() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 relative">
-      <div className="relative z-10">
-        {/* SubHeader */}
-        <section className="bg-white/80 backdrop-blur-md px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 shadow-sm sticky top-0 z-20">
-          <div className="flex items-center gap-4">
-            <Link to="/turmas" className="bg-[#eef2ff] text-[var(--dd-primary)] px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm">
-              <ArrowLeft className="w-4 h-4" /> Voltar
-            </Link>
-            <h1 className="text-xl font-semibold text-[var(--dd-primary)]">Relatório de Notas do Componente</h1>
-          </div>
-          <span className="bg-emerald-100 text-emerald-700 text-[12px] font-bold px-3 py-1 rounded-full border border-emerald-200">Ano: {APP_CONFIG.YEAR}</span>
-        </section>
-
-      {/* MainContent */}
-      <main className="mx-auto max-w-[1400px] px-4 py-6 sm:p-6">
-        {/* SearchCard */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 mb-6">
-          <div className="p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-[var(--dd-primary)]">Pesquisa</h2>
-              <button 
-                onClick={() => imprimirRelatorio()}
-                className="px-6 py-2 bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 rounded text-base font-semibold hover:bg-[#e0e7ff] transition shadow-sm cursor-pointer"
-              >
-                Imprimir
-              </button>
+    <div className="space-y-6 pb-10">
+      <div className="no-print mx-auto max-w-[1400px] space-y-6 px-4 pt-4 sm:px-6">
+        <div className="dd-card p-5 sm:p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dd-border)] pb-4">
+            <div className="flex items-center gap-3">
+              <h2 className="text-base font-semibold text-[var(--dd-ink)]">Pesquisa de médias</h2>
+              <StatusBadge tone="success">Ano: {APP_CONFIG.YEAR}</StatusBadge>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
-              <div className="md:col-span-8">
-                <label className="block text-sm font-semibold text-slate-500 mb-1">Turma</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                    <Users className="w-5 h-5 text-slate-400" />
-                  </div>
-                  <select 
-                    value={selectedTurma}
-                    onChange={(e) => setSelectedTurma(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-md focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] block w-full pl-12 p-2.5 outline-none appearance-none font-semibold"
-                  >
-                    {loading ? (
-                      <option>Carregando turmas...</option>
-                    ) : turmas.length > 0 ? (
-                      turmas.map(t => (
-                        <option key={`${t.id}|${t.componente}`} value={`${t.id}|${t.componente}`}>
-                          {t.ensino} - {t.fase} {t.numero} - {t.componente}
-                        </option>
-                      ))
-                    ) : (
-                      <option>Nenhuma turma encontrada</option>
-                    )}
-                  </select>
-                  <div className="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none">
-                    <ChevronDown className="w-5 h-5 text-slate-500" />
-                  </div>
-                </div>
-              </div>
-              <div className="md:col-span-4">
-                <button 
-                  onClick={handleExibir}
-                  disabled={dataLoading}
-                  className="w-full flex items-center justify-center space-x-2 bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-6 py-2.5 rounded-md text-sm font-semibold hover:bg-[#e0e7ff] transition disabled:opacity-70 shadow-sm"
+            <button
+              type="button"
+              onClick={() => imprimirRelatorio()}
+              disabled={!hasSearched || alunos.length === 0 || dataLoading}
+              className="dd-btn-secondary h-9 gap-2 px-4 text-xs"
+            >
+              <Printer className="h-4 w-4 text-[var(--dd-primary)]" />
+              Imprimir
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+            <div className="md:col-span-8">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">Turma</label>
+              <div className="relative">
+                <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <select
+                  value={selectedTurma}
+                  onChange={(e) => setSelectedTurma(e.target.value)}
+                  className="dd-select h-10 pl-9 pr-10 text-sm font-medium"
                 >
-                  <Search className="w-5 h-5" />
-                  <span>{dataLoading ? 'Buscando...' : 'Exibir'}</span>
-                </button>
+                  {loading ? (
+                    <option>Carregando turmas...</option>
+                  ) : turmas.length > 0 ? (
+                    turmas.map(t => (
+                      <option key={`${t.id}|${t.componente}`} value={`${t.id}|${t.componente}`}>
+                        {t.ensino} - {t.fase} {t.numero} - {t.componente}
+                      </option>
+                    ))
+                  ) : (
+                    <option>Nenhuma turma encontrada</option>
+                  )}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
               </div>
+            </div>
+            <div className="md:col-span-4">
+              <button
+                type="button"
+                onClick={handleExibir}
+                disabled={dataLoading}
+                className="dd-btn-primary h-10 w-full gap-2 px-5 text-sm"
+              >
+                <Search className="h-4 w-4" />
+                <span>{dataLoading ? 'Buscando...' : 'Exibir'}</span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* StudentsTableSection */}
         {hasSearched && (
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-12">
-            <div className="p-6 border-b border-slate-100">
-              <h2 className="text-xl font-bold text-slate-800 mb-4">Alunos</h2>
+          <div className="dd-card overflow-hidden">
+            <div className="space-y-4 border-b border-[var(--dd-border)] p-5">
+              <h3 className="text-base font-semibold text-[var(--dd-ink)]">Alunos</h3>
               <div className="relative w-full">
-                <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                  <Search className="w-5 h-5 text-slate-400" />
-                </div>
-                <input 
-                  type="text" 
-                  placeholder="Pesquisar por nome do aluno..." 
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <input
+                  type="text"
+                  placeholder="Pesquisar por nome do aluno..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="bg-slate-50 border border-slate-200 text-slate-900 text-base rounded-md focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] block w-full pl-12 p-3 outline-none"
+                  className="dd-input h-10 pl-9 text-sm"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-base text-left border-collapse">
-                <thead className="bg-[#f8f9fa] border-b border-slate-200">
-                  <tr>
-                    <th className="px-4 py-4 border-b border-slate-200 w-16 text-center">
-                      <span className="text-[12px] text-[var(--dd-primary)] font-bold uppercase">Nº</span>
-                    </th>
-                    <th className="px-6 py-4 border-b border-slate-200 border-l border-slate-100 min-w-[300px]">
-                      <span className="text-[12px] text-[var(--dd-primary)] font-bold uppercase">Nome do Aluno</span>
-                    </th>
-                    <th className="px-4 py-4 border-b border-slate-200 border-l border-slate-100 text-center">
-                      <span className="text-[12px] text-[var(--dd-primary)] font-bold uppercase">Motivo Saída</span>
-                    </th>
-                    <th className="px-4 py-4 border-b border-slate-200 border-l border-slate-100 text-center">
-                      <span className="text-[12px] text-[var(--dd-primary)] font-bold uppercase">Data Saída</span>
-                    </th>
-                    {['1º BIM', '2º BIM', '3º BIM', '4º BIM', 'RECUP'].map(label => (
-                      <th key={label} className="px-2 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[90px]">
-                        <span className="text-[12px] text-[var(--dd-primary)] font-bold uppercase">{label}</span>
-                      </th>
-                    ))}
-                    <th className="px-4 py-4 border-b border-slate-200 border-l border-slate-100 text-center min-w-[130px] bg-slate-50/50">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <span className="text-[12px] text-[var(--dd-primary)] font-bold uppercase">Nota Final</span>
-                        <div className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></div>
-                      </div>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-slate-100">
-                  {(() => {
-                    const turmaObj = turmas.find(t => `${t.id}|${t.componente}` === selectedTurma);
-                    const turmaNomeRaw = turmaObj?.nome || 'N/D';
-                    const partesTurma = turmaNomeRaw.split(' ');
-                    const _turmaPart = partesTurma.length > 1 ? partesTurma.pop() : '';
-                    const _fasePart = partesTurma.join(' ') || turmaNomeRaw;
+            {dataLoading ? (
+              <div className="p-5">
+                <TableSkeleton rows={6} cols={8} />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="dd-table w-full text-left text-sm">
+                  <thead>
+                    <tr>
+                      <th className="w-14 text-center">Nº</th>
+                      <th className="min-w-[260px]">Nome do aluno</th>
+                      <th className="text-center">Motivo saída</th>
+                      <th className="text-center">Data saída</th>
+                      {['1º BIM', '2º BIM', '3º BIM', '4º BIM', 'RECUP'].map(label => (
+                        <th key={label} className="min-w-[88px] text-center">{label}</th>
+                      ))}
+                      <th className="min-w-[116px] bg-[var(--dd-primary-soft)] text-center">Nota final</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(() => {
+                      const turmaObj = turmas.find(t => `${t.id}|${t.componente}` === selectedTurma);
+                      const turmaNomeRaw = turmaObj?.nome || 'N/D';
+                      const partesTurma = turmaNomeRaw.split(' ');
+                      const _turmaPart = partesTurma.length > 1 ? partesTurma.pop() : '';
+                      const _fasePart = partesTurma.join(' ') || turmaNomeRaw;
 
-                    return alunos.filter(a => a.nome.toLowerCase().includes(searchTerm.toLowerCase())).map((aluno, index) => {
-                      const m1 = calcularSomaBimestre(aluno.id, '1. BIMESTRE');
-                      const m2 = calcularSomaBimestre(aluno.id, '2. BIMESTRE');
-                      const m3 = calcularSomaBimestre(aluno.id, '3. BIMESTRE');
-                      const m4 = calcularSomaBimestre(aluno.id, '4. BIMESTRE');
-                      
-                      const validMedias = [m1, m2, m3, m4].filter(m => m !== null) as number[];
-                      const somaFinal = validMedias.length > 0 ? validMedias.reduce((a, b) => a + b, 0) : null;
-                      
-                      const renderMediaPill = (val: number | null, maximo: number) => {
-                        if (val === null) return <span className="inline-flex min-w-[48px] justify-center text-slate-300 px-2 py-1 text-[13px] font-bold">-</span>;
-                        return (
-                          <span className={`inline-flex min-w-[52px] justify-center px-2.5 py-1.5 rounded-full text-[13px] font-black text-white shadow-sm ${classeElipseNota(val, maximo)}`}>
-                            {val.toFixed(1).replace('.', ',')}
-                          </span>
-                        );
-                      };
+                      return alunos.filter(a => a.nome.toLowerCase().includes(searchTerm.toLowerCase())).map((aluno, index) => {
+                        const m1 = calcularSomaBimestre(aluno.id, '1. BIMESTRE');
+                        const m2 = calcularSomaBimestre(aluno.id, '2. BIMESTRE');
+                        const m3 = calcularSomaBimestre(aluno.id, '3. BIMESTRE');
+                        const m4 = calcularSomaBimestre(aluno.id, '4. BIMESTRE');
 
-                      return (
-                        <tr key={aluno.id} className="hover:bg-blue-50/40 transition-colors group border-b border-slate-50 last:border-0">
-                          <td className="px-4 py-4 text-[#64748b] font-bold text-center text-[12px] tracking-tight">
-                            {(index + 1).toString().padStart(2, '0')}
-                          </td>
-                          <td className="px-6 py-4 border-l border-slate-50">
-                            <span className="text-[var(--dd-primary)] font-bold uppercase text-[13px] group-hover:text-blue-700 transition-colors tracking-tight">
-                              {aluno.nome}
+                        const validMedias = [m1, m2, m3, m4].filter(m => m !== null) as number[];
+                        const somaFinal = validMedias.length > 0 ? validMedias.reduce((a, b) => a + b, 0) : null;
+
+                        const renderMediaPill = (val: number | null, maximo: number) => {
+                          if (val === null) return <span className="inline-flex min-w-[48px] justify-center px-2 py-1 text-xs font-medium text-[var(--dd-ink-subtle)]">—</span>;
+                          return (
+                            <span className={`inline-flex min-w-[52px] justify-center rounded-full px-2.5 py-1 text-xs font-bold text-white dd-tabular ${classeElipseNota(val, maximo)}`}>
+                              {val.toFixed(1).replace('.', ',')}
                             </span>
-                          </td>
-                          <td className="px-4 py-4 border-l border-slate-50 text-center">
-                            <span className="text-[11px] text-slate-300 font-bold">-</span>
-                          </td>
-                          <td className="px-4 py-4 border-l border-slate-50 text-center">
-                            <span className="text-[11px] text-slate-300 font-bold">-</span>
-                          </td>
-                          <td className="px-2 py-4 border-l border-slate-50 text-center">{renderMediaPill(m1, limitePontosBimestre(1))}</td>
-                          <td className="px-2 py-4 border-l border-slate-50 text-center">{renderMediaPill(m2, limitePontosBimestre(2))}</td>
-                          <td className="px-2 py-4 border-l border-slate-50 text-center">{renderMediaPill(m3, limitePontosBimestre(3))}</td>
-                          <td className="px-2 py-4 border-l border-slate-50 text-center">{renderMediaPill(m4, limitePontosBimestre(4))}</td>
-                          <td className="px-2 py-4 border-l border-slate-50 text-center">{renderMediaPill(null, 0)}</td>
-                          <td className="px-4 py-4 border-l border-slate-100 text-center bg-slate-50/50 font-black">
-                            {renderMediaPill(somaFinal, 100)}
-                          </td>
-                        </tr>
-                      );
-                    });
-                  })()}
-                </tbody>
-              </table>
-            </div>
+                          );
+                        };
+
+                        return (
+                          <tr key={aluno.id}>
+                            <td className="text-center text-xs font-semibold dd-tabular text-[var(--dd-ink-subtle)]">
+                              {(index + 1).toString().padStart(2, '0')}
+                            </td>
+                            <td>
+                              <span className="text-sm font-semibold uppercase text-[var(--dd-primary)]">
+                                {aluno.nome}
+                              </span>
+                            </td>
+                            <td className="text-center text-xs text-[var(--dd-ink-subtle)]">—</td>
+                            <td className="text-center text-xs text-[var(--dd-ink-subtle)]">—</td>
+                            <td className="text-center">{renderMediaPill(m1, limitePontosBimestre(1))}</td>
+                            <td className="text-center">{renderMediaPill(m2, limitePontosBimestre(2))}</td>
+                            <td className="text-center">{renderMediaPill(m3, limitePontosBimestre(3))}</td>
+                            <td className="text-center">{renderMediaPill(m4, limitePontosBimestre(4))}</td>
+                            <td className="text-center">{renderMediaPill(null, 0)}</td>
+                            <td className="bg-[var(--dd-primary-soft)]/50 text-center font-bold">
+                              {renderMediaPill(somaFinal, 100)}
+                            </td>
+                          </tr>
+                        );
+                      });
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
-      </main>
-
-      <footer className="mt-8 pb-12 text-center text-slate-400 text-xs">
-        © {APP_CONFIG.YEAR} Diário Digital - Sistema de Gestão Escolar
-      </footer>
+      </div>
 
       {/* Área de Impressão (invisível na tela, visível apenas na impressão) */}
       {selectedTurmaObj && (

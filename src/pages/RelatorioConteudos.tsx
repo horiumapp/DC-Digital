@@ -2,8 +2,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, ChevronDown, Search, Filter } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChevronDown, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { formatarDataParaISO, getBimestrePorData, getDayOfWeek } from '../utils/dateUtils';
@@ -27,6 +26,7 @@ import { useToast } from '../components/common/Toast';
 import type { TurmaRelatorioInfo } from '../services/turmaService';
 import { getEscolaLogo, LOGO_PADRAO_SEMED } from '../utils/escolaUtils';
 import { imprimirRelatorio, PRINT_RELATORIO_MEDIA_CSS } from '../utils/printRelatorio';
+import { StatusBadge, TableSkeleton } from '../components/ui/UIPrimitives';
 
 interface ConteudoLinha {
   data: string;
@@ -257,63 +257,48 @@ export default function RelatorioConteudos() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 relative">
-      <div className="relative z-10">
-        {/* SubHeader */}
-        <div className="bg-white/80 backdrop-blur-md px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 shadow-sm sticky top-0 z-20">
-          <div className="flex items-center gap-4">
-            <Link to="/diario" className="bg-[#eef2ff] text-[var(--dd-primary)] px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-bold border border-blue-100 hover:bg-[#e0e7ff] transition-all shadow-sm">
-              <ArrowLeft className="w-4 h-4" /> Voltar
-            </Link>
-            <h1 className="text-xl font-semibold text-[var(--dd-primary)]">Relatório de Conteúdo Ministrado</h1>
+    <div className="mx-auto max-w-[1400px] space-y-6 p-4 sm:p-6">
+      <div className="dd-card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dd-border)] px-5 py-4">
+          <div>
+            <h2 className="text-base font-semibold text-[var(--dd-ink)]">Turmas e componentes</h2>
+            <p className="text-xs text-[var(--dd-ink-muted)]">Selecione a turma e o período para emitir o relatório de conteúdo ministrado.</p>
           </div>
-          <span className="bg-emerald-100 text-emerald-700 text-[12px] font-bold px-3 py-1 rounded-full border border-emerald-200">Ano: {APP_CONFIG.YEAR}</span>
+          <StatusBadge tone="success">Ano: {APP_CONFIG.YEAR}</StatusBadge>
         </div>
-      </div>
 
-      <main className="px-4 py-6 sm:p-8 flex justify-center">
-        <div className="w-full max-w-[1400px] space-y-6 sm:space-y-8">
+        <div className="space-y-5 p-5">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+            <input
+              type="text"
+              placeholder="Pesquisar turma ou componente..."
+              value={buscaTurma}
+              onChange={(e) => setBuscaTurma(e.target.value)}
+              className="dd-input h-10 pl-9 text-sm"
+            />
+          </div>
 
-          {/* Main Card: Turmas */}
-          <div className="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
-            <div className="p-6 border-b border-slate-100 bg-white">
-              <h2 className="text-lg font-bold text-[var(--dd-primary)]">Turmas</h2>
-            </div>
-
-            <div className="p-6 space-y-6">
-              {/* Pesquisa */}
-              <div className="relative max-w-full">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Search className="h-5 w-5 text-slate-400" />
-                </div>
-                <input
-                  type="text"
-                  placeholder="Pesquisar"
-                  value={buscaTurma}
-                  onChange={(e) => setBuscaTurma(e.target.value)}
-                  className="block w-full pl-12 pr-4 py-3 border border-slate-200 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-[#f8f9fa]"
-                />
-              </div>
-
-              {/* Tabela de Turmas */}
-              <div className="border border-slate-200 rounded-lg overflow-hidden">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-[#f0f4f8] text-[var(--dd-primary)] font-bold border-b border-slate-200">
+          {loading ? (
+            <TableSkeleton rows={4} cols={4} />
+          ) : (
+            <div className="dd-table-wrap">
+              <div className="overflow-x-auto">
+                <table className="dd-table w-full text-left text-sm">
+                  <thead>
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Ensino / Projeto</th>
-                      <th className="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Fase / Turma</th>
-                      <th className="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Componente</th>
-                      <th className="px-4 py-3 text-center">Selecione</th>
+                      <th>Ensino / Projeto</th>
+                      <th>Fase / Turma</th>
+                      <th>Componente</th>
+                      <th className="text-center">Selecione</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {loading ? (
+                  <tbody>
+                    {filteredTurmas.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-slate-400 animate-pulse font-medium">Carregando turmas...</td>
-                      </tr>
-                    ) : filteredTurmas.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-slate-400">Nenhuma turma encontrada.</td>
+                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-[var(--dd-ink-muted)]">
+                          Nenhuma turma encontrada.
+                        </td>
                       </tr>
                     ) : (
                       filteredTurmas.map((t) => {
@@ -322,20 +307,20 @@ export default function RelatorioConteudos() {
                         return (
                           <tr
                             key={`${t.id}-${t.componente}`}
-                            className={`hover:bg-[#f8faff] transition-colors cursor-pointer ${isSelected ? 'bg-[#eef2ff]' : ''}`}
+                            className={`cursor-pointer ${isSelected ? 'bg-[var(--dd-primary-soft)]' : ''}`}
                             onClick={() => setSelectedTurmaId(rowKey)}
                           >
-                            <td className="px-6 py-4 border-r border-slate-100 text-slate-600">{t.ensino}</td>
-                            <td className="px-6 py-4 border-r border-slate-100 text-slate-600 font-bold">{t.fase} {t.numero}</td>
-                            <td className="px-6 py-4 border-r border-slate-100 text-slate-600 uppercase font-black text-[12px]">{t.componente}</td>
-                            <td className="px-6 py-4 text-center">
+                            <td className="text-[var(--dd-ink-muted)]">{t.ensino}</td>
+                            <td className="font-semibold text-[var(--dd-ink)]">{t.fase} {t.numero}</td>
+                            <td className="text-xs font-semibold uppercase text-[var(--dd-primary)]">{t.componente}</td>
+                            <td className="text-center">
                               <div className="flex justify-center">
                                 <input
                                   type="radio"
                                   name="turma-select"
                                   checked={isSelected}
                                   onChange={() => setSelectedTurmaId(rowKey)}
-                                  className="w-5 h-5 text-[var(--dd-primary)] border-slate-300 focus:ring-[var(--dd-primary)]"
+                                  className="h-4 w-4 border-[var(--dd-border-strong)] text-[var(--dd-primary)] focus:ring-[var(--dd-primary)]"
                                 />
                               </div>
                             </td>
@@ -346,77 +331,75 @@ export default function RelatorioConteudos() {
                   </tbody>
                 </table>
               </div>
-
-              {/* Informação de Registros */}
-              {!loading && filteredTurmas.length > 0 && (
-                <p className="text-sm text-slate-500 font-medium">
-                  Mostrando de 1 até {filteredTurmas.length} de {filteredTurmas.length} registros
-                </p>
-              )}
-
-              {/* Seleção de Opções e Período */}
-              <div className="flex flex-wrap items-end gap-6 pt-4">
-                <div className="space-y-1.5 w-64">
-                  <label className="text-sm font-bold text-slate-600">Selecione opção</label>
-                  <div className="relative">
-                    <select
-                      value={opcaoFiltro}
-                      onChange={(e) => setOpcaoFiltro(e.target.value)}
-                      className="w-full py-3 px-4 bg-white border border-slate-200 rounded-lg text-sm appearance-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] outline-none font-medium"
-                    >
-                      <option value="Período">Período</option>
-                      <option value="Mensal">Mensal</option>
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 w-72">
-                  <label className="text-sm font-bold text-slate-600">Selecione o Período</label>
-                  <div className="relative">
-                    <select
-                      value={periodoSelecionado}
-                      onChange={(e) => setPeriodoSelecionado(e.target.value)}
-                      className="w-full py-3 px-4 bg-white border border-slate-200 rounded-lg text-sm appearance-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] outline-none font-medium"
-                    >
-                      {opcaoFiltro === 'Período' ? (
-                        APP_CONFIG.PERIODOS.filter(p => !p.id.includes('SEMESTRE') && p.id !== 'ÚNICO').map(p => (
-                          <option key={p.id} value={p.label}>{p.label}</option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="JANEIRO">JANEIRO</option>
-                          <option value="FEVEREIRO">FEVEREIRO</option>
-                          <option value="MARÇO">MARÇO</option>
-                          <option value="ABRIL">ABRIL</option>
-                          <option value="MAIO">MAIO</option>
-                          <option value="JUNHO">JUNHO</option>
-                          <option value="JULHO">JULHO</option>
-                          <option value="AGOSTO">AGOSTO</option>
-                          <option value="SETEMBRO">SETEMBRO</option>
-                          <option value="OUTUBRO">OUTUBRO</option>
-                          <option value="NOVEMBRO">NOVEMBRO</option>
-                          <option value="DEZEMBRO">DEZEMBRO</option>
-                        </>
-                      )}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleExibir}
-                  disabled={dataLoading}
-                  className="px-8 py-3 bg-[var(--dd-primary)] text-white rounded-xl text-sm font-bold hover:bg-[#0a1b38] transition-all shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95 mb-[2px] disabled:opacity-50"
-                >
-                  {dataLoading ? 'Gerando...' : 'Exibir Relatório'}
-                </button>
-              </div>
-
             </div>
+          )}
+
+          {!loading && filteredTurmas.length > 0 && (
+            <p className="text-xs font-medium dd-tabular text-[var(--dd-ink-muted)]">
+              Exibindo {filteredTurmas.length} {filteredTurmas.length === 1 ? 'registro' : 'registros'}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-end gap-4 border-t border-[var(--dd-border)] pt-4">
+            <div className="w-full space-y-1.5 sm:w-60">
+              <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Selecione opção</label>
+              <div className="relative">
+                <select
+                  value={opcaoFiltro}
+                  onChange={(e) => setOpcaoFiltro(e.target.value)}
+                  className="dd-select h-10 pr-9 text-sm font-medium"
+                >
+                  <option value="Período">Período</option>
+                  <option value="Mensal">Mensal</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+              </div>
+            </div>
+
+            <div className="w-full space-y-1.5 sm:w-72">
+              <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Selecione o período</label>
+              <div className="relative">
+                <select
+                  value={periodoSelecionado}
+                  onChange={(e) => setPeriodoSelecionado(e.target.value)}
+                  className="dd-select h-10 pr-9 text-sm font-medium"
+                >
+                  {opcaoFiltro === 'Período' ? (
+                    APP_CONFIG.PERIODOS.filter(p => !p.id.includes('SEMESTRE') && p.id !== 'ÚNICO').map(p => (
+                      <option key={p.id} value={p.label}>{p.label}</option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="JANEIRO">JANEIRO</option>
+                      <option value="FEVEREIRO">FEVEREIRO</option>
+                      <option value="MARÇO">MARÇO</option>
+                      <option value="ABRIL">ABRIL</option>
+                      <option value="MAIO">MAIO</option>
+                      <option value="JUNHO">JUNHO</option>
+                      <option value="JULHO">JULHO</option>
+                      <option value="AGOSTO">AGOSTO</option>
+                      <option value="SETEMBRO">SETEMBRO</option>
+                      <option value="OUTUBRO">OUTUBRO</option>
+                      <option value="NOVEMBRO">NOVEMBRO</option>
+                      <option value="DEZEMBRO">DEZEMBRO</option>
+                    </>
+                  )}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExibir}
+              disabled={dataLoading}
+              className="dd-btn-primary h-10 px-6 text-sm"
+            >
+              {dataLoading ? 'Gerando...' : 'Exibir relatório'}
+            </button>
           </div>
         </div>
-      </main>
+      </div>
 
       {/* ÁREA DE IMPRESSÃO (Oculta na tela, visível no PDF) */}
       <div id="printable-relatorio" aria-hidden="true" style={{ display: 'none' }}>
