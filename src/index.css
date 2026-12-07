@@ -370,18 +370,20 @@ h1, h2, h3 {
 }
 
 /* ── Inputs & Selects Padronizados ── */
-.dd-input,
-.dd-select,
-.dd-textarea {
-  width: 100%;
-  border-radius: 0.625rem;
-  border: 1px solid var(--dd-border);
-  background: var(--dd-surface);
-  color: var(--dd-ink);
-  font-size: 0.875rem;
-  font-weight: 500;
-  padding: 0.5rem 0.75rem;
-  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+@layer components {
+  .dd-input,
+  .dd-select,
+  .dd-textarea {
+    width: 100%;
+    border-radius: 0.625rem;
+    border: 1px solid var(--dd-border);
+    background: var(--dd-surface);
+    color: var(--dd-ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.5rem 0.75rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
 }
 
 .dd-select.appearance-none {
@@ -389,11 +391,6 @@ h1, h2, h3 {
   -moz-appearance: none;
   appearance: none;
   background-image: none;
-  padding-right: 2.5rem;
-}
-
-.dd-select.pl-9 {
-  padding-left: 2.25rem;
 }
 
 .dd-input::placeholder,
