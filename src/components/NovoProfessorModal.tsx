@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, User, Mail, CreditCard, Phone, Activity, Briefcase, GraduationCap, LayoutGrid, KeyRound, Plus } from 'lucide-react';
 import CampoSenha from './CampoSenha';
+import { Modal } from './ui/UIPrimitives';
 
 export interface NovoProfessorFormData {
   nome: string;
@@ -37,10 +38,16 @@ interface NovoProfessorModalProps {
 const DEPARTAMENTOS = ['Geral', 'BIOLÓGICAS', 'HUMANAS', 'EXATAS', 'LINGUAGENS'];
 const DISCIPLINAS = [
   'Português', 'Matemática', 'Ciências', 'História', 'Geografia',
-  'Artes', 'Educação Física', 'Inglês', 'Ensino Religioso'
+  'Artes', 'Educação Física', 'Inglês', 'Ensino Religioso',
 ];
 
-const NovoProfessorModal = React.memo(function NovoProfessorModal({ isOpen, onClose, onSave, professorParaEditar, editarCpf = true }: NovoProfessorModalProps) {
+const NovoProfessorModal = React.memo(function NovoProfessorModal({
+  isOpen,
+  onClose,
+  onSave,
+  professorParaEditar,
+  editarCpf = true,
+}: NovoProfessorModalProps) {
   const [formData, setFormData] = useState({
     nome: '',
     email: '',
@@ -50,7 +57,7 @@ const NovoProfessorModal = React.memo(function NovoProfessorModal({ isOpen, onCl
     status: 'Ativo',
     vinculo: 'Efetivo',
     departamento: 'Geral',
-    disciplinas: [] as string[]
+    disciplinas: [] as string[],
   });
 
   const [novaDisciplina, setNovaDisciplina] = useState('');
@@ -58,16 +65,15 @@ const NovoProfessorModal = React.memo(function NovoProfessorModal({ isOpen, onCl
 
   const handleAddCustomDisciplina = () => {
     if (novaDisciplina.trim() && !formData.disciplinas.includes(novaDisciplina.trim())) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
-        disciplinas: [...prev.disciplinas, novaDisciplina.trim()]
+        disciplinas: [...prev.disciplinas, novaDisciplina.trim()],
       }));
       setNovaDisciplina('');
       setShowNovaDisciplina(false);
     }
   };
 
-   
   useEffect(() => {
     if (professorParaEditar) {
       setFormData({
@@ -79,7 +85,7 @@ const NovoProfessorModal = React.memo(function NovoProfessorModal({ isOpen, onCl
         status: professorParaEditar.status || 'Ativo',
         vinculo: professorParaEditar.vinculo || 'Efetivo',
         departamento: professorParaEditar.departamento || 'Geral',
-        disciplinas: professorParaEditar.disciplinas || []
+        disciplinas: professorParaEditar.disciplinas || [],
       });
     } else {
       setFormData({
@@ -91,18 +97,17 @@ const NovoProfessorModal = React.memo(function NovoProfessorModal({ isOpen, onCl
         status: 'Ativo',
         vinculo: 'Efetivo',
         departamento: 'Geral',
-        disciplinas: []
+        disciplinas: [],
       });
     }
   }, [professorParaEditar, isOpen]);
-   
 
   const toggleDisciplina = (disc: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       disciplinas: prev.disciplinas.includes(disc)
-        ? prev.disciplinas.filter(d => d !== disc)
-        : [...prev.disciplinas, disc]
+        ? prev.disciplinas.filter((d) => d !== disc)
+        : [...prev.disciplinas, disc],
     }));
   };
 
@@ -123,8 +128,6 @@ const NovoProfessorModal = React.memo(function NovoProfessorModal({ isOpen, onCl
       .replace(/(-\d{4})\d+?$/, '$1');
   };
 
-  if (!isOpen) return null;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave(formData);
@@ -132,270 +135,257 @@ const NovoProfessorModal = React.memo(function NovoProfessorModal({ isOpen, onCl
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl flex flex-col animate-in zoom-in-95 duration-200 max-h-[95vh] overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-white z-10">
-          <h2 className="text-xl font-bold text-slate-800">
-            {professorParaEditar ? 'Editar Professor' : 'Novo Professor'}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 custom-scrollbar">
-          <form id="professor-form" onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Nome */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                  <User className="w-4 h-4 text-slate-400" />
-                  Nome Completo
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.nome}
-                  onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/10 focus:border-blue-600 transition-all placeholder-slate-400 font-medium"
-                  placeholder="Ex: João da Silva"
-                />
-              </div>
-
-              {/* Email */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-slate-400" />
-                  E-mail
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/10 focus:border-blue-600 transition-all placeholder-slate-400 font-medium"
-                  placeholder="Ex: joao.silva@escola.com"
-                />
-              </div>
-
-              {!editarCpf && professorParaEditar?.cpf && (
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-slate-400" />
-                  CPF
-                </label>
-                <p className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-medium">
-                  {`***.***.***-${professorParaEditar.cpf.replace(/\D/g, '').slice(-3)}`}
-                </p>
-                <p className="text-xs text-slate-500">A correção do número completo fica com o administrador.</p>
-              </div>
-              )}
-
-              {editarCpf && (
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-slate-400" />
-                  CPF
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={14}
-                  value={formData.cpf}
-                  onChange={(e) => setFormData({ ...formData, cpf: formatCPF(e.target.value) })}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/10 focus:border-blue-600 transition-all placeholder-slate-400 font-medium"
-                  placeholder="000.000.000-00"
-                />
-              </div>
-              )}
-
-              {/* Telefone */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-slate-400" />
-                  Telefone
-                </label>
-                <input
-                  type="tel"
-                  required
-                  maxLength={15}
-                  value={formData.telefone}
-                  onChange={(e) => setFormData({ ...formData, telefone: formatTelefone(e.target.value) })}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/10 focus:border-blue-600 transition-all placeholder-slate-400 font-medium"
-                  placeholder="(00) 00000-0000"
-                />
-              </div>
-
-              {/* Senha de Acesso (só no cadastro novo) */}
-              {!professorParaEditar && (
-                <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                    <KeyRound className="w-4 h-4 text-slate-400" />
-                    Senha de Acesso
-                  </label>
-                  <CampoSenha
-                    value={formData.senha}
-                    onChange={(e) => setFormData({ ...formData, senha: e.target.value })}
-                    autoComplete="new-password"
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/10 focus:border-blue-600 transition-all placeholder-slate-400 font-medium"
-                    placeholder="Deixe em branco para gerar uma senha temporária"
-                  />
-                  <p className="text-[10px] text-slate-400 font-medium ml-1">
-                    Se ficar em branco, o sistema gera uma senha temporária e pede troca no primeiro acesso.
-                  </p>
-                </div>
-              )}
-
-              {/* Vínculo */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                  <Briefcase className="w-4 h-4 text-slate-400" />
-                  Vínculo
-                </label>
-                <select
-                  required
-                  value={formData.vinculo}
-                  onChange={(e) => setFormData({ ...formData, vinculo: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/10 focus:border-blue-600 transition-all bg-white font-medium"
-                >
-                  <option value="Efetivo">Efetivo</option>
-                  <option value="Temporário">Temporário</option>
-                  <option value="Substituto">Substituto</option>
-                </select>
-              </div>
-
-              {/* Departamento */}
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 text-slate-400" />
-                  Departamento / Área
-                </label>
-                <select
-                  required
-                  value={formData.departamento}
-                  onChange={(e) => setFormData({ ...formData, departamento: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/10 focus:border-blue-600 transition-all bg-white font-medium"
-                >
-                  {DEPARTAMENTOS.map(dept => (
-                    <option key={dept} value={dept}>{dept}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Status */}
-            <div className="space-y-3">
-              <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-slate-400" />
-                Status
-              </label>
-              <div className="flex gap-6">
-                <label className="flex items-center gap-2 cursor-pointer group">
-                  <input
-                    type="radio"
-                    name="status_prof"
-                    checked={formData.status === 'Ativo'}
-                    onChange={() => setFormData({ ...formData, status: 'Ativo' })}
-                    className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-600"
-                  />
-                  <span className="text-sm font-medium text-slate-700 group-hover:text-blue-600 transition-colors">Ativo</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer group">
-                  <input
-                    type="radio"
-                    name="status_prof"
-                    checked={formData.status === 'Inativo'}
-                    onChange={() => setFormData({ ...formData, status: 'Inativo' })}
-                    className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-600"
-                  />
-                  <span className="text-sm font-medium text-slate-700 group-hover:text-blue-600 transition-colors">Inativo</span>
-                </label>
-              </div>
-            </div>
-
-            {/* Disciplinas */}
-            <div className="space-y-4">
-              <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                <LayoutGrid className="w-4 h-4 text-slate-400" />
-                Disciplinas que este professor ministra
-              </label>
-              <div className="flex flex-wrap gap-2 items-center">
-                {Array.from(new Set([...DISCIPLINAS, ...formData.disciplinas])).map(disc => {
-                  const isSelected = formData.disciplinas.includes(disc);
-                  return (
-                    <button
-                      key={disc}
-                      type="button"
-                      onClick={() => toggleDisciplina(disc)}
-                      className={`px-3 py-1.5 rounded-full text-[10px] font-bold tracking-wider transition-all border ${
-                        isSelected 
-                          ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-600/20' 
-                          : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-blue-300 hover:text-blue-500'
-                      }`}
-                    >
-                      {disc}
-                    </button>
-                  );
-                })}
-                
-                {showNovaDisciplina ? (
-                  <div className="flex items-center gap-1 ml-1">
-                    <input 
-                      type="text" 
-                      value={novaDisciplina}
-                      onChange={(e) => setNovaDisciplina(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomDisciplina(); } }}
-                      placeholder="Nova disciplina..."
-                      className="px-3 py-1.5 w-36 rounded-full text-[10px] font-bold border border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-600 bg-white"
-                      autoFocus
-                    />
-                    <button onClick={handleAddCustomDisciplina} type="button" className="p-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors">
-                      <Plus className="w-3 h-3" />
-                    </button>
-                    <button onClick={() => { setShowNovaDisciplina(false); setNovaDisciplina(''); }} type="button" className="p-1.5 rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300 transition-colors">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => setShowNovaDisciplina(true)}
-                    type="button"
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[10px] font-bold tracking-wider transition-all border border-dashed border-slate-300 text-slate-500 hover:text-blue-600 hover:border-blue-400 bg-slate-50 hover:bg-blue-50"
-                  >
-                    <Plus className="w-3 h-3" />
-                    Adicionar
-                  </button>
-                )}
-              </div>
-            </div>
-          </form>
-        </div>
-
-        {/* Footer */}
-        <div className="flex justify-end gap-3 p-6 border-t border-slate-100 bg-slate-50/50">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-6 py-2.5 text-sm font-bold text-slate-600 hover:text-slate-800 transition-colors"
-          >
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={professorParaEditar ? 'Editar Professor' : 'Novo Professor'}
+      icon={<GraduationCap size={18} />}
+      size="lg"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="dd-btn-secondary">
             Cancelar
           </button>
-          <button
-            type="submit"
-            form="professor-form"
-            className="px-8 py-2.5 text-sm font-black text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all shadow-lg shadow-blue-600/20 active:scale-95"
-          >
+          <button type="submit" form="professor-form" className="dd-btn-primary">
             {professorParaEditar ? 'Salvar Alterações' : 'Salvar Professor'}
           </button>
+        </>
+      }
+    >
+      <form id="professor-form" onSubmit={handleSubmit} className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Nome completo
+            </label>
+            <input
+              type="text"
+              required
+              value={formData.nome}
+              onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+              className="dd-input"
+              placeholder="Ex: João da Silva"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              E-mail
+            </label>
+            <input
+              type="email"
+              required
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              className="dd-input"
+              placeholder="Ex: joao.silva@escola.com"
+            />
+          </div>
+
+          {!editarCpf && professorParaEditar?.cpf && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+                CPF
+              </label>
+              <p className="dd-input bg-[var(--dd-surface-subtle)] text-[var(--dd-ink-secondary)] dd-tabular">
+                {`***.***.***-${professorParaEditar.cpf.replace(/\D/g, '').slice(-3)}`}
+              </p>
+              <p className="text-[11px] text-[var(--dd-ink-muted)]">A correção do número completo fica com o administrador.</p>
+            </div>
+          )}
+
+          {editarCpf && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+                CPF
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={14}
+                value={formData.cpf}
+                onChange={(e) => setFormData({ ...formData, cpf: formatCPF(e.target.value) })}
+                className="dd-input dd-tabular"
+                placeholder="000.000.000-00"
+              />
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Telefone
+            </label>
+            <input
+              type="tel"
+              required
+              maxLength={15}
+              value={formData.telefone}
+              onChange={(e) => setFormData({ ...formData, telefone: formatTelefone(e.target.value) })}
+              className="dd-input dd-tabular"
+              placeholder="(00) 00000-0000"
+            />
+          </div>
+
+          {!professorParaEditar && (
+            <div className="space-y-1.5 md:col-span-2">
+              <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+                <KeyRound className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+                Senha de acesso
+              </label>
+              <CampoSenha
+                value={formData.senha}
+                onChange={(e) => setFormData({ ...formData, senha: e.target.value })}
+                autoComplete="new-password"
+                className="dd-input"
+                placeholder="Deixe em branco para gerar uma senha temporária"
+              />
+              <p className="text-[11px] text-[var(--dd-ink-muted)]">
+                Se ficar em branco, o sistema gera uma senha temporária e pede troca no primeiro acesso.
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <Briefcase className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Vínculo
+            </label>
+            <select
+              required
+              value={formData.vinculo}
+              onChange={(e) => setFormData({ ...formData, vinculo: e.target.value })}
+              className="dd-select"
+            >
+              <option value="Efetivo">Efetivo</option>
+              <option value="Temporário">Temporário</option>
+              <option value="Substituto">Substituto</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Departamento / área
+            </label>
+            <select
+              required
+              value={formData.departamento}
+              onChange={(e) => setFormData({ ...formData, departamento: e.target.value })}
+              className="dd-select"
+            >
+              {DEPARTAMENTOS.map((dept) => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
+          </div>
         </div>
-      </div>
-    </div>
+
+        <div className="space-y-2">
+          <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+            <Activity className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+            Status
+          </label>
+          <div className="flex gap-6">
+            <label className="flex items-center gap-2 cursor-pointer text-sm text-[var(--dd-ink)]">
+              <input
+                type="radio"
+                name="status_prof"
+                checked={formData.status === 'Ativo'}
+                onChange={() => setFormData({ ...formData, status: 'Ativo' })}
+              />
+              <span>Ativo</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer text-sm text-[var(--dd-ink)]">
+              <input
+                type="radio"
+                name="status_prof"
+                checked={formData.status === 'Inativo'}
+                onChange={() => setFormData({ ...formData, status: 'Inativo' })}
+              />
+              <span>Inativo</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="space-y-2.5 pt-2 border-t border-[var(--dd-border)]">
+          <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+            <LayoutGrid className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+            Disciplinas que este professor ministra
+          </label>
+          <div className="flex flex-wrap gap-2 items-center">
+            {Array.from(new Set([...DISCIPLINAS, ...formData.disciplinas])).map((disc) => {
+              const isSelected = formData.disciplinas.includes(disc);
+              return (
+                <button
+                  key={disc}
+                  type="button"
+                  onClick={() => toggleDisciplina(disc)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors border ${
+                    isSelected
+                      ? 'bg-[var(--dd-primary-solid)] border-[var(--dd-primary-solid)] text-[var(--dd-primary-fg)]'
+                      : 'bg-[var(--dd-surface-subtle)] border-[var(--dd-border)] text-[var(--dd-ink-muted)] hover:border-[var(--dd-primary)] hover:text-[var(--dd-primary)]'
+                  }`}
+                >
+                  {disc}
+                </button>
+              );
+            })}
+
+            {showNovaDisciplina ? (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={novaDisciplina}
+                  onChange={(e) => setNovaDisciplina(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCustomDisciplina();
+                    }
+                  }}
+                  placeholder="Nova disciplina..."
+                  className="dd-input !min-h-8 !py-1 !px-3 w-36 !text-xs rounded-full"
+                  autoFocus
+                />
+                <button
+                  onClick={handleAddCustomDisciplina}
+                  type="button"
+                  className="dd-icon-button !w-7 !min-h-7 rounded-full bg-[var(--dd-primary-solid)] text-[var(--dd-primary-fg)] border-transparent"
+                  aria-label="Confirmar disciplina"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => {
+                    setShowNovaDisciplina(false);
+                    setNovaDisciplina('');
+                  }}
+                  type="button"
+                  className="dd-icon-button !w-7 !min-h-7 rounded-full"
+                  aria-label="Cancelar"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setShowNovaDisciplina(true)}
+                type="button"
+                className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border border-dashed border-[var(--dd-border-strong)] text-[var(--dd-ink-muted)] hover:text-[var(--dd-primary)] hover:border-[var(--dd-primary)]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Adicionar
+              </button>
+            )}
+          </div>
+        </div>
+      </form>
+    </Modal>
   );
 });
 

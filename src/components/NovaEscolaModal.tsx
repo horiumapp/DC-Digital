@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Building2, MapPin, Hash, User, UserCheck, Activity, Image as ImageIcon } from 'lucide-react';
+import { Building2, MapPin, Hash, User, UserCheck, Activity, Image as ImageIcon } from 'lucide-react';
 import logosLocais from '../config/logos.json';
 import { getEscolaLogo, findSuggestedLogo } from '../utils/escolaUtils';
+import { Modal } from './ui/UIPrimitives';
 
 export interface NovaEscolaData {
   nome: string;
@@ -47,7 +48,7 @@ export default function NovaEscolaModal({ isOpen, onClose, onSave, escolaParaEdi
       const suggested = findSuggestedLogo(escolaParaEditar.nome) || '';
       setFormData({
         nome: escolaParaEditar.nome || '',
-        localizacao: escolaParaEditar.distrito || '', // assuming the table uses 'distrito'
+        localizacao: escolaParaEditar.distrito || '',
         inep: escolaParaEditar.inep || '',
         gestor: escolaParaEditar.diretor || '',
         secretario: escolaParaEditar.secretario || '',
@@ -66,9 +67,6 @@ export default function NovaEscolaModal({ isOpen, onClose, onSave, escolaParaEdi
       });
     }
   }, [escolaParaEditar, isOpen]);
-   
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,56 +81,58 @@ export default function NovaEscolaModal({ isOpen, onClose, onSave, escolaParaEdi
         ativo: true,
         logo_url: '',
       });
-      // Fecha só após salvar com sucesso (o pai também fecha no sucesso)
       onClose();
     } catch {
-      // Erro já tratado/exibido pelo pai; mantém o modal aberto
+      // Erro já tratado pelo componente pai
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg flex flex-col animate-in zoom-in-95 duration-200">
-        <div className="flex items-center justify-between p-6 border-b border-slate-200">
-          <h2 className="text-xl font-bold text-slate-800">
-            {escolaParaEditar ? 'Editar Escola' : 'Nova Escola'}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
-          >
-            <X className="w-5 h-5" />
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={escolaParaEditar ? 'Editar Escola' : 'Nova Escola'}
+      icon={<Building2 size={18} />}
+      size="md"
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="dd-btn-secondary">
+            Cancelar
           </button>
+          <button type="submit" form="escola-modal-form" className="dd-btn-primary">
+            {escolaParaEditar ? 'Salvar Alterações' : 'Salvar Escola'}
+          </button>
+        </>
+      }
+    >
+      <form id="escola-modal-form" onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+            <Building2 className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+            Nome da escola
+          </label>
+          <input
+            type="text"
+            required
+            value={formData.nome}
+            onChange={(e) => {
+              const novoNome = e.target.value;
+              const suggested = findSuggestedLogo(novoNome);
+              setFormData((prev) => ({
+                ...prev,
+                nome: novoNome,
+                logo_url: !prev.logo_url && suggested ? suggested : prev.logo_url,
+              }));
+            }}
+            className="dd-input"
+            placeholder="Ex: E.M.E.F. Machado de Assis"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-slate-400" />
-              Nome da Escola
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.nome}
-              onChange={(e) => {
-                const novoNome = e.target.value;
-                const suggested = findSuggestedLogo(novoNome);
-                setFormData(prev => ({
-                  ...prev,
-                  nome: novoNome,
-                  logo_url: (!prev.logo_url && suggested) ? suggested : prev.logo_url
-                }));
-              }}
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all"
-              placeholder="Ex: E.M.E.F. Machado de Assis"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-slate-400" />
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
               Localização
             </label>
             <input
@@ -140,14 +140,14 @@ export default function NovaEscolaModal({ isOpen, onClose, onSave, escolaParaEdi
               required
               value={formData.localizacao}
               onChange={(e) => setFormData({ ...formData, localizacao: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all"
+              className="dd-input"
               placeholder="Ex: Centro"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
-              <Hash className="w-4 h-4 text-slate-400" />
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <Hash className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
               INEP
             </label>
             <input
@@ -155,19 +155,19 @@ export default function NovaEscolaModal({ isOpen, onClose, onSave, escolaParaEdi
               required
               value={formData.inep}
               onChange={(e) => setFormData({ ...formData, inep: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all"
+              className="dd-input dd-tabular"
               placeholder="Código INEP"
             />
           </div>
+        </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
-              <User className="w-4 h-4 text-slate-400" />
-              Gestor
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Gestor(a)
               {!formData.ativo && (
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                  opcional ao inativar
-                </span>
+                <span className="text-[11px] font-normal text-[var(--dd-ink-muted)]">(opcional)</span>
               )}
             </label>
             <input
@@ -175,119 +175,101 @@ export default function NovaEscolaModal({ isOpen, onClose, onSave, escolaParaEdi
               required={formData.ativo}
               value={formData.gestor}
               onChange={(e) => setFormData({ ...formData, gestor: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all"
+              className="dd-input"
               placeholder="Nome do diretor(a)"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-slate-400" />
-              Secretário(a) Escolar
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <UserCheck className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Secretário(a) escolar
             </label>
             <input
               type="text"
               value={formData.secretario}
               onChange={(e) => setFormData({ ...formData, secretario: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all"
-              placeholder="Nome do secretário(a) escolar"
+              className="dd-input"
+              placeholder="Nome do secretário(a)"
             />
           </div>
+        </div>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-slate-700 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-slate-400" />
-                Logo da Escola
-              </div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Local ou URL</span>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Logo da escola
             </label>
-            <div className="grid grid-cols-[1fr,auto] gap-2">
-              <select
-                value={formData.logo_url}
-                onChange={(e) => setFormData({ ...formData, logo_url: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all bg-white text-sm"
-              >
-                <option value="">Sem Logo (Padrão: semed.png)</option>
-                <optgroup label="Logos Locais (Pasta Public)">
-                  {logosLocais.map((logo) => (
-                    <option key={logo} value={logo}>
-                      {logo.replace('/', '')}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-              <div className="w-11 h-11 border border-slate-200 rounded-lg p-1 flex items-center justify-center bg-slate-50" title="Pré-visualização do logo">
-                <img 
-                  src={getEscolaLogo({ logo_url: formData.logo_url, nome: formData.nome })} 
-                  alt="Preview" 
-                  className="max-w-full max-h-full object-contain"
-                  onError={(e) => {
-                    if (!e.currentTarget.src.endsWith('/semed.png')) {
-                      e.currentTarget.src = '/semed.png';
-                    }
-                  }} 
-                />
-              </div>
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1">
-              Selecione uma logo da lista ou cole uma URL externa abaixo.
-            </p>
-            <input
-              type="text"
-              value={formData.logo_url.startsWith('/') ? '' : formData.logo_url}
+            <span className="text-[11px] text-[var(--dd-ink-muted)]">Local ou URL</span>
+          </div>
+          <div className="grid grid-cols-[1fr_auto] gap-2.5 items-center">
+            <select
+              value={formData.logo_url}
               onChange={(e) => setFormData({ ...formData, logo_url: e.target.value })}
-              className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all text-xs"
-              placeholder="Ou cole uma URL externa aqui..."
-            />
-          </div>
-
-          <div className="space-y-1.5 pt-2">
-            <label className="text-sm font-medium text-slate-700 flex items-center gap-2 pb-1">
-              <Activity className="w-4 h-4 text-slate-400" />
-              Status
-            </label>
-            <div className="flex gap-4">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="status"
-                  checked={formData.ativo === true}
-                  onChange={() => setFormData({ ...formData, ativo: true })}
-                  className="text-blue-600 focus:ring-blue-600"
-                />
-                <span className="text-sm text-slate-700">Ativa</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="status"
-                  checked={formData.ativo === false}
-                  onChange={() => setFormData({ ...formData, ativo: false })}
-                  className="text-blue-600 focus:ring-blue-600"
-                />
-                <span className="text-sm text-slate-700">Inativa</span>
-              </label>
+              className="dd-select"
+            >
+              <option value="">Sem Logo (Padrão: semed.png)</option>
+              <optgroup label="Logos Locais (Pasta Public)">
+                {logosLocais.map((logo) => (
+                  <option key={logo} value={logo}>
+                    {logo.replace('/', '')}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+            <div
+              className="w-10 h-10 border border-[var(--dd-border)] rounded-lg p-1 flex items-center justify-center bg-white shrink-0"
+              title="Pré-visualização do logo"
+            >
+              <img
+                src={getEscolaLogo({ logo_url: formData.logo_url, nome: formData.nome })}
+                alt="Preview"
+                className="max-w-full max-h-full object-contain"
+                onError={(e) => {
+                  if (!e.currentTarget.src.endsWith('/semed.png')) {
+                    e.currentTarget.src = '/semed.png';
+                  }
+                }}
+              />
             </div>
           </div>
+          <input
+            type="text"
+            value={formData.logo_url.startsWith('/') ? '' : formData.logo_url}
+            onChange={(e) => setFormData({ ...formData, logo_url: e.target.value })}
+            className="dd-input text-xs"
+            placeholder="Ou cole uma URL externa aqui..."
+          />
+        </div>
 
-          <div className="flex justify-end gap-3 pt-6 border-t border-slate-100 mt-6">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm"
-            >
-              {escolaParaEditar ? 'Salvar Alterações' : 'Salvar Escola'}
-            </button>
+        <div className="space-y-1.5 pt-1">
+          <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+            <Activity className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+            Status
+          </label>
+          <div className="flex gap-5">
+            <label className="flex items-center gap-2 cursor-pointer text-sm text-[var(--dd-ink)]">
+              <input
+                type="radio"
+                name="status"
+                checked={formData.ativo === true}
+                onChange={() => setFormData({ ...formData, ativo: true })}
+              />
+              <span>Ativa</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer text-sm text-[var(--dd-ink)]">
+              <input
+                type="radio"
+                name="status"
+                checked={formData.ativo === false}
+                onChange={() => setFormData({ ...formData, ativo: false })}
+              />
+              <span>Inativa</span>
+            </label>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </Modal>
   );
 }
