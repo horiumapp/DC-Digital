@@ -16,6 +16,7 @@ import {
 import { useToast } from '../../components/common/Toast';
 import { getEscolaLogo } from '../../utils/escolaUtils';
 import { translateSupabaseError } from '../../utils/supabaseErrors';
+import { EmptyPanel, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
 
 export interface EscolaRow {
   id: string;
@@ -51,7 +52,7 @@ export default function TabEscolas() {
   const [escolaSelecionada, setEscolaSelecionada] = useState<EscolaRow | null>(null);
 
   const [escolas, setEscolas] = useState<EscolaRow[]>([]);
-  const [_loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchEscolas();
@@ -239,17 +240,17 @@ export default function TabEscolas() {
     secretario?: string;
     status: string;
   }>[] = [
-    { header: 'Nome da Escola', accessor: (item) => <span className="font-semibold text-slate-800">{item.nome}</span> },
-    { header: 'Distrito / Endereço', accessor: (item) => <span className="text-slate-600">{item.distrito || '—'}</span> },
-    { header: 'INEP', accessor: (item) => <span className="font-mono text-xs">{item.inep || '—'}</span> },
-    { header: 'Diretor(a)', accessor: (item) => <span className="text-slate-600">{item.diretor || '—'}</span> },
-    { header: 'Secretário(a)', accessor: (item) => <span className="text-slate-600">{item.secretario || '—'}</span> },
+    { header: 'Nome da escola', accessor: (item) => <span className="font-semibold text-[var(--dd-ink)]">{item.nome}</span> },
+    { header: 'Distrito / endereço', accessor: (item) => <span className="text-[var(--dd-ink-muted)]">{item.distrito || '—'}</span> },
+    { header: 'INEP', accessor: (item) => <span className="font-mono text-xs dd-tabular text-[var(--dd-ink-muted)]">{item.inep || '—'}</span> },
+    { header: 'Diretor(a)', accessor: (item) => <span className="text-[var(--dd-ink-muted)]">{item.diretor || '—'}</span> },
+    { header: 'Secretário(a)', accessor: (item) => <span className="text-[var(--dd-ink-muted)]">{item.secretario || '—'}</span> },
     {
       header: 'Status',
       accessor: (item) => (
-        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${item.status === 'Inativa' ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
+        <StatusBadge tone={item.status === 'Inativa' ? 'danger' : 'success'}>
           {item.status || 'Ativa'}
-        </span>
+        </StatusBadge>
       )
     }
   ];
@@ -290,165 +291,191 @@ export default function TabEscolas() {
   }
 
   return (
-    <div className="flex flex-col h-full bg-slate-50/50">
-      <div className="p-6 flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 gap-4 bg-white">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 border-b border-[var(--dd-border)] pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            Gerenciamento de Escolas
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5 font-medium">
-            Administre as unidades escolares do município.
+          <h3 className="text-base font-semibold text-[var(--dd-ink)]">
+            Gerenciamento de escolas
+          </h3>
+          <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+            Administre as unidades escolares do município e suas equipes.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full sm:w-56">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-4 w-4 text-slate-400" />
-            </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative w-full sm:w-60">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
             <input
               type="text"
               value={buscaEscola}
               onChange={(e) => setBuscaEscola(e.target.value)}
-              placeholder="Nome, INEP ou Diretor..."
-              className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-slate-50/50 transition-all font-bold text-[var(--dd-primary)]"
+              placeholder="Nome, INEP ou diretor..."
+              className="dd-input h-9 pl-9 text-sm"
             />
           </div>
           <button
+            type="button"
             onClick={handleExportEscolas}
             disabled={escolas.length === 0}
-            className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-4 py-2 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 h-[38px]"
+            className="dd-btn-secondary h-9 gap-2 px-3.5 text-xs"
             title="Exportar escolas cadastradas para CSV"
           >
-            <Download className="w-4 h-4 text-emerald-600" />
+            <Download className="h-3.5 w-3.5 text-[var(--dd-success)]" />
             Exportar CSV
           </button>
           <button
+            type="button"
             onClick={() => setIsImportModalOpen(true)}
-            className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 px-4 py-2 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-blue-200 shrink-0 h-[38px]"
+            className="dd-btn-secondary h-9 gap-2 px-3.5 text-xs"
             title="Importar escolas em lote via CSV ou TXT"
           >
-            <Upload className="w-4 h-4 text-blue-600" />
+            <Upload className="h-3.5 w-3.5 text-[var(--dd-primary)]" />
             Importar TXT / Planilha
           </button>
           <button
+            type="button"
             onClick={() => {
               setEscolaParaEditar(null);
               setIsNovaEscolaModalOpen(true);
             }}
-            className="flex items-center gap-2 bg-[var(--dd-primary)] text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-[var(--dd-primary-hover)] transition shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95 shrink-0 h-[38px]"
+            className="dd-btn-primary h-9 gap-2 px-4 text-xs"
           >
-            <Plus className="w-4 h-4" />
-            Nova Escola
+            <Plus className="h-3.5 w-3.5" />
+            Nova escola
           </button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0 p-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {escolasFiltradas.length > 0 ? (
-            escolasFiltradas.map((escola) => (
-              <div 
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="dd-card space-y-4 p-5">
+              <div className="flex items-start justify-between">
+                <Skeleton className="h-10 w-10 rounded-xl" />
+                <Skeleton className="h-12 w-12 rounded-xl" />
+              </div>
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-4 w-full" />
+            </div>
+          ))}
+        </div>
+      ) : escolasFiltradas.length > 0 ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {escolasFiltradas.map((escola) => {
+            const isAtiva = escola.status === 'Ativa';
+            return (
+              <div
                 key={escola.id}
                 onClick={() => setEscolaSelecionada(escola)}
-                className="group relative flex flex-col bg-white border border-slate-200 rounded-2xl p-5 text-left hover:border-blue-300 hover:shadow-xl hover:shadow-blue-600/5 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden cursor-pointer"
+                className="dd-card dd-card-interactive group flex cursor-pointer flex-col justify-between p-5 text-left"
               >
-                {/* Actions (Top Right - Hover Only) */}
-                <div className="absolute top-3 right-3 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all translate-y-[-10px] group-hover:translate-y-0 duration-300 z-10">
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); handleEditEscola(escola); }}
-                    className="p-2 bg-white/80 backdrop-blur-sm text-slate-400 hover:text-[var(--dd-primary)] shadow-sm border border-slate-100 rounded-lg transition-colors"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); setEscolaParaExcluir(escola); }}
-                    className="p-2 bg-white/80 backdrop-blur-sm text-slate-400 hover:text-red-600 shadow-sm border border-slate-100 rounded-lg transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Logo and Status (Top Right) */}
-                <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
-                  <div className="w-14 h-14 bg-white rounded-xl p-1 shadow-sm border border-slate-100 flex items-center justify-center overflow-hidden">
-                    <img 
-                      src={getEscolaLogo(escola)} 
-                      alt={escola.nome || "Logo"} 
-                      className="max-w-full max-h-full object-contain"
-                      onError={(e) => {
-                        if (!e.currentTarget.src.endsWith('/semed.png')) {
-                          e.currentTarget.src = '/semed.png';
-                        }
-                      }} 
-                    />
+                <div>
+                  <div className="mb-4 flex items-start justify-between gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] transition-colors duration-200 group-hover:bg-[var(--dd-primary-solid)] group-hover:text-[var(--dd-primary-fg)]">
+                      <Building2 className="h-5 w-5" />
+                    </div>
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1">
+                      <img
+                        src={getEscolaLogo(escola)}
+                        alt={escola.nome || 'Logo'}
+                        className="max-h-full max-w-full object-contain"
+                        onError={(e) => {
+                          if (!e.currentTarget.src.endsWith('/semed.png')) {
+                            e.currentTarget.src = '/semed.png';
+                          }
+                        }}
+                      />
+                    </div>
                   </div>
 
-                  {/* Status Badge — duplo clique altera Ativa/Inativa */}
+                  <div className="mb-4">
+                    <h4 className="text-base font-semibold leading-snug text-[var(--dd-ink)] transition-colors group-hover:text-[var(--dd-primary)]">
+                      {escola.nome}
+                    </h4>
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--dd-ink-subtle)]">
+                      <span>INEP</span>
+                      <span className="font-mono font-semibold dd-tabular text-[var(--dd-ink-muted)]">
+                        {escola.inep || '—'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-xs text-[var(--dd-ink-muted)]">
+                    <div className="flex items-start gap-2">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--dd-ink-subtle)]" />
+                      <span className="line-clamp-2 leading-snug">
+                        {escola.distrito || 'Endereço não cadastrado'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <User className="h-3.5 w-3.5 shrink-0 text-[var(--dd-ink-subtle)]" />
+                      <span className="truncate font-medium text-[var(--dd-ink)]">
+                        {escola.diretor || 'Diretor não informado'}
+                      </span>
+                    </div>
+                    {escola.secretario && (
+                      <div className="flex items-center gap-2">
+                        <UserCheck className="h-3.5 w-3.5 shrink-0 text-[var(--dd-ink-subtle)]" />
+                        <span className="truncate">Sec.: {escola.secretario}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--dd-border)] pt-3">
                   <button
                     type="button"
-                    title="Clique duas vezes para alterar o status"
-                    onClick={(e) => e.stopPropagation()}
-                    onDoubleClick={(e) => {
+                    title="Clique para alterar o status da escola"
+                    onClick={(e) => {
                       e.stopPropagation();
-                      e.preventDefault();
                       setEscolaParaAlterarStatus(escola);
                     }}
-                    className={`relative z-20 inline-flex items-center px-1 py-px rounded text-[7px] font-bold uppercase tracking-wide leading-none transition-opacity hover:opacity-80 cursor-pointer ${
-                      escola.status === 'Ativa'
-                        ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
-                        : 'bg-slate-100 text-slate-500 border border-slate-200'
-                    }`}
+                    className="rounded-full transition-opacity hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]"
                   >
-                    {escola.status}
+                    <StatusBadge tone={isAtiva ? 'success' : 'neutral'}>
+                      {escola.status || 'Ativa'}
+                    </StatusBadge>
                   </button>
-                </div>
 
-                <div className="flex items-start mb-4">
-                  {/* Main Icon (Always Building for consistency or Logo if small) */}
-                  <div className="w-10 h-10 bg-[#eef2ff] text-[var(--dd-primary)] rounded-xl flex items-center justify-center group-hover:bg-[var(--dd-primary)] group-hover:text-white transition-colors duration-300">
-                    <Building2 className="w-5 h-5" />
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEditEscola(escola);
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-surface-alt)] hover:text-[var(--dd-primary)]"
+                      title="Editar escola"
+                      aria-label={`Editar escola ${escola.nome}`}
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEscolaParaExcluir(escola);
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
+                      title="Excluir escola"
+                      aria-label={`Excluir escola ${escola.nome}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
-                </div>
-
-                {/* Nome e INEP */}
-                <div className="mb-4">
-                  <h3 className="font-bold text-slate-800 text-base leading-tight group-hover:text-[var(--dd-primary)] transition-colors pr-10">
-                    {escola.nome}
-                  </h3>
-                  <div className="flex items-center gap-1 mt-1 text-slate-400">
-                    <span className="text-[10px] font-bold uppercase tracking-tighter">INEP:</span>
-                    <span className="text-[10px] font-black tabular-nums">{escola.inep || '---'}</span>
-                  </div>
-                </div>
-
-                {/* Meta Info */}
-                <div className="space-y-2 mt-auto text-slate-500">
-                  <div className="flex items-start gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                    <span className="text-[11px] font-medium leading-tight line-clamp-2">{escola.distrito || 'Endereço não cadastrado'}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="text-[11px] font-bold text-slate-600 truncate">{escola.diretor || 'Diretor N/D'}</span>
-                  </div>
-                  {escola.secretario && (
-                    <div className="flex items-center gap-2">
-                      <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="text-[11px] font-medium text-slate-600 truncate">Sec: {escola.secretario}</span>
-                    </div>
-                  )}
                 </div>
               </div>
-            ))
-          ) : (
-            <div className="col-span-full py-24 text-center bg-white rounded-3xl border border-dashed border-slate-200">
-              <Building2 className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-              <p className="text-slate-500 font-medium italic">Nenhuma escola cadastrada ou encontrada na busca.</p>
-            </div>
-          )}
+            );
+          })}
         </div>
-      </div>
+      ) : (
+        <EmptyPanel
+          icon={Building2}
+          title="Nenhuma escola encontrada"
+          description="Cadastre uma nova unidade escolar ou ajuste os filtros da busca."
+        />
+      )}
 
       <NovaEscolaModal
         isOpen={isNovaEscolaModalOpen}

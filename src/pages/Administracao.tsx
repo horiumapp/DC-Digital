@@ -51,7 +51,6 @@ export default function Administracao() {
   return (
     <div className="portal-page portal-admin">
       <PageHeading
-        eyebrow="GESTÃO ESCOLAR"
         title={isSemec ? 'Rede de ensino' : 'Administração escolar'}
         description={
           isSemec
@@ -83,13 +82,10 @@ export default function Administracao() {
           </nav>
 
           <section className="portal-admin-content">
-            <header className="flex items-center justify-between gap-4">
-              <div>
-                <span className="portal-eyebrow">MÓDULO ATIVO</span>
-                <h2>{activeSection?.label}</h2>
-              </div>
+            <header className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2>{activeSection?.label}</h2>
               {activeSection?.description && (
-                <span className="hidden sm:inline-block text-xs text-[var(--dd-ink-muted)]">
+                <span className="text-xs text-[var(--dd-ink-muted)]">
                   {activeSection.description}
                 </span>
               )}
@@ -104,7 +100,9 @@ export default function Administracao() {
       ) : (
         <div className="portal-admin-workspace">
           <aside className="portal-admin-rail" aria-label="Módulos administrativos">
-            <span className="portal-eyebrow">MÓDULOS</span>
+            <span className="px-3 pb-1 text-xs font-medium text-[var(--dd-ink-subtle)]">
+              Módulos
+            </span>
             {sections.map(({ id, label, description, icon: Icon }) => (
               <button
                 key={id}
@@ -122,13 +120,10 @@ export default function Administracao() {
           </aside>
 
           <section className="portal-admin-content">
-            <header className="flex items-center justify-between gap-4">
-              <div>
-                <span className="portal-eyebrow">GESTÃO ESCOLAR</span>
-                <h2>{activeSection?.label}</h2>
-              </div>
+            <header className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2>{activeSection?.label}</h2>
               {activeSection?.description && (
-                <span className="hidden sm:inline-block text-xs text-[var(--dd-ink-muted)]">
+                <span className="text-xs text-[var(--dd-ink-muted)]">
                   {activeSection.description}
                 </span>
               )}

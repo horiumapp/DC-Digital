@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import {
   ArrowLeft, Building2, ClipboardList,
   Plus, Edit2, Trash2, Mail,
-  Loader2, Crown
+  Crown
 } from 'lucide-react';
 import NovoUsuarioEscolarModal from '../../components/NovoUsuarioEscolarModal';
 import ConfirmActionModal from '../../components/ConfirmActionModal';
@@ -11,6 +11,7 @@ import NovaEscolaModal from '../../components/NovaEscolaModal';
 import { useToast } from '../../components/common/Toast';
 import { getEscolaLogo } from '../../utils/escolaUtils';
 import { translateSupabaseError } from '../../utils/supabaseErrors';
+import { EmptyPanel, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
 
 import { type EscolaRow, type EscolaFormData } from './TabEscolas';
 
@@ -144,262 +145,248 @@ export default function EscolaDetalhes({ escola, onVoltar, onEscolaAtualizada }:
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-50/50">
-      {/* Banner / Header */}
-      <div className="bg-[var(--dd-primary)] p-8 relative overflow-hidden shrink-0">
-        <Building2 className="absolute -right-8 -bottom-8 w-48 h-48 text-white/5 pointer-events-none rotate-12" />
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-5">
+    <div className="flex flex-col gap-6">
+      <div className="dd-card p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3 sm:items-center sm:gap-4">
             <button
+              type="button"
               onClick={onVoltar}
-              className="p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all border border-white/10"
+              className="dd-btn-secondary h-10 w-10 shrink-0 p-0"
+              aria-label="Voltar para a lista de escolas"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="h-4 w-4" />
             </button>
-            <div>
-              <div className="flex items-center gap-3">
-                <Building2 className="w-6 h-6 text-white/80" />
-                <h1 className="text-2xl font-black text-white tracking-widest uppercase">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="text-lg font-semibold text-[var(--dd-ink)] sm:text-xl">
                   {escola.nome}
-                </h1>
+                </h3>
+                <StatusBadge tone={escola.status === 'Ativa' ? 'success' : 'neutral'}>
+                  {escola.status || 'Ativa'}
+                </StatusBadge>
               </div>
-              <div className="flex items-center gap-4 mt-1">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--dd-ink-muted)]">
                 {escola.inep && (
-                  <span className="text-blue-100/70 text-sm font-bold">
+                  <span className="font-mono font-medium dd-tabular">
                     INEP: {escola.inep}
                   </span>
                 )}
-                {escola.distrito && (
-                  <span className="text-blue-100/70 text-sm font-medium">
-                    · {escola.distrito}
-                  </span>
-                )}
+                {escola.distrito && <span>{escola.distrito}</span>}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center">
-            {/* Logo da Escola */}
-            <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl p-2 border border-white/20 flex items-center justify-center overflow-hidden group hover:bg-white transition-all duration-300 shadow-2xl">
-              <img 
-                src={getEscolaLogo(escola)} 
-                alt="Logo Escola" 
-                className="max-w-full max-h-full object-contain filter drop-shadow-md" 
-                onError={(e) => {
-                  if (!e.currentTarget.src.endsWith('/semed.png')) {
-                    e.currentTarget.src = '/semed.png';
-                  }
-                }}
-              />
-            </div>
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1.5 self-start sm:self-center">
+            <img
+              src={getEscolaLogo(escola)}
+              alt={`Logo ${escola.nome}`}
+              className="max-h-full max-w-full object-contain"
+              onError={(e) => {
+                if (!e.currentTarget.src.endsWith('/semed.png')) {
+                  e.currentTarget.src = '/semed.png';
+                }
+              }}
+            />
           </div>
         </div>
       </div>
 
-      {/* Conteúdo */}
-      <div className="flex-1 overflow-y-auto p-8 space-y-6">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-[var(--dd-primary)] animate-spin" />
+      {loading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-36 w-full rounded-2xl" />
+          <Skeleton className="h-36 w-full rounded-2xl" />
+          <Skeleton className="h-40 w-full rounded-2xl" />
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {/* Bloco: Direção Escolar (Gestor) */}
+          <div className="dd-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--dd-warning-soft)] text-[var(--dd-warning)]">
+                  <Crown className="h-4 w-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold text-[var(--dd-ink)]">Direção escolar</h4>
+                  <p className="text-xs text-[var(--dd-ink-muted)]">Gestor(a) responsável pela unidade</p>
+                </div>
+              </div>
+              {gestores.length === 0 && (
+                <button
+                  type="button"
+                  onClick={handleCadastrarGestor}
+                  className="dd-btn-primary h-9 gap-1.5 px-3.5 text-xs"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Cadastrar gestor
+                </button>
+              )}
+            </div>
+
+            <div className="p-5">
+              {gestores.length > 0 ? (
+                <div className="space-y-2.5">
+                  {gestores.map(gestor => (
+                    <div
+                      key={gestor.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-3.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--dd-warning-soft)] text-sm font-semibold text-[var(--dd-warning)]">
+                          {gestor.nome_completo?.split(' ').slice(0, 2).map(n => n[0]).join('') || '?'}
+                        </div>
+                        <div className="min-w-0">
+                          <h5 className="truncate text-sm font-semibold text-[var(--dd-ink)]">{gestor.nome_completo}</h5>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--dd-ink-muted)]">
+                            <Mail className="h-3 w-3 shrink-0 text-[var(--dd-ink-subtle)]" />
+                            <span className="truncate">{gestor.email}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setUsuarioParaExcluir(gestor)}
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
+                        title="Desvincular gestor"
+                        aria-label={`Desvincular gestor ${gestor.nome_completo || ''}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyPanel
+                  icon={Crown}
+                  title="Nenhum gestor vinculado"
+                  description='Clique em "Cadastrar gestor" para vincular um(a) diretor(a).'
+                />
+              )}
+            </div>
           </div>
-        ) : (
-          <>
-            {/* Bloco: Direção Escolar (Gestor) */}
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-              <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-gradient-to-r from-amber-50/50 to-white">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center">
-                    <Crown className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">Direção Escolar</h3>
-                    <p className="text-[11px] text-slate-400 font-medium">Gestor(a) responsável pela unidade</p>
-                  </div>
-                </div>
-                {gestores.length === 0 && (
-                  <button
-                    onClick={handleCadastrarGestor}
-                    className="flex items-center gap-2 bg-[var(--dd-primary)] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[var(--dd-primary-hover)] transition shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Cadastrar Gestor
-                  </button>
-                )}
-              </div>
 
-              <div className="p-5">
-                {gestores.length > 0 ? (
-                  <div className="space-y-3">
-                    {gestores.map(gestor => (
-                      <div
-                        key={gestor.id}
-                        className="flex items-center justify-between p-4 bg-slate-50/50 rounded-xl border border-slate-100 group hover:border-amber-200 transition-colors"
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center font-bold text-lg border-2 border-white shadow-sm">
-                            {gestor.nome_completo?.split(' ').slice(0, 2).map(n => n[0]).join('') || '?'}
-                          </div>
-                          <div>
-                            <h4 className="font-bold text-slate-800 text-sm">{gestor.nome_completo}</h4>
-                            <div className="flex items-center gap-1 mt-0.5">
-                              <Mail className="w-3 h-3 text-slate-400" />
-                              <span className="text-xs text-slate-500">{gestor.email}</span>
-                            </div>
-                          </div>
+          {/* Bloco: Secretaria */}
+          <div className="dd-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--dd-primary-soft)] text-[var(--dd-primary)]">
+                  <ClipboardList className="h-4 w-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold text-[var(--dd-ink)]">Secretaria</h4>
+                  <p className="text-xs text-[var(--dd-ink-muted)]">Equipe de secretários da escola</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleCadastrarSecretario}
+                className="dd-btn-primary h-9 gap-1.5 px-3.5 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Adicionar secretário
+              </button>
+            </div>
+
+            <div className="p-5">
+              {secretarios.length > 0 ? (
+                <div className="space-y-2.5">
+                  {secretarios.map(sec => (
+                    <div
+                      key={sec.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-3.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--dd-primary-soft)] text-sm font-semibold text-[var(--dd-primary)]">
+                          {sec.nome_completo?.split(' ').slice(0, 2).map(n => n[0]).join('') || '?'}
                         </div>
-                        <div className="flex items-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={() => setUsuarioParaExcluir(gestor)}
-                            className="p-2 min-w-11 min-h-11 inline-flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Desvincular gestor"
-                            aria-label={`Desvincular gestor ${gestor.nome_completo || ''}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                        <div className="min-w-0">
+                          <h5 className="truncate text-sm font-semibold text-[var(--dd-ink)]">{sec.nome_completo}</h5>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--dd-ink-muted)]">
+                            <Mail className="h-3 w-3 shrink-0 text-[var(--dd-ink-subtle)]" />
+                            <span className="truncate">{sec.email}</span>
+                          </div>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <Crown className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-                    <p className="text-sm text-slate-400 font-medium italic">
-                      Nenhum gestor cadastrado para esta escola.
-                    </p>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Clique em "Cadastrar Gestor" para vincular um diretor(a).
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Bloco: Secretaria */}
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-              <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-gradient-to-r from-blue-50/50 to-white">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-100 text-blue-700 rounded-xl flex items-center justify-center">
-                    <ClipboardList className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">Secretaria</h3>
-                    <p className="text-[11px] text-slate-400 font-medium">Equipe de secretários da escola</p>
-                  </div>
-                </div>
-                <button
-                  onClick={handleCadastrarSecretario}
-                  className="flex items-center gap-2 bg-[var(--dd-primary)] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[var(--dd-primary-hover)] transition shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Adicionar Secretário
-                </button>
-              </div>
-
-              <div className="p-5">
-                {secretarios.length > 0 ? (
-                  <div className="space-y-3">
-                    {secretarios.map(sec => (
-                      <div
-                        key={sec.id}
-                        className="flex items-center justify-between p-4 bg-slate-50/50 rounded-xl border border-slate-100 group hover:border-blue-200 transition-colors"
+                      <button
+                        type="button"
+                        onClick={() => setUsuarioParaExcluir(sec)}
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
+                        title="Desvincular secretário"
+                        aria-label={`Desvincular secretário ${sec.nome_completo || ''}`}
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center font-bold text-lg border-2 border-white shadow-sm">
-                            {sec.nome_completo?.split(' ').slice(0, 2).map(n => n[0]).join('') || '?'}
-                          </div>
-                          <div>
-                            <h4 className="font-bold text-slate-800 text-sm">{sec.nome_completo}</h4>
-                            <div className="flex items-center gap-1 mt-0.5">
-                              <Mail className="w-3 h-3 text-slate-400" />
-                              <span className="text-xs text-slate-500">{sec.email}</span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={() => setUsuarioParaExcluir(sec)}
-                            className="p-2 min-w-11 min-h-11 inline-flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Desvincular secretário"
-                            aria-label={`Desvincular secretário ${sec.nome_completo || ''}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <ClipboardList className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-                    <p className="text-sm text-slate-400 font-medium italic">
-                      Nenhum secretário cadastrado para esta escola.
-                    </p>
-                  </div>
-                )}
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyPanel
+                  icon={ClipboardList}
+                  title="Nenhum secretário cadastrado"
+                  description="Adicione um secretário escolar para dar suporte administrativo."
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Bloco: Dados da Escola */}
+          <div className="dd-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dd-border)] px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--dd-surface-alt)] text-[var(--dd-ink-muted)]">
+                  <Building2 className="h-4 w-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold text-[var(--dd-ink)]">Dados da escola</h4>
+                  <p className="text-xs text-[var(--dd-ink-muted)]">Informações cadastrais da unidade</p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsEditEscolaModalOpen(true)}
+                className="dd-btn-secondary h-8 gap-1.5 px-3 text-xs"
+              >
+                <Edit2 className="h-3.5 w-3.5" />
+                Editar
+              </button>
             </div>
 
-            {/* Bloco: Dados da Escola */}
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-              <div className="flex items-center justify-between p-5 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-slate-100 text-slate-600 rounded-xl flex items-center justify-center">
-                    <Building2 className="w-5 h-5" />
-                  </div>
+            <div className="p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-[var(--dd-ink-subtle)]">Nome</span>
+                  <p className="text-sm font-semibold text-[var(--dd-ink)]">{escola.nome}</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-[var(--dd-ink-subtle)]">INEP</span>
+                  <p className="font-mono text-sm font-semibold dd-tabular text-[var(--dd-ink)]">{escola.inep || '—'}</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-[var(--dd-ink-subtle)]">Localização</span>
+                  <p className="text-sm font-medium text-[var(--dd-ink)]">{escola.distrito || '—'}</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-[var(--dd-ink-subtle)]">Status</span>
                   <div>
-                    <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">Dados da Escola</h3>
-                    <p className="text-[11px] text-slate-400 font-medium">Informações cadastrais da unidade</p>
+                    <StatusBadge tone={escola.status === 'Ativa' ? 'success' : 'neutral'}>
+                      {escola.status || 'Ativa'}
+                    </StatusBadge>
                   </div>
                 </div>
-                <button
-                  onClick={() => setIsEditEscolaModalOpen(true)}
-                  className="flex items-center gap-2 text-slate-500 hover:text-[var(--dd-primary)] px-3 py-2 rounded-lg text-xs font-bold hover:bg-slate-50 transition-colors border border-slate-200"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                  Editar
-                </button>
-              </div>
-
-              <div className="p-5">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Nome</span>
-                    <p className="text-sm font-bold text-slate-800">{escola.nome}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">INEP</span>
-                    <p className="text-sm font-bold text-slate-800">{escola.inep || '—'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Localização</span>
-                    <p className="text-sm font-bold text-slate-800">{escola.distrito || '—'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</span>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest ${
-                      escola.status === 'Ativa'
-                        ? 'bg-emerald-50 text-emerald-600'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}>
-                      {escola.status}
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Diretor (Texto)</span>
-                    <p className="text-sm font-bold text-slate-800">{escola.diretor || '—'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Secretário (Texto)</span>
-                    <p className="text-sm font-bold text-slate-800">{escola.secretario || '—'}</p>
-                  </div>
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-[var(--dd-ink-subtle)]">Diretor(a) (registro)</span>
+                  <p className="text-sm font-medium text-[var(--dd-ink)]">{escola.diretor || '—'}</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-[var(--dd-ink-subtle)]">Secretário(a) (registro)</span>
+                  <p className="text-sm font-medium text-[var(--dd-ink)]">{escola.secretario || '—'}</p>
                 </div>
               </div>
             </div>
-          </>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
 
       {/* Modais */}
       <NovoUsuarioEscolarModal
