@@ -280,18 +280,25 @@ export default function BoletimDocumento({
               );
             })}
           </tbody>
+          {/* Rodapé da Tabela com Total de Faltas alinhado à coluna Recup. Final */}
+          <tfoot>
+            <tr>
+              <td
+                colSpan={10}
+                className="bg-slate-50 print:bg-transparent border-t border-r border-black p-0"
+              />
+              <td
+                colSpan={3}
+                className="boletim-total-faltas-box border-t border-l border-black bg-white p-1.5 align-top"
+              >
+                <p className="text-[7px] font-bold uppercase leading-none mb-1 text-slate-500">Total de Faltas</p>
+                <p className="text-[11px] font-black leading-none text-right pr-2">
+                  {frequencias.filter(f => faltaNaCarga(f.status)).length}
+                </p>
+              </td>
+            </tr>
+          </tfoot>
         </table>
-        
-        {/* Rodapé da Tabela com Total de Faltas */}
-        <div className="flex border-t border-black">
-          <div className="flex-1 bg-slate-50 print:bg-transparent"></div>
-          <div className="boletim-total-faltas-box border-l border-black p-1.5 w-44 bg-white">
-            <p className="text-[7px] font-bold uppercase leading-none mb-1 text-slate-500">Total de Faltas</p>
-            <p className="text-[11px] font-black leading-none text-right pr-2">
-              {frequencias.filter(f => faltaNaCarga(f.status)).length}
-            </p>
-          </div>
-        </div>
       </div>
 
       <div className="aluno-doc-assinaturas">
