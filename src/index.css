@@ -98,6 +98,16 @@
   --dd-status-partial: #b96b07;
   --dd-status-pending: #c82d3c;
   --dd-status-info: #2563eb;
+  --dd-surface-alt: var(--dd-surface-subtle);
+  --dd-ink-subtle: #767d90;
+  --dd-success: #0e8f6a;
+  --dd-success-soft: rgb(14 143 106 / 0.1);
+  --dd-warning: #b96b07;
+  --dd-warning-soft: rgb(217 119 6 / 0.12);
+  --dd-danger: #c82d3c;
+  --dd-danger-soft: rgb(220 38 38 / 0.1);
+  --dd-info: #2563eb;
+  --dd-info-soft: rgb(37 99 235 / 0.1);
 
   --portal-accent: #5445c9;
   --portal-ink: #12141d;
@@ -150,6 +160,16 @@
   --dd-status-partial: #fbbf24;
   --dd-status-pending: #f87171;
   --dd-status-info: #60a5fa;
+  --dd-surface-alt: var(--dd-surface-subtle);
+  --dd-ink-subtle: #7b8399;
+  --dd-success: #34d399;
+  --dd-success-soft: rgb(52 211 153 / 0.14);
+  --dd-warning: #fbbf24;
+  --dd-warning-soft: rgb(251 191 36 / 0.14);
+  --dd-danger: #f87171;
+  --dd-danger-soft: rgb(248 113 113 / 0.14);
+  --dd-info: #60a5fa;
+  --dd-info-soft: rgb(96 165 250 / 0.14);
 
   --portal-accent: #8b80f9;
   --portal-ink: #f2f4f8;

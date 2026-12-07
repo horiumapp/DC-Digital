@@ -464,7 +464,7 @@ export default function TabTurmas() {
         {!selectedEscola ? (
           escolas.length === 0 ? (
             <EmptyPanel
-              icon={Building2}
+              icon={<Building2 className="h-5 w-5" />}
               title="Nenhuma escola ativa"
               description="Cadastre ou ative uma unidade escolar para gerenciar suas turmas."
             />
@@ -616,7 +616,7 @@ export default function TabTurmas() {
               ))
             ) : (
               <EmptyPanel
-                icon={Users}
+                icon={<Users className="h-5 w-5" />}
                 title="Nenhuma turma encontrada"
                 description="Cadastre uma nova turma nesta unidade ou ajuste o termo de busca."
               />

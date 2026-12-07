@@ -12,7 +12,6 @@ import {
   ChevronUp,
   ChevronLeft,
   ChevronRight,
-  Info,
   Calendar,
   Copy
 } from 'lucide-react';

@@ -471,7 +471,7 @@ export default function TabEscolas() {
         </div>
       ) : (
         <EmptyPanel
-          icon={Building2}
+          icon={<Building2 className="h-5 w-5" />}
           title="Nenhuma escola encontrada"
           description="Cadastre uma nova unidade escolar ou ajuste os filtros da busca."
         />

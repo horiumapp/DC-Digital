@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
-import { Search, Plus, Edit2, Trash2, Building2, User, ArrowLeft, Users, ChevronRight, Calendar, Clock, X, Download, Upload, KeyRound, Copy, Check } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, Building2, User, ArrowLeft, ChevronRight, Calendar, Clock, X, Download, Upload, KeyRound, Copy, Check } from 'lucide-react';
 import NovoProfessorModal, { type NovoProfessorFormData } from '../../components/NovoProfessorModal';
 import ConfirmActionModal from '../../components/ConfirmActionModal';
 import GerenciarAlocacoesModal from '../../components/GerenciarAlocacoesModal';
@@ -906,7 +906,7 @@ export default function TabProfessores() {
         ) : !selectedEscola ? (
           escolasFiltradas.length === 0 ? (
             <EmptyPanel
-              icon={Building2}
+              icon={<Building2 className="h-5 w-5" />}
               title="Nenhuma escola encontrada"
               description="Ajuste o filtro ou cadastre uma escola para consultar docentes."
             />
@@ -1088,7 +1088,7 @@ export default function TabProfessores() {
             ) : (
               <div className="col-span-full">
                 <EmptyPanel
-                  icon={User}
+                  icon={<User className="h-5 w-5" />}
                   title="Nenhum professor lotado"
                   description="Cadastre um novo docente no formulário acima ou aloque um professor existente nesta escola."
                 />
@@ -1161,7 +1161,7 @@ export default function TabProfessores() {
         }}
         title="Conta de acesso criada"
         description="Credenciais de acesso do professor"
-        icon={KeyRound}
+        icon={<KeyRound className="h-5 w-5" />}
         size="md"
         footer={
           <div className="flex w-full items-center gap-3">
@@ -1229,7 +1229,7 @@ export default function TabProfessores() {
         }}
         title="Senhas temporárias da importação"
         description="Anote ou copie agora. Cada professor precisará trocar a senha no primeiro acesso."
-        icon={KeyRound}
+        icon={<KeyRound className="h-5 w-5" />}
         size="lg"
         footer={
           <div className="flex w-full items-center gap-3">

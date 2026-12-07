@@ -258,7 +258,7 @@ export default function EscolaDetalhes({ escola, onVoltar, onEscolaAtualizada }:
                 </div>
               ) : (
                 <EmptyPanel
-                  icon={Crown}
+                  icon={<Crown className="h-5 w-5" />}
                   title="Nenhum gestor vinculado"
                   description='Clique em "Cadastrar gestor" para vincular um(a) diretor(a).'
                 />
@@ -322,7 +322,7 @@ export default function EscolaDetalhes({ escola, onVoltar, onEscolaAtualizada }:
                 </div>
               ) : (
                 <EmptyPanel
-                  icon={ClipboardList}
+                  icon={<ClipboardList className="h-5 w-5" />}
                   title="Nenhum secretário cadastrado"
                   description="Adicione um secretário escolar para dar suporte administrativo."
                 />

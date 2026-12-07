@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { BOLETIM_ROLES } from '../../constants/authConstants';
 import { supabase } from '../../lib/supabase';
-import { Search, Edit2, Trash2, Building2, Users, GraduationCap, ChevronRight, ArrowLeft, ArrowRightLeft, KeyRound, Download, Upload, Printer, FileHeart, ScrollText } from 'lucide-react';
+import { Search, Edit2, Trash2, Building2, Users, ChevronRight, ArrowLeft, ArrowRightLeft, KeyRound, Download, Upload, Printer, FileHeart, ScrollText } from 'lucide-react';
 import AtestadoMedicoModal from '../../components/AtestadoMedicoModal';
 import RemanejarAlunoModal from '../../components/RemanejarAlunoModal';
 import HistoricoAlunoModal from '../../components/HistoricoAlunoModal';
@@ -770,7 +770,7 @@ export default function TabAlunos() {
         {!selectedEscola ? (
           escolasFiltradas.length === 0 ? (
             <EmptyPanel
-              icon={Building2}
+              icon={<Building2 className="h-5 w-5" />}
               title="Nenhuma escola encontrada"
               description="Ajuste o filtro ou cadastre uma escola para consultar estudantes."
             />
