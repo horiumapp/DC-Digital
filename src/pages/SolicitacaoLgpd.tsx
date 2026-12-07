@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, Send, ShieldCheck, CheckCircle2, AlertCircle } from 'lucide-react';
-import Background from '../components/Background';
 import { useAuth } from '../contexts/AuthContext';
 import { submitLgpdRequest } from '../services/lgpdService';
 import { useCaptcha } from '../hooks/useCaptcha';
+import { APP_CONFIG } from '../config/appConfig';
 
 declare global {
   interface Window {
@@ -22,14 +22,29 @@ declare global {
 }
 
 const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY || '').trim();
+type TipoSolicitacao = 'acesso' | 'correcao' | 'exclusao' | 'revogacao' | 'compartilhamento' | 'outro';
+
+const TIPOS_VALIDOS: readonly TipoSolicitacao[] = [
+  'acesso',
+  'correcao',
+  'exclusao',
+  'revogacao',
+  'compartilhamento',
+  'outro',
+];
 
 export default function SolicitacaoLgpd() {
   const { user } = useAuth();
-  
-  // State variables for form
+  const location = useLocation();
+  const initialTipo = (location.state as { tipo?: string } | null)?.tipo;
+
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
-  const [tipo, setTipo] = useState<'acesso' | 'correcao' | 'exclusao' | 'revogacao' | 'compartilhamento' | 'outro'>('acesso');
+  const [tipo, setTipo] = useState<TipoSolicitacao>(
+    initialTipo && TIPOS_VALIDOS.includes(initialTipo as TipoSolicitacao)
+      ? (initialTipo as TipoSolicitacao)
+      : 'acesso',
+  );
   const [mensagem, setMensagem] = useState('');
   const [website, setWebsite] = useState('');
   const [declaracao, setDeclaracao] = useState(false);
@@ -41,7 +56,6 @@ export default function SolicitacaoLgpd() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // CAPTCHA: Turnstile server-side quando VITE_TURNSTILE_SITE_KEY está configurada; fallback visual local em dev
   const captcha = useCaptcha();
 
   useEffect(() => {
@@ -77,7 +91,6 @@ export default function SolicitacaoLgpd() {
     };
   }, [success]);
 
-  // Auto-fill user details if logged in
   useEffect(() => {
     if (user) {
       setNome(user.name || '');
@@ -89,7 +102,6 @@ export default function SolicitacaoLgpd() {
     e.preventDefault();
     setError(null);
 
-    // Frontend validations
     if (!nome.trim()) {
       setError('Por favor, informe seu nome completo.');
       return;
@@ -107,7 +119,6 @@ export default function SolicitacaoLgpd() {
       return;
     }
 
-    // Validar CAPTCHA (Turnstile em produção ou verificação visual local em dev)
     if (TURNSTILE_SITE_KEY) {
       if (!turnstileToken) {
         setError('Complete a verificação anti-robô antes de enviar.');
@@ -133,7 +144,6 @@ export default function SolicitacaoLgpd() {
       if (submitError) throw submitError;
 
       setSuccess(true);
-      // Reset non-user fields
       setMensagem('');
       setDeclaracao(false);
       setTurnstileToken('');
@@ -150,211 +160,205 @@ export default function SolicitacaoLgpd() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 px-4 py-6 sm:p-8 lg:p-12 relative flex flex-col justify-between">
-      <Background />
-      <div className="absolute inset-0 bg-gradient-to-b from-white/80 to-slate-50/40 dark:from-slate-900/80 dark:to-slate-900/40 pointer-events-none" />
-
-      <div className="max-w-2xl mx-auto bg-white dark:bg-slate-800 p-5 sm:p-8 md:p-10 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 relative z-10 w-full mb-8">
-        <div className="flex items-start gap-3 sm:items-center sm:gap-4 mb-6">
-          <Link
-            to={user ? (user.role === 'ALUNO' ? '/portal-aluno' : '/turmas') : '/'}
-            className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-all active:scale-95 flex items-center justify-center"
-            title="Voltar"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-[var(--dd-primary)] dark:text-blue-400" />
-            <h1 className="text-xl md:text-2xl font-black text-slate-800 dark:text-white">
-              Solicitação LGPD
-            </h1>
+    <div className="space-y-6 text-[var(--dd-ink)]">
+      <div className="flex items-center gap-3.5 pb-5 border-b border-[var(--dd-border)]">
+        <Link
+          to={user ? (user.role === 'ALUNO' ? '/portal-aluno' : '/turmas') : '/'}
+          className="dd-icon-button shrink-0"
+          title="Voltar"
+          aria-label="Voltar"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </Link>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="h-9 w-9 rounded-xl bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] grid place-items-center shrink-0">
+            <ShieldCheck className="w-5 h-5" />
           </div>
+          <h1 className="text-xl md:text-2xl font-bold text-[var(--dd-ink)]">
+            Solicitação LGPD
+          </h1>
         </div>
+      </div>
 
-        <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
-          Utilize este formulário oficial para solicitar direitos relativos aos seus dados pessoais tratados pelo Diário Digital, em conformidade com a Lei Geral de Proteção de Dados (LGPD).
-        </p>
+      <p className="text-sm text-[var(--dd-ink-muted)] leading-relaxed max-w-[65ch]">
+        Utilize este formulário oficial para solicitar direitos relativos aos seus dados pessoais tratados pelo Diário Digital, em conformidade com a Lei Geral de Proteção de Dados (LGPD).
+      </p>
 
-        {success ? (
-          <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50 rounded-2xl p-6 text-center space-y-4">
-            <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-            <div className="space-y-1">
-              <h3 className="font-bold text-slate-800 dark:text-white text-base">Solicitação enviada com sucesso!</h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Registramos seu pedido no sistema. Nossa equipe administrativa analisará a solicitação e responderá diretamente no endereço de e-mail informado (<strong>{email}</strong>) dentro do prazo legal de até 15 dias.
-              </p>
-            </div>
-            <button
-              onClick={() => setSuccess(false)}
-              className="mt-2 text-xs font-bold text-[var(--dd-primary)] dark:text-blue-400 hover:underline cursor-pointer"
-            >
-              Enviar outra solicitação
-            </button>
+      {success ? (
+        <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-6 text-center space-y-4">
+          <CheckCircle2 className="w-11 h-11 text-[var(--dd-status-done)] mx-auto" />
+          <div className="space-y-1.5">
+            <h2 className="font-bold text-[var(--dd-ink)] text-base">Solicitação enviada com sucesso!</h2>
+            <p className="text-xs sm:text-sm text-[var(--dd-ink-secondary)] leading-relaxed max-w-lg mx-auto">
+              Registramos seu pedido no sistema. Nossa equipe administrativa analisará a solicitação e responderá diretamente no endereço de e-mail informado (<strong>{email}</strong>) dentro do prazo legal de até 15 dias.
+            </p>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="relative space-y-6">
-            {error && (
-              <div className="p-4 bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/50 rounded-xl flex items-start gap-3 text-red-700 dark:text-red-300 text-xs font-medium">
-                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-                <p>{error}</p>
-              </div>
-            )}
+          <button
+            type="button"
+            onClick={() => setSuccess(false)}
+            className="text-xs font-semibold text-[var(--dd-primary)] hover:underline"
+          >
+            Enviar outra solicitação
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="relative space-y-5 max-w-2xl">
+          {error && (
+            <div role="alert" className="p-3.5 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-3 text-[var(--dd-status-pending)] text-xs sm:text-sm font-medium">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+              <p>{error}</p>
+            </div>
+          )}
 
-            <div className="absolute -left-[10000px] h-0 w-0 overflow-hidden" aria-hidden="true">
+          <div className="absolute -left-[10000px] h-0 w-0 overflow-hidden" aria-hidden="true">
+            <input
+              type="text"
+              id="website"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label htmlFor="nome" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                Nome completo
+              </label>
               <input
                 type="text"
-                id="website"
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Nome */}
-              <div className="space-y-2">
-                <label htmlFor="nome" className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-                  Nome Completo
-                </label>
-                <input
-                  type="text"
-                  id="nome"
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                  placeholder="Seu nome completo"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] dark:focus:border-blue-500 bg-slate-50/50 dark:bg-slate-800/50 transition-all placeholder-slate-400 font-medium text-sm"
-                  required
-                />
-              </div>
-
-              {/* Email */}
-              <div className="space-y-2">
-                <label htmlFor="email" className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-                  E-mail de Contato
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] dark:focus:border-blue-500 bg-slate-50/50 dark:bg-slate-800/50 transition-all placeholder-slate-400 font-medium text-sm"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Tipo de Solicitação */}
-            <div className="space-y-2">
-              <label htmlFor="tipo" className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-                Tipo de Solicitação
-              </label>
-              <select
-                id="tipo"
-                value={tipo}
-                onChange={(e) => setTipo(e.target.value as typeof tipo)}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] dark:focus:border-blue-500 bg-slate-50/50 dark:bg-slate-800/50 transition-all font-medium text-sm text-slate-700 dark:text-slate-300 cursor-pointer"
-              >
-                <option value="acesso">Confirmação e Acesso Simplificado aos meus dados</option>
-                <option value="correcao">Correção de dados incompletos, inexatos ou desatualizados</option>
-                <option value="exclusao">Exclusão/Eliminação de dados pessoais</option>
-                <option value="revogacao">Revogação do consentimento</option>
-                <option value="compartilhamento">Informações sobre compartilhamento com terceiros</option>
-                <option value="outro">Outro pedido</option>
-              </select>
-            </div>
-
-            {/* Mensagem */}
-            <div className="space-y-2">
-              <label htmlFor="mensagem" className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-                Mensagem detalhada
-              </label>
-              <textarea
-                id="mensagem"
-                value={mensagem}
-                onChange={(e) => setMensagem(e.target.value)}
-                placeholder="Descreva detalhadamente a sua solicitação..."
-                rows={4}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] dark:focus:border-blue-500 bg-slate-50/50 dark:bg-slate-800/50 transition-all placeholder-slate-400 font-medium text-sm resize-none"
+                id="nome"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                placeholder="Seu nome completo"
+                className="dd-input"
                 required
               />
             </div>
 
-            {/* Checkbox */}
-            <label className="flex items-start gap-3 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={declaracao}
-                onChange={(e) => setDeclaracao(e.target.checked)}
-                className="mt-1 rounded border-slate-300 dark:border-slate-700 text-[var(--dd-primary)] focus:ring-[var(--dd-primary)]/20 h-4 w-4 cursor-pointer"
-              />
-              <span className="text-xs text-slate-500 dark:text-slate-400 leading-normal">
-                Declaro que as informações fornecidas neste formulário são verdadeiras e exatas. Autorizo o uso dos dados informados exclusivamente para o atendimento e processamento desta solicitação de privacidade.
-              </span>
-            </label>
-
-            {/* CAPTCHA: Turnstile server-side em produção quando configurado, ou código visual em dev */}
-            <div className="space-y-2 border border-slate-100 dark:border-slate-700 p-4 rounded-xl bg-slate-50/50 dark:bg-slate-800/50">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-                Verificação de Segurança
+            <div className="space-y-1.5">
+              <label htmlFor="email" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                E-mail de contato
               </label>
-              {TURNSTILE_SITE_KEY ? (
-                <div ref={turnstileContainerRef} className="min-h-[65px] flex items-center" />
+              <input
+                type="email"
+                id="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="seu@email.com"
+                className="dd-input"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="tipo" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+              Tipo de solicitação
+            </label>
+            <select
+              id="tipo"
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value as TipoSolicitacao)}
+              className="dd-select"
+            >
+              <option value="acesso">Confirmação e acesso simplificado aos meus dados</option>
+              <option value="correcao">Correção de dados incompletos, inexatos ou desatualizados</option>
+              <option value="exclusao">Exclusão/Eliminação de dados pessoais</option>
+              <option value="revogacao">Revogação do consentimento</option>
+              <option value="compartilhamento">Informações sobre compartilhamento com terceiros</option>
+              <option value="outro">Outro pedido</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="mensagem" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+              Mensagem detalhada
+            </label>
+            <textarea
+              id="mensagem"
+              value={mensagem}
+              onChange={(e) => setMensagem(e.target.value)}
+              placeholder="Descreva detalhadamente a sua solicitação..."
+              rows={4}
+              className="dd-textarea resize-none"
+              required
+            />
+          </div>
+
+          <label className="flex items-start gap-3 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={declaracao}
+              onChange={(e) => setDeclaracao(e.target.checked)}
+              className="mt-0.5 rounded border-[var(--dd-border-strong)] h-4 w-4 cursor-pointer"
+            />
+            <span className="text-xs text-[var(--dd-ink-muted)] leading-relaxed">
+              Declaro que as informações fornecidas neste formulário são verdadeiras e exatas. Autorizo o uso dos dados informados exclusivamente para o atendimento e processamento desta solicitação de privacidade.
+            </span>
+          </label>
+
+          <div className="space-y-2 border border-[var(--dd-border)] p-4 rounded-xl bg-[var(--dd-surface-subtle)]">
+            <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+              Verificação de segurança
+            </label>
+            {TURNSTILE_SITE_KEY ? (
+              <div ref={turnstileContainerRef} className="min-h-[65px] flex items-center" />
+            ) : (
+              <>
+                <div className="flex gap-3 items-center">
+                  <button
+                    type="button"
+                    onClick={captcha.generateNewCaptcha}
+                    className="select-none bg-[var(--dd-surface)] text-[var(--dd-ink)] px-4 py-2 rounded-lg font-bold tracking-widest text-base border border-[var(--dd-border)] hover:border-[var(--dd-primary)] transition-colors flex items-center justify-center min-w-[84px] dd-tabular"
+                    title="Clique para gerar outro código"
+                    aria-label={`Código de verificação ${captcha.generatedCaptcha}. Pressione para gerar outro.`}
+                  >
+                    {captcha.generatedCaptcha}
+                  </button>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Digite os 4 números"
+                    maxLength={4}
+                    value={captcha.captchaInput}
+                    onChange={(e) => captcha.setCaptchaInput(e.target.value)}
+                    className="dd-input flex-1"
+                  />
+                </div>
+                <p className="text-[11px] text-[var(--dd-ink-muted)]">
+                  Digite os 4 números exibidos acima. Clique no código para recarregá-lo.
+                </p>
+                {captcha.captchaError && (
+                  <p className="text-xs text-[var(--dd-status-pending)] font-semibold mt-1">Código incorreto. Tente novamente.</p>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="pt-1">
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="portal-button w-full !py-3 !text-sm"
+            >
+              {isLoading ? (
+                'Processando...'
               ) : (
                 <>
-                  <div className="flex gap-3 items-center">
-                    <div 
-                      onClick={captcha.generateNewCaptcha}
-                      className="cursor-pointer select-none bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-lg font-mono font-bold tracking-widest text-lg border border-slate-300 dark:border-slate-600 shadow-inner hover:bg-slate-300 dark:hover:bg-slate-600 transition-all flex items-center justify-center min-w-[80px]"
-                      title="Clique para gerar outro código"
-                    >
-                      {captcha.generatedCaptcha}
-                    </div>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Digite os 4 números"
-                      maxLength={4}
-                      value={captcha.captchaInput}
-                      onChange={(e) => captcha.setCaptchaInput(e.target.value)}
-                      className="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] dark:focus:border-blue-500 transition-all placeholder-slate-400 font-medium text-sm bg-white dark:bg-slate-800/50"
-                    />
-                  </div>
-                  <p className="text-[10px] text-slate-400 font-medium">
-                    Digite os 4 números exibidos acima. Clique no código cinza para recarregá-lo.
-                  </p>
-                  {captcha.captchaError && (
-                    <p className="text-xs text-red-600 dark:text-red-400 font-bold mt-1">Código incorreto. Tente novamente.</p>
-                  )}
+                  <Send className="w-4 h-4" />
+                  Enviar solicitação
                 </>
               )}
-            </div>
+            </button>
+          </div>
+        </form>
+      )}
 
-            {/* Enviar */}
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full flex justify-center items-center gap-2 bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] disabled:bg-slate-400 text-white text-base font-bold py-4 px-4 rounded-xl shadow-lg shadow-[var(--dd-primary)]/20 hover:scale-[1.01] active:scale-95 transition-all cursor-pointer"
-              >
-                {isLoading ? (
-                  'Processando...'
-                ) : (
-                  <>
-                    <Send className="w-5 h-5" />
-                    Enviar Solicitação
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-
-      <footer className="text-center text-xs text-slate-400 pb-4">
-        © 2026 Diário Digital. Recursos de conformidade legal.
+      <footer className="pt-5 border-t border-[var(--dd-border)] text-xs text-[var(--dd-ink-muted)]">
+        © {APP_CONFIG.YEAR} DC Digital. Recursos de conformidade legal.
       </footer>
     </div>
   );

@@ -54,21 +54,31 @@ export default function TrocaSenhaObrigatoria() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full space-y-4">
-        <h1 className="text-xl font-bold text-slate-800">Defina sua senha</h1>
-        <p className="text-sm text-slate-500">
-          A senha temporária precisa ser trocada antes de entrar no diário.
-        </p>
-        <label className="block text-sm font-medium text-slate-700" htmlFor="password">Nova senha</label>
-        <CampoSenha id="password" name="password" autoComplete="new-password" required className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-        <label className="block text-sm font-medium text-slate-700" htmlFor="confirmPassword">Confirmar senha</label>
-        <CampoSenha id="confirmPassword" name="confirmPassword" autoComplete="new-password" required className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button type="submit" disabled={loading} className="w-full py-3 bg-[var(--dd-primary)] text-white font-bold rounded-xl disabled:opacity-60">
+    <div className="min-h-screen dd-auth-shell flex items-center justify-center p-6">
+      <form onSubmit={handleSubmit} className="dd-card p-7 sm:p-8 max-w-md w-full space-y-4 shadow-[var(--dd-shadow-lg)]">
+        <div>
+          <h1 className="text-xl font-bold text-[var(--dd-ink)]">Defina sua senha</h1>
+          <p className="text-sm text-[var(--dd-ink-muted)] mt-1">
+            A senha temporária precisa ser trocada antes de entrar no diário.
+          </p>
+        </div>
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)]" htmlFor="password">Nova senha</label>
+          <CampoSenha id="password" name="password" autoComplete="new-password" required className="dd-input" />
+        </div>
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)]" htmlFor="confirmPassword">Confirmar senha</label>
+          <CampoSenha id="confirmPassword" name="confirmPassword" autoComplete="new-password" required className="dd-input" />
+        </div>
+        {error && (
+          <p className="text-xs sm:text-sm font-medium text-[var(--dd-status-pending)] bg-rose-500/10 border border-rose-500/25 rounded-xl px-3.5 py-2.5">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={loading} className="dd-btn-primary w-full !py-3">
           {loading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Salvar senha'}
         </button>
-        <button type="button" onClick={() => logout()} className="w-full py-2 text-sm text-slate-500">
+        <button type="button" onClick={() => logout()} className="dd-btn-ghost w-full !text-xs">
           Sair
         </button>
       </form>

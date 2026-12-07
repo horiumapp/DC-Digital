@@ -16,30 +16,53 @@ export default function Captcha({
   setCaptchaInput,
   captchaError,
   generateNewCaptcha,
-  className = ''
+  className = '',
 }: CaptchaProps) {
   return (
-    <div className={`border border-slate-200 rounded-lg p-4 w-fit bg-white ${className}`}>
-      <div className="flex items-start gap-4">
-        <div className="relative w-48 h-16 bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
-          <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle, #000 1px, transparent 1px)', backgroundSize: '8px 8px' }}></div>
-          <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'linear-gradient(45deg, #000 1px, transparent 1px)', backgroundSize: '12px 12px' }}></div>
-          <span className="text-3xl font-bold text-blue-800 tracking-widest relative z-10" style={{ fontFamily: 'monospace', transform: 'rotate(-2deg)' }}>
+    <div className={`border border-[var(--dd-border)] rounded-xl p-4 w-full max-w-xs bg-[var(--dd-surface)] ${className}`}>
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1 h-14 rounded-lg bg-[var(--dd-surface-subtle)] border border-[var(--dd-border)] overflow-hidden flex items-center justify-center select-none">
+          <div
+            className="absolute inset-0 opacity-20 dark:opacity-15"
+            style={{
+              backgroundImage: 'radial-gradient(circle, currentColor 1px, transparent 1px)',
+              backgroundSize: '8px 8px',
+            }}
+          />
+          <div
+            className="absolute inset-0 opacity-20 dark:opacity-15"
+            style={{
+              backgroundImage: 'linear-gradient(45deg, currentColor 1px, transparent 1px)',
+              backgroundSize: '12px 12px',
+            }}
+          />
+          <span
+            className="text-2xl font-bold text-[var(--dd-primary)] tracking-[0.22em] relative z-10 dd-tabular"
+            style={{ transform: 'rotate(-2deg)' }}
+          >
             {generatedCaptcha}
           </span>
         </div>
-        <button type="button" onClick={generateNewCaptcha} className="bg-blue-600 text-white p-2 rounded hover:bg-blue-700 transition">
+        <button
+          type="button"
+          onClick={generateNewCaptcha}
+          className="dd-icon-button shrink-0"
+          aria-label="Gerar novo código de verificação"
+          title="Gerar novo código"
+        >
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>
-      <div className="mt-4">
-        <label className="block text-xs text-slate-600 mb-1">Código</label>
+      <div className="mt-3">
+        <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)] mb-1">
+          Código de verificação
+        </label>
         <input
           type="text"
           value={captchaInput}
           onChange={(e) => setCaptchaInput(e.target.value)}
-          placeholder="Informe o código de acordo com a imagem"
-          className={`w-full border ${captchaError ? 'border-red-500' : 'border-slate-300'} rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 bg-slate-50`}
+          placeholder="Digite o código exibido acima"
+          className={`dd-input ${captchaError ? '!border-[var(--dd-status-pending)]' : ''}`}
         />
       </div>
     </div>

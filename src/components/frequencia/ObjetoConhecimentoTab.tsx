@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Check, Pencil, Trash2, RefreshCw, AlertTriangle, ArrowLeft, ChevronDown } from 'lucide-react';
+import { Check, Pencil, Trash2, RefreshCw, AlertTriangle, ArrowLeft, ChevronDown, Plus } from 'lucide-react';
 import { useToast } from '../common/Toast';
 import { useTurma } from '../../contexts/TurmaContext';
 import { supabase } from '../../lib/supabase';
@@ -11,6 +11,7 @@ import { useCaptcha } from '../../hooks/useCaptcha';
 import { useUnsavedChangesWarning } from '../../hooks/useUnsavedChangesWarning';
 import { translateSupabaseError } from '../../utils/supabaseErrors';
 import { tempoTemFrequencia } from '../../utils/frequenciaFluxo';
+import { AlertBanner, Modal, StatusBadge } from '../ui/UIPrimitives';
 
 interface CurriculoObjeto {
   id?: string;
@@ -341,14 +342,17 @@ export default function ObjetoConhecimentoTab({
   };
 
   return (
-    <div className="animate-in fade-in slide-in-from-top-4 duration-300 relative">
+    <div className="relative space-y-5">
       {!isAddingObjeto ? (
         <>
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 mb-6">
+          <div className="bg-[var(--dd-surface-subtle)] border border-[var(--dd-border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="w-full sm:w-64">
-              <label className="block text-sm text-slate-600 mb-1">Tempo da aula</label>
+              <label htmlFor="objeto-tempo-select" className="block text-xs font-semibold text-[var(--dd-ink-muted)] mb-1">
+                Tempo da aula
+              </label>
               <select
-                className="w-full border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-blue-500"
+                id="objeto-tempo-select"
+                className="dd-select"
                 value={tempoAula}
                 onChange={(e) => setTempoAula(e.target.value)}
               >
@@ -357,122 +361,128 @@ export default function ObjetoConhecimentoTab({
                 ))}
               </select>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-                {!disabled && (
-                  <button
-                    onClick={abrirFormularioConteudo}
-                    disabled={!frequenciaDoTempoLancada}
-                    title={!frequenciaDoTempoLancada ? `Lance a frequência do ${tempoAula} antes` : undefined}
-                    className="bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-4 sm:px-6 py-2 rounded text-sm font-semibold hover:bg-[#e0e7ff] transition h-[38px] flex items-center gap-2 shadow-sm active:scale-95 whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
-                  >
-                    <span className="text-lg leading-none">+</span> Adicionar Conteúdo
-                  </button>
-                )}
-                <Link
-                  to={`/diario?date=${selectedDate}${turmaAtiva?.id ? `&turmaId=${turmaAtiva.id}` : ''}`}
-                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-4 py-2 rounded text-sm font-semibold transition h-[38px] flex items-center gap-1.5 shadow-xs active:scale-95 whitespace-nowrap cursor-pointer"
+            <div className="flex flex-wrap items-center gap-2.5">
+              {!disabled && (
+                <button
+                  type="button"
+                  onClick={abrirFormularioConteudo}
+                  disabled={!frequenciaDoTempoLancada}
+                  title={!frequenciaDoTempoLancada ? `Lance a frequência do ${tempoAula} antes` : undefined}
+                  className="dd-btn-primary"
                 >
-                  <ArrowLeft className="w-4 h-4" />
-                  Voltar ao Diário
-                </Link>
+                  <Plus className="w-4 h-4" /> Adicionar Conteúdo
+                </button>
+              )}
+              <Link
+                to={`/diario?date=${selectedDate}${turmaAtiva?.id ? `&turmaId=${turmaAtiva.id}` : ''}`}
+                className="dd-btn-secondary"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Voltar ao Diário
+              </Link>
             </div>
           </div>
 
           {!disabled && !frequenciaDoTempoLancada && (
-            <div role="status" className="bg-amber-50 border border-amber-200 text-amber-950 px-4 py-3 rounded-lg text-sm mb-4">
+            <AlertBanner tone="warning" role="status">
               A frequência do <strong>{tempoAula}</strong> ainda não foi lançada. Conclua a aba Frequência deste tempo antes de registrar o conteúdo.
-            </div>
+            </AlertBanner>
           )}
 
           {!objetoSalvo && (
-            <div role="status" className="bg-slate-50 border border-slate-200 text-slate-600 px-4 py-3 rounded-lg text-sm">
+            <AlertBanner tone="info" role="status">
               Nenhum conteúdo registrado para o {tempoAula || 'tempo selecionado'}.
               {!disabled && frequenciaDoTempoLancada && ' Use o botão acima para registrar.'}
-            </div>
+            </AlertBanner>
           )}
 
           {objetoSalvo && objetoData && (
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <div className="dd-table-wrap">
+              <table className="dd-table min-w-[600px]">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 font-medium">Conteúdo ministrado</th>
-                    <th className="px-4 py-3 font-medium">Observações</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium text-center">Ações</th>
+                    <th>Conteúdo ministrado</th>
+                    <th>Observações</th>
+                    <th>Status</th>
+                    <th className="text-center">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="bg-white hover:bg-slate-50/50 transition">
-                    <td className="px-4 py-3 text-slate-700">{objetoData.descricao}</td>
-                    <td className="px-4 py-3 text-slate-500">{objetoData.observacao || '—'}</td>
-                     <td className="px-4 py-3">
-                       <span className="bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full border border-emerald-200 uppercase">{objetoData.status}</span>
-                     </td>
-                     <td className="px-4 py-3">
-                        <div className="flex items-center justify-center gap-2">
-                          {!disabled ? (
-                            <>
-                              <button
-                                onClick={abrirFormularioConteudo}
-                                disabled={!frequenciaDoTempoLancada}
-                                title={!frequenciaDoTempoLancada ? `Lance a frequência do ${tempoAula} antes` : undefined}
-                                className="flex items-center gap-1 bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-3 py-1.5 rounded text-xs font-bold hover:bg-[#e0e7ff] transition disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                <Pencil className="w-3 h-3" /> Alterar
-                              </button>
-                              <button
-                                onClick={() => setShowDeleteObjetoModal(true)}
-                                className="flex items-center gap-1 bg-red-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-red-700 transition"
-                              >
-                                <Trash2 className="w-3 h-3" /> Excluir
-                              </button>
-                            </>
-                          ) : (
-                            <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">—</span>
-                          )}
-                        </div>
-                      </td>
+                  <tr>
+                    <td className="font-medium text-[var(--dd-ink)]">{objetoData.descricao}</td>
+                    <td className="text-[var(--dd-ink-muted)]">{objetoData.observacao || '—'}</td>
+                    <td>
+                      <StatusBadge tone="success">{objetoData.status}</StatusBadge>
+                    </td>
+                    <td>
+                      <div className="flex items-center justify-center gap-2">
+                        {!disabled ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={abrirFormularioConteudo}
+                              disabled={!frequenciaDoTempoLancada}
+                              title={!frequenciaDoTempoLancada ? `Lance a frequência do ${tempoAula} antes` : undefined}
+                              className="dd-btn-secondary !min-h-8 !px-3 !text-xs"
+                            >
+                              <Pencil className="w-3.5 h-3.5" /> Alterar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowDeleteObjetoModal(true)}
+                              className="dd-btn-danger !min-h-8 !px-3 !text-xs"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Excluir
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-xs text-[var(--dd-ink-muted)]">—</span>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 </tbody>
               </table>
-               <div className="px-4 py-3 bg-white border-t border-slate-200 text-sm text-slate-600 font-medium">
-                 Mostrando de 1 até 1 de <span className="font-bold text-[var(--dd-primary)]">1</span> registros
-               </div>
+              <div className="px-4 py-2.5 bg-[var(--dd-surface-subtle)] border-t border-[var(--dd-border)] text-xs text-[var(--dd-ink-muted)]">
+                Exibindo <strong className="text-[var(--dd-ink)] dd-tabular">1</strong> registro neste tempo
+              </div>
             </div>
           )}
         </>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {curriculoIndisponivel && (
-            <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg flex items-start gap-3">
-              <span className="text-xl leading-none">⚠️</span>
-              <div>
-                <h4 className="text-sm font-bold">Currículo não cadastrado</h4>
-                <p className="text-xs mt-1">O currículo para a disciplina de <strong>{turmaAtiva?.componente || 'esta turma'}</strong> ainda não foi inserido no sistema. O modo de <strong>Texto Livre</strong> foi ativado automaticamente para que você possa registrar o conteúdo manualmente.</p>
-              </div>
-            </div>
+            <AlertBanner tone="warning" title="Currículo não cadastrado:">
+              O currículo para a disciplina de <strong>{turmaAtiva?.componente || 'esta turma'}</strong> ainda não foi inserido no sistema. O modo de <strong>Texto Livre</strong> foi ativado automaticamente para que você possa registrar o conteúdo manualmente.
+            </AlertBanner>
           )}
+
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
             <div className="sm:col-span-8">
-              <label className="block text-sm text-slate-600 mb-1">Conteúdo ministrado</label>
+              <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)] mb-1.5">
+                Conteúdo ministrado
+              </label>
               {todosConteudos.length > 0 && !modoTextoLivre ? (
                 <div className="relative" ref={listaConteudosRef}>
                   <button
                     type="button"
                     aria-haspopup="listbox"
                     aria-expanded={listaConteudosAberta}
-                    onClick={() => setListaConteudosAberta(aberta => !aberta)}
-                    className="w-full border border-slate-300 rounded px-3 py-2 text-sm text-left text-slate-700 focus:outline-none focus:border-blue-500 bg-white flex items-center justify-between gap-2"
+                    onClick={() => setListaConteudosAberta((aberta) => !aberta)}
+                    className="dd-input text-left flex items-center justify-between gap-2"
                   >
-                    <span className={objetoConhecimento ? '' : 'text-slate-400'}>
+                    <span className={objetoConhecimento ? 'text-[var(--dd-ink)]' : 'text-[var(--dd-ink-muted)]'}>
                       {objetoConhecimento || 'Selecione o Conteúdo Ministrado...'}
                     </span>
-                    <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition ${listaConteudosAberta ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-4 h-4 shrink-0 text-[var(--dd-ink-muted)] transition-transform ${listaConteudosAberta ? 'rotate-180' : ''}`} />
                   </button>
                   {listaConteudosAberta && (
-                    <div role="listbox" aria-label="Conteúdos do bimestre" className="absolute z-30 mt-1 w-full max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1">
-                      {todosConteudos.map(item => {
+                    <div
+                      role="listbox"
+                      aria-label="Conteúdos do bimestre"
+                      className="absolute z-30 mt-1.5 w-full max-h-72 overflow-y-auto rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-elevated)] shadow-[var(--dd-shadow-lg)] py-1"
+                    >
+                      {todosConteudos.map((item) => {
                         const dataLancamento = lancadosNoBimestre.get(normalizarAssunto(item.descricao));
                         const selecionado = objetoConhecimento === item.descricao;
                         return (
@@ -482,13 +492,13 @@ export default function ObjetoConhecimentoTab({
                             role="option"
                             aria-selected={selecionado}
                             onClick={() => escolherConteudo(item.descricao)}
-                            className={`w-full px-3 py-2 text-left text-sm hover:bg-slate-50 ${
-                              selecionado ? 'bg-slate-50' : ''
-                            } ${dataLancamento ? 'text-emerald-800' : 'text-slate-800'}`}
+                            className={`w-full px-3.5 py-2.5 text-left text-sm hover:bg-[var(--dd-surface-subtle)] transition-colors ${
+                              selecionado ? 'bg-[var(--dd-primary-soft)]' : ''
+                            } ${dataLancamento ? 'text-[var(--dd-status-done)]' : 'text-[var(--dd-ink)]'}`}
                           >
-                            <span className="block">{item.descricao}</span>
+                            <span className="block font-medium">{item.descricao}</span>
                             {dataLancamento && (
-                              <span className="block text-[11px] font-semibold text-emerald-600">
+                              <span className="block text-[11px] font-semibold opacity-90 mt-0.5 dd-tabular">
                                 Já lançado em {formatarDataParaExibicao(dataLancamento)}
                               </span>
                             )}
@@ -502,18 +512,18 @@ export default function ObjetoConhecimentoTab({
                           setObjetoConhecimento('');
                           setListaConteudosAberta(false);
                         }}
-                        className="w-full border-t border-slate-200 px-3 py-2 text-left text-sm font-semibold text-slate-500 hover:bg-slate-50"
+                        className="w-full border-t border-[var(--dd-border)] px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--dd-primary)] hover:bg-[var(--dd-surface-subtle)]"
                       >
-                        -- OUTRO / TEXTO LIVRE --
+                        Outro / digitar texto livre
                       </button>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <input
                     type="text"
-                    className="w-full border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-blue-500 bg-white"
+                    className="dd-input"
                     value={objetoConhecimento}
                     onChange={(e) => setObjetoConhecimento(e.target.value)}
                     placeholder="Digite o conteúdo ministrado..."
@@ -522,7 +532,7 @@ export default function ObjetoConhecimentoTab({
                     <button
                       type="button"
                       onClick={() => setModoTextoLivre(false)}
-                      className="text-xs text-blue-600 hover:underline font-medium"
+                      className="text-xs text-[var(--dd-primary)] hover:underline font-semibold"
                     >
                       ← Selecionar da lista de currículo
                     </button>
@@ -530,11 +540,12 @@ export default function ObjetoConhecimentoTab({
                 </div>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-4 sm:col-span-4 sm:grid-cols-2">
+
+            <div className="grid grid-cols-2 gap-3 sm:col-span-4">
               <div>
-                <label className="block text-sm text-slate-600 mb-1">Tempo de aula</label>
+                <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)] mb-1.5">Tempo de aula</label>
                 <select
-                  className="w-full border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-blue-500 bg-white"
+                  className="dd-select"
                   value={tempoAula}
                   onChange={(e) => setTempoAula(e.target.value)}
                 >
@@ -544,9 +555,9 @@ export default function ObjetoConhecimentoTab({
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-slate-600 mb-1">Status</label>
+                <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)] mb-1.5">Status</label>
                 <select
-                  className="w-full border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-blue-500 bg-white"
+                  className="dd-select"
                   value={objetoStatus}
                   onChange={(e) => setObjetoStatus(e.target.value)}
                 >
@@ -559,36 +570,33 @@ export default function ObjetoConhecimentoTab({
           </div>
 
           <div>
-            <label className="block text-sm text-slate-600 mb-1">Observação</label>
+            <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)] mb-1.5">Observação</label>
             <textarea
-              className="w-full border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-blue-500 min-h-[120px] resize-y bg-slate-50/50"
+              className="dd-textarea min-h-[110px] resize-y"
               value={objetoObservacao}
               onChange={(e) => setObjetoObservacao(e.target.value)}
+              placeholder="Anotações complementares sobre o desenvolvimento do conteúdo..."
             />
           </div>
 
-          {/* Captcha & Save Action Bar */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+          <div className="dd-card p-5 space-y-4">
             {!disabled && (
-              <div className="max-w-md">
-                <Captcha
-                  generatedCaptcha={generatedCaptcha}
-                  captchaInput={captchaInput}
-                  setCaptchaInput={setCaptchaInput}
-                  captchaError={captchaError}
-                  generateNewCaptcha={generateNewCaptcha}
-                  className="mb-2"
-                />
-              </div>
+              <Captcha
+                generatedCaptcha={generatedCaptcha}
+                captchaInput={captchaInput}
+                setCaptchaInput={setCaptchaInput}
+                captchaError={captchaError}
+                generateNewCaptcha={generateNewCaptcha}
+              />
             )}
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               {!disabled ? (
                 <button
                   type="button"
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="inline-flex items-center gap-2 bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-[var(--dd-primary)]/15 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="dd-btn-primary !px-5 !py-2.5"
                 >
                   {isSaving ? (
                     <>
@@ -603,17 +611,13 @@ export default function ObjetoConhecimentoTab({
                   )}
                 </button>
               ) : (
-                <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-4 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800 font-semibold flex items-center gap-2">
+                <div className="text-xs text-[var(--dd-status-partial)] bg-amber-500/10 px-4 py-2.5 rounded-xl border border-amber-500/25 font-semibold flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4" />
                   Período letivo fechado — edições não são permitidas.
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={handleVoltar}
-                className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-750 transition cursor-pointer"
-              >
+              <button type="button" onClick={handleVoltar} className="dd-btn-secondary !px-5">
                 Voltar
               </button>
             </div>
@@ -621,32 +625,30 @@ export default function ObjetoConhecimentoTab({
         </div>
       )}
 
-      {/* Modal Excluir (Moved from Frequencia.tsx) */}
-      {showDeleteObjetoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowDeleteObjetoModal(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md mx-4 p-6 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
-                <Trash2 className="w-5 h-5 text-red-600" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-base font-semibold text-slate-800 mb-1">Excluir Conteúdo Ministrado</h3>
-                <p className="text-sm text-slate-600">
-                  Tem certeza que deseja excluir o conteúdo ministrado lançado para o dia <strong>{selectedDate}</strong>, tempo <strong>{tempoAula}</strong>?
-                </p>
-                <p className="text-xs text-red-600 mt-2 font-medium">Esta ação não pode ser desfeita.</p>
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-3 mt-6">
-              <button onClick={() => setShowDeleteObjetoModal(false)} className="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded transition">Cancelar</button>
-              <button onClick={handleExcluirObjeto} className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded transition flex items-center gap-2">
-                <Trash2 className="w-4 h-4" /> Sim, excluir
-              </button>
-            </div>
-          </div>
+      <Modal
+        isOpen={showDeleteObjetoModal}
+        onClose={() => setShowDeleteObjetoModal(false)}
+        title="Excluir conteúdo ministrado"
+        icon={<Trash2 size={18} className="text-[var(--dd-status-pending)]" />}
+        size="sm"
+        footer={
+          <>
+            <button type="button" onClick={() => setShowDeleteObjetoModal(false)} className="dd-btn-secondary">
+              Cancelar
+            </button>
+            <button type="button" onClick={handleExcluirObjeto} className="dd-btn-danger">
+              <Trash2 className="w-4 h-4" /> Sim, excluir
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-2 text-sm text-[var(--dd-ink-secondary)]">
+          <p>
+            Tem certeza que deseja excluir o conteúdo ministrado lançado para o dia <strong className="text-[var(--dd-ink)]">{selectedDate}</strong>, tempo <strong className="text-[var(--dd-ink)]">{tempoAula}</strong>?
+          </p>
+          <p className="text-xs text-[var(--dd-status-pending)] font-medium">Esta ação não pode ser desfeita.</p>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

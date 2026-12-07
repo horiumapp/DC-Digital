@@ -158,12 +158,21 @@ export default function RedefinirSenha() {
       </div>
 
       <main className="relative w-full max-w-md mx-auto my-auto z-10 py-6">
-        <section className="dd-card p-6 sm:p-8 shadow-lg">
+        <section className="dd-card p-6 sm:p-8 shadow-[var(--dd-shadow-lg)]">
           <div className="mb-6">
-            <span className="portal-eyebrow">REDEFINIÇÃO DE SENHA</span>
-            <h1 className="text-2xl font-bold text-[var(--dd-ink)] mt-1">Criar nova senha</h1>
+            <h1 className="text-2xl font-bold text-[var(--dd-ink)]">
+              {isVerifyingSession
+                ? 'Validando acesso'
+                : !isSessionValid
+                  ? 'Link expirado ou inválido'
+                  : 'Criar nova senha'}
+            </h1>
             <p className="text-[var(--dd-ink-muted)] mt-1.5 text-sm">
-              Sua redefinição foi validada. Escolha uma nova senha segura para sua conta.
+              {isVerifyingSession
+                ? 'Verificando a validade do seu link de recuperação.'
+                : !isSessionValid
+                  ? 'Não foi possível validar sua solicitação de redefinição.'
+                  : 'Escolha uma nova senha com pelo menos 8 caracteres, letra maiúscula e número.'}
             </p>
           </div>
 
@@ -175,7 +184,7 @@ export default function RedefinirSenha() {
           ) : (
             <>
               {error && (
-                <div className="mb-5 p-3.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-xl text-sm font-medium border border-rose-500/25 text-center">
+                <div role="alert" className="mb-5 p-3.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-xl text-sm font-medium border border-rose-500/25 text-center">
                   {error}
                 </div>
               )}
@@ -203,7 +212,7 @@ export default function RedefinirSenha() {
                       required
                       minLength={8}
                       autoComplete="new-password"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all placeholder-[var(--dd-ink-muted)] text-sm font-medium"
+                      className="dd-input"
                     />
                   </div>
 
@@ -216,7 +225,7 @@ export default function RedefinirSenha() {
                       required
                       minLength={8}
                       autoComplete="new-password"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all placeholder-[var(--dd-ink-muted)] text-sm font-medium"
+                      className="dd-input"
                     />
                   </div>
 

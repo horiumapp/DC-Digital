@@ -264,20 +264,283 @@ export default function Diario() {
     );
   }
 
-  return <div className="portal-page portal-diary">
-    <PageHeading eyebrow="ENSINAR · REGISTRAR · ACOMPANHAR" title="Diário de classe" description="Uma visão clara do seu planejamento e dos registros do bimestre." actions={<><Link to="/turmas" className="portal-button secondary"><ArrowLeft size={16}/>Turmas</Link><label className="portal-period-select"><span>PERÍODO LETIVO</span><select id="periodo-select" aria-label="Selecionar bimestre" value={periodoSelecionadoId} onChange={e=>{const id=e.target.value;setUsuarioAlterouManualmente(true);setPeriodoSelecionadoId(id);const p=periodosVisiveis.find(p=>p.id===id);if(p)setCurrentMonth(obterMesValido(p));}}>{periodosVisiveis.map(p=><option key={p.id} value={p.id}>{p.nome}</option>)}</select></label></>}/>
-    <div className="portal-diary-context"><div><span className="portal-subject-mark"><BookOpen size={23}/></span><div><h2>{turmaAtiva.fase} <span>· {turmaAtiva.componente}</span></h2><p>{turmaAtiva.escola} · {turmaAtiva.turno}</p></div></div><button className="portal-text-button" onClick={()=>setShowTurmaInfo(!showTurmaInfo)} aria-expanded={showTurmaInfo}><Info size={16}/> Detalhes {showTurmaInfo?<ChevronUp size={15}/>:<ChevronDown size={15}/>}</button></div>
-    {showTurmaInfo&&<div className="portal-context-details"><span><GraduationCap size={16}/>{turmaAtiva.professor}</span><span><Building2 size={16}/>{turmaAtiva.ensino}</span><span>{formatPeriodDate(periodoSelecionado.dataInicio)} — {formatPeriodDate(periodoSelecionado.dataFim)}</span></div>}
-    <section className="portal-metrics" aria-label="Resumo do bimestre"><Metric label="Frequência registrada" value={loading?'…':totalEsperado?`${pFreq}%`:'—'} detail={`${freqLancadas} de ${totalEsperado} registros previstos`} tone="violet"/><Metric label="Conteúdos registrados" value={loading?'…':totalEsperado?`${pObj}%`:'—'} detail={`${conteudoLancados} de ${totalEsperado} registros previstos`} tone="mint"/><Metric label="Avaliações planejadas" value={loading?'…':`${pAvaliacoes}%`} detail="Planejamento do bimestre" tone="apricot"/><Metric label="Notas lançadas" value={loading?'…':`${pNotas}%`} detail="Acompanhamento das avaliações" tone="sky"/></section>
-    <section className="portal-diary-priorities" aria-label="Acompanhamento dos registros"><div><span className="portal-priority-icon"><BookOpen size={22}/></span><div><strong>{isAparataFechada?'Período encerrado':loading?'Carregando registros…':totalEsperado===0?'Nenhum registro previsto':Math.max(0,totalEsperado-freqLancadas)+Math.max(0,totalEsperado-conteudoLancados)===0?'Frequência e conteúdo em dia':'Vamos completar os registros?'}</strong><p>{periodoSelecionado.nome} · {alunos.length} estudantes na turma</p></div></div><div className="portal-priority-counts"><span><b>{loading?'…':Math.max(0,totalEsperado-freqLancadas)}</b> frequências a registrar</span><span><b>{loading?'…':Math.max(0,totalEsperado-conteudoLancados)}</b> conteúdos a registrar</span></div><a href="#calendario-do-diario" className="portal-button secondary">Consultar aulas <ArrowRight size={16}/></a></section>
-    <div className="portal-diary-grid"><div className="portal-diary-calendar" id="calendario-do-diario">
-      {isAparataFechada?<div className="portal-locked"><Folder size={34}/><h2>Bimestre encerrado</h2><p>Os lançamentos de {periodoSelecionado.nome} estão bloqueados. Solicite a reabertura à gestão para editar.</p><Link className="portal-button" to="/aparata">Consultar aparatas <ArrowRight size={16}/></Link></div>:<CalendarWidget year={year} currentMonth={currentMonth} onMonthChange={m=>{setUsuarioAlterouManualmente(true);setCurrentMonth(m);}} turmaAtiva={turmaAtiva} lancamentos={lancamentos} avaliacoes={avaliacoes} alunos={alunos} horarioTurma={horarioTurma} minMonth={parseInt(periodoSelecionado.dataInicio.split('-')[1],10)-1} maxMonth={parseInt(periodoSelecionado.dataFim.split('-')[1],10)-1} periodoStart={periodoSelecionado.dataInicio} periodoEnd={periodoSelecionado.dataFim} feriados={feriados} selectedDay={selectedDay} onDaySelect={handleDaySelect}/>}
-      {loading&&<p className="portal-loading" role="status">Atualizando as aulas do período…</p>}
-    </div><aside className="portal-day-aside"><div className="portal-day-panel"><span className="portal-eyebrow">UM DIA DE CADA VEZ</span><h2>A aula em foco</h2>{selectedDay && selectedDayDetails?<><div className="portal-focus-date"><strong>{selectedDay}</strong><div><b>{weekDaysFull[selectedDayDetails.dayOfWeek]}</b><span>{monthNames[currentMonth]} de {year}</span></div></div>{selectedDayDetails.feriadoNome?<p className="portal-note">Feriado: {selectedDayDetails.feriadoNome}. Não há aula neste dia.</p>:selectedDayDetails.isDiaDeAula?<><p className="portal-day-times"><ClockIcon size={15}/>{selectedDayDetails.temposValidos.join(' · ')}</p><StatusRow label="Frequência" done={selectedDayDetails.isFrequenciaFull} partial={selectedDayDetails.isFrequenciaPartial}/><StatusRow label="Conteúdo" done={selectedDayDetails.isConteudoFull} partial={selectedDayDetails.isConteudoPartial}/>{selectedDayDetails.temAvaliacao&&<StatusRow label="Avaliação" done={selectedDayDetails.avaliacoesLancadas} partial={false}/ >}{selectedDayDetails.temRecuperacao&&<StatusRow label="Recuperação" done={selectedDayDetails.recuperacoesLancadas} partial={false}/ >}{!isAparataFechada&&<Link className="portal-button portal-full" to={`/frequencia?date=${selectedDayDetails.dayStr}&turmaId=${turmaAtiva.id}`}>{selectedDayDetails.status==='full'?'Revisar aula':'Registrar aula'}<ArrowRight size={17}/></Link>}</>:<p className="portal-note">Não há aula disponível para lançamento nesta data.</p>}</>:<div className="portal-focus-empty"><Calendar size={36}/><p>Seu próximo registro<br/>começa no calendário.</p><small>Selecione uma data para acompanhar ou registrar uma aula.</small></div>}</div>
-      <div className="portal-period-card"><span className="portal-eyebrow">FECHAMENTO DO BIMESTRE</span><h3>{periodoSelecionado.nome}</h3><div><span className={'portal-status '+(isAparataFechada?'closed':'open')}>{isAparataFechada?'Aparata Fechada':'Aberto'}</span><span className={syncLabel.color}>{syncLabel.text}</span></div><Link to="/aparata">Acessar aparata <ArrowRight size={16}/></Link></div>
-      <div className="portal-related-links"><span className="portal-eyebrow">OLHE MAIS DE PERTO</span><Link to="/relatorio-frequencia">Relatório de frequência <ArrowRight size={16}/></Link><Link to="/relatorio-notas">Notas da turma <ArrowRight size={16}/></Link></div>
-    </aside></div>
-  </div>;
+  return (
+    <div className="portal-page portal-diary">
+      <PageHeading
+        title="Diário de classe"
+        description="Visão integrada do seu planejamento, frequência e avaliações do bimestre."
+        actions={
+          <>
+            <Link to="/turmas" className="portal-button secondary">
+              <ArrowLeft size={16} /> Turmas
+            </Link>
+            <label className="portal-period-select">
+              <span>Período letivo</span>
+              <select
+                id="periodo-select"
+                aria-label="Selecionar bimestre"
+                value={periodoSelecionadoId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setUsuarioAlterouManualmente(true);
+                  setPeriodoSelecionadoId(id);
+                  const p = periodosVisiveis.find((item) => item.id === id);
+                  if (p) setCurrentMonth(obterMesValido(p));
+                }}
+              >
+                {periodosVisiveis.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        }
+      />
+
+      <div className="portal-diary-context">
+        <div>
+          <span className="portal-subject-mark">
+            <BookOpen size={22} />
+          </span>
+          <div>
+            <h2>
+              {turmaAtiva.fase} <span>· {turmaAtiva.componente}</span>
+            </h2>
+            <p>
+              {turmaAtiva.escola} · {turmaAtiva.turno}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="portal-text-button"
+          onClick={() => setShowTurmaInfo(!showTurmaInfo)}
+          aria-expanded={showTurmaInfo}
+        >
+          <Info size={16} /> Detalhes {showTurmaInfo ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        </button>
+      </div>
+
+      {showTurmaInfo && (
+        <div className="portal-context-details">
+          <span>
+            <GraduationCap size={16} />
+            {turmaAtiva.professor}
+          </span>
+          <span>
+            <Building2 size={16} />
+            {turmaAtiva.ensino}
+          </span>
+          <span className="dd-tabular">
+            {formatPeriodDate(periodoSelecionado.dataInicio)} — {formatPeriodDate(periodoSelecionado.dataFim)}
+          </span>
+        </div>
+      )}
+
+      <section className="portal-metrics" aria-label="Resumo do bimestre">
+        <Metric
+          label="Frequência registrada"
+          value={loading ? '…' : totalEsperado ? `${pFreq}%` : '—'}
+          detail={`${freqLancadas} de ${totalEsperado} registros previstos`}
+          tone="violet"
+        />
+        <Metric
+          label="Conteúdos registrados"
+          value={loading ? '…' : totalEsperado ? `${pObj}%` : '—'}
+          detail={`${conteudoLancados} de ${totalEsperado} registros previstos`}
+          tone="mint"
+        />
+        <Metric
+          label="Avaliações planejadas"
+          value={loading ? '…' : `${pAvaliacoes}%`}
+          detail="Planejamento do bimestre"
+          tone="apricot"
+        />
+        <Metric
+          label="Notas lançadas"
+          value={loading ? '…' : `${pNotas}%`}
+          detail="Acompanhamento das avaliações"
+          tone="sky"
+        />
+      </section>
+
+      <section className="portal-diary-priorities" aria-label="Acompanhamento dos registros">
+        <div>
+          <span className="portal-priority-icon">
+            <BookOpen size={20} />
+          </span>
+          <div>
+            <strong>
+              {isAparataFechada
+                ? 'Período encerrado'
+                : loading
+                  ? 'Carregando registros…'
+                  : totalEsperado === 0
+                    ? 'Nenhum registro previsto'
+                    : Math.max(0, totalEsperado - freqLancadas) + Math.max(0, totalEsperado - conteudoLancados) === 0
+                      ? 'Frequência e conteúdo em dia'
+                      : 'Registros pendentes no período'}
+            </strong>
+            <p>
+              {periodoSelecionado.nome} · {alunos.length} estudantes na turma
+            </p>
+          </div>
+        </div>
+        <div className="portal-priority-counts">
+          <span>
+            <b>{loading ? '…' : Math.max(0, totalEsperado - freqLancadas)}</b> frequências a registrar
+          </span>
+          <span>
+            <b>{loading ? '…' : Math.max(0, totalEsperado - conteudoLancados)}</b> conteúdos a registrar
+          </span>
+        </div>
+        <a href="#calendario-do-diario" className="portal-button secondary">
+          Consultar aulas <ArrowRight size={16} />
+        </a>
+      </section>
+
+      <div className="portal-diary-grid">
+        <div className="portal-diary-calendar" id="calendario-do-diario">
+          {isAparataFechada ? (
+            <div className="portal-locked">
+              <Folder size={34} />
+              <h2>Bimestre encerrado</h2>
+              <p>
+                Os lançamentos de {periodoSelecionado.nome} estão bloqueados. Solicite a reabertura à gestão para editar.
+              </p>
+              <Link className="portal-button" to="/aparata">
+                Consultar aparatas <ArrowRight size={16} />
+              </Link>
+            </div>
+          ) : (
+            <CalendarWidget
+              year={year}
+              currentMonth={currentMonth}
+              onMonthChange={(m) => {
+                setUsuarioAlterouManualmente(true);
+                setCurrentMonth(m);
+              }}
+              turmaAtiva={turmaAtiva}
+              lancamentos={lancamentos}
+              avaliacoes={avaliacoes}
+              alunos={alunos}
+              horarioTurma={horarioTurma}
+              minMonth={parseInt(periodoSelecionado.dataInicio.split('-')[1], 10) - 1}
+              maxMonth={parseInt(periodoSelecionado.dataFim.split('-')[1], 10) - 1}
+              periodoStart={periodoSelecionado.dataInicio}
+              periodoEnd={periodoSelecionado.dataFim}
+              feriados={feriados}
+              selectedDay={selectedDay}
+              onDaySelect={handleDaySelect}
+            />
+          )}
+          {loading && (
+            <p className="portal-loading" role="status">
+              Atualizando as aulas do período…
+            </p>
+          )}
+        </div>
+
+        <aside className="portal-day-aside">
+          <div className="portal-day-panel">
+            <h2>A aula em foco</h2>
+            {selectedDay && selectedDayDetails ? (
+              <>
+                <div className="portal-focus-date">
+                  <strong>{selectedDay}</strong>
+                  <div>
+                    <b>{weekDaysFull[selectedDayDetails.dayOfWeek]}</b>
+                    <span>
+                      {monthNames[currentMonth]} de {year}
+                    </span>
+                  </div>
+                </div>
+                {selectedDayDetails.feriadoNome ? (
+                  <p className="portal-note">Feriado: {selectedDayDetails.feriadoNome}. Não há aula neste dia.</p>
+                ) : selectedDayDetails.isDiaDeAula ? (
+                  <>
+                    <p className="portal-day-times">
+                      <ClockIcon size={15} />
+                      {selectedDayDetails.temposValidos.join(' · ')}
+                    </p>
+                    <StatusRow
+                      label="Frequência"
+                      done={selectedDayDetails.isFrequenciaFull}
+                      partial={selectedDayDetails.isFrequenciaPartial}
+                    />
+                    <StatusRow
+                      label="Conteúdo"
+                      done={selectedDayDetails.isConteudoFull}
+                      partial={selectedDayDetails.isConteudoPartial}
+                    />
+                    {selectedDayDetails.temAvaliacao && (
+                      <StatusRow label="Avaliação" done={selectedDayDetails.avaliacoesLancadas} partial={false} />
+                    )}
+                    {selectedDayDetails.temRecuperacao && (
+                      <StatusRow label="Recuperação" done={selectedDayDetails.recuperacoesLancadas} partial={false} />
+                    )}
+                    {!isAparataFechada && (
+                      <Link
+                        className="portal-button portal-full"
+                        to={`/frequencia?date=${selectedDayDetails.dayStr}&turmaId=${turmaAtiva.id}`}
+                      >
+                        {selectedDayDetails.status === 'full' ? 'Revisar aula' : 'Registrar aula'}
+                        <ArrowRight size={17} />
+                      </Link>
+                    )}
+                  </>
+                ) : (
+                  <p className="portal-note">Não há aula disponível para lançamento nesta data.</p>
+                )}
+              </>
+            ) : (
+              <div className="portal-focus-empty">
+                <Calendar size={34} />
+                <p>
+                  Seu próximo registro
+                  <br />
+                  começa no calendário.
+                </p>
+                <small>Selecione uma data para acompanhar ou registrar uma aula.</small>
+              </div>
+            )}
+          </div>
+
+          <div className="portal-period-card">
+            <span className="text-xs font-medium text-[var(--dd-ink-muted)]">Fechamento do bimestre</span>
+            <h3>{periodoSelecionado.nome}</h3>
+            <div>
+              <span className={'portal-status ' + (isAparataFechada ? 'closed' : 'open')}>
+                {isAparataFechada ? 'Aparata Fechada' : 'Aberto'}
+              </span>
+              <span className={syncLabel.color}>{syncLabel.text}</span>
+            </div>
+            <Link to="/aparata">
+              Acessar aparata <ArrowRight size={16} />
+            </Link>
+          </div>
+
+          <div className="dd-card p-4 space-y-1">
+            <span className="text-xs font-semibold text-[var(--dd-ink-muted)] block px-1 mb-1">Consultas rápidas</span>
+            <Link
+              to="/relatorio-frequencia"
+              className="flex items-center justify-between text-xs font-medium px-2 py-2 rounded-lg text-[var(--dd-ink-secondary)] hover:bg-[var(--dd-surface-subtle)] hover:text-[var(--dd-ink)] transition-colors"
+            >
+              Relatório de frequência <ArrowRight size={14} />
+            </Link>
+            <Link
+              to="/relatorio-notas"
+              className="flex items-center justify-between text-xs font-medium px-2 py-2 rounded-lg text-[var(--dd-ink-secondary)] hover:bg-[var(--dd-surface-subtle)] hover:text-[var(--dd-ink)] transition-colors"
+            >
+              Notas da turma <ArrowRight size={14} />
+            </Link>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
 }
 
 function StatusRow({label,done,partial}:{label:string;done:boolean;partial:boolean}) { return <div className="portal-check-row"><span>{done?<Check size={17}/>:partial?<AlertTriangle size={17}/>:<Circle size={17}/>} {label}</span><small className={done?'is-complete':''}>{done?'Concluído':partial?'Parcial':'Pendente'}</small></div>; }

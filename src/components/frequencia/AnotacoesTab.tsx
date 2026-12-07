@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Save, Trash2 } from 'lucide-react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 import { useToast } from '../common/Toast';
 import { formatarDataParaExibicao } from '../../utils/dateUtils';
 import { listarAnotacoes, removerAnotacao, salvarAnotacao } from '../../services/turmaServiceOffline';
@@ -7,6 +7,7 @@ import type { LocalAnotacao } from '../../lib/db';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
 import { useUnsavedChangesWarning } from '../../hooks/useUnsavedChangesWarning';
 import { translateSupabaseError } from '../../utils/supabaseErrors';
+import { AlertBanner, StatusBadge } from '../ui/UIPrimitives';
 
 interface AnotacoesTabProps {
   turmaAtiva: { id: string | number; componente?: string } | null;
@@ -90,14 +91,14 @@ export default function AnotacoesTab({
   };
 
   return (
-    <div className="animate-in fade-in slide-in-from-top-4 duration-300">
+    <div className="space-y-5">
       {!isAddingAnotacao ? (
         <>
-          <div className="flex items-end gap-4 mb-6">
-            <div className="w-64">
-              <label className="block text-sm text-slate-600 mb-1">Tempo de aula</label>
+          <div className="bg-[var(--dd-surface-subtle)] border border-[var(--dd-border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="w-full sm:w-64">
+              <label className="block text-xs font-semibold text-[var(--dd-ink-muted)] mb-1">Tempo de aula</label>
               <select
-                className="w-full border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-blue-500"
+                className="dd-select"
                 value={tempoAula}
                 onChange={(e) => setTempoAula(e.target.value)}
               >
@@ -108,53 +109,58 @@ export default function AnotacoesTab({
             </div>
             {!disabled && (
               <button
+                type="button"
                 onClick={() => setIsAddingAnotacao(true)}
-                className="bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-6 py-2 rounded text-sm font-semibold hover:bg-[#e0e7ff] transition h-[38px] flex items-center gap-2 shadow-sm active:scale-95"
+                className="dd-btn-primary"
               >
-                <span className="text-lg leading-none">+</span> Adicionar anotação
+                <Plus className="w-4 h-4" /> Adicionar anotação
               </button>
             )}
           </div>
 
-          <p role="note" className="text-xs text-slate-500 mb-4">
+          <p role="note" className="text-xs text-[var(--dd-ink-muted)]">
             A anotação fica ligada a esta turma, à data {formatarDataParaExibicao(selectedDate)} e ao {tempoAula || 'tempo selecionado'}.
           </p>
 
           {carregando && (
-            <div role="status" className="text-sm text-slate-500 mb-4">Carregando anotações…</div>
+            <div role="status" className="text-sm text-[var(--dd-ink-muted)]">Carregando anotações…</div>
           )}
 
           {!carregando && anotacoes.length === 0 && (
-            <div role="status" className="bg-slate-50 border border-slate-200 text-slate-600 px-4 py-3 rounded-lg text-sm mb-6">
+            <AlertBanner tone="info" role="status">
               Nenhuma anotação para o {tempoAula || 'tempo selecionado'}.
-            </div>
+            </AlertBanner>
           )}
 
           {anotacoes.length > 0 && (
-            <div className="border border-slate-200 rounded-lg overflow-hidden bg-white">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <div className="dd-table-wrap">
+              <table className="dd-table min-w-[540px]">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 font-medium">Data</th>
-                    <th className="px-4 py-3 font-medium">Tempo</th>
-                    <th className="px-4 py-3 font-medium">Anotação</th>
-                    <th className="px-4 py-3 font-medium">Estado</th>
-                    {!disabled && <th className="px-4 py-3 font-medium"><span className="sr-only">Ações</span></th>}
+                    <th>Data</th>
+                    <th>Tempo</th>
+                    <th>Anotação</th>
+                    <th>Estado</th>
+                    {!disabled && <th className="w-16 text-center"><span className="sr-only">Ações</span></th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {anotacoes.map(anot => (
-                    <tr key={anot.localId ?? anot.id} className="hover:bg-slate-50 transition">
-                      <td className="px-4 py-3 text-slate-500">{formatarDataParaExibicao(anot.data)}</td>
-                      <td className="px-4 py-3 text-slate-500">{anot.tempo}</td>
-                      <td className="px-4 py-3 text-slate-700 font-medium">{anot.texto}</td>
-                      <td className="px-4 py-3 text-slate-500">{anot.syncStatus === 'synced' ? 'Sincronizada' : 'Aguardando envio'}</td>
+                <tbody>
+                  {anotacoes.map((anot) => (
+                    <tr key={anot.localId ?? anot.id}>
+                      <td className="text-[var(--dd-ink-muted)] dd-tabular">{formatarDataParaExibicao(anot.data)}</td>
+                      <td className="text-[var(--dd-ink-muted)]">{anot.tempo}</td>
+                      <td className="text-[var(--dd-ink)] font-medium">{anot.texto}</td>
+                      <td>
+                        <StatusBadge tone={anot.syncStatus === 'synced' ? 'success' : 'warning'}>
+                          {anot.syncStatus === 'synced' ? 'Sincronizada' : 'Aguardando envio'}
+                        </StatusBadge>
+                      </td>
                       {!disabled && (
-                        <td className="px-4 py-3">
+                        <td className="text-center">
                           <button
                             type="button"
                             onClick={() => void handleRemove(anot.localId)}
-                            className="text-slate-500 hover:text-red-700"
+                            className="dd-icon-button !w-8 !min-h-8 text-[var(--dd-ink-muted)] hover:text-[var(--dd-status-pending)]"
                             aria-label="Excluir anotação"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -169,40 +175,35 @@ export default function AnotacoesTab({
           )}
         </>
       ) : (
-        <div className="space-y-6">
-          <div className="w-64">
-            <label className="block text-sm text-slate-600 mb-1">Tempo de aula:</label>
+        <div className="space-y-5">
+          <div className="w-full sm:w-64">
+            <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)] mb-1.5">Tempo de aula</label>
             <input
               type="text"
               value={tempoAula}
               disabled
-              className="w-full border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 bg-slate-50 cursor-not-allowed"
+              className="dd-input opacity-70 cursor-not-allowed"
             />
           </div>
 
           <div>
-            <label className="block text-sm text-slate-600 mb-1">Anotação</label>
+            <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)] mb-1.5">Anotação</label>
             <textarea
-              className="w-full border border-slate-300 rounded px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-blue-500 min-h-[120px] resize-y bg-slate-50/50"
+              className="dd-textarea min-h-[120px] resize-y"
               value={textoAnotacao}
               onChange={(e) => setTextoAnotacao(e.target.value)}
               maxLength={4000}
               placeholder="Descreva aqui sua anotação pedagógica..."
-            ></textarea>
+            />
           </div>
 
-          <div className="pt-2">
-             <div className="flex items-center gap-3">
-               <button onClick={() => void handleSave()} disabled={isSaving || disabled} className="flex items-center gap-2 bg-[#eef2ff] text-[var(--dd-primary)] border border-blue-100 px-6 py-2 rounded text-sm font-bold hover:bg-[#e0e7ff] transition shadow-sm active:scale-95 disabled:opacity-60 disabled:pointer-events-none">
-                 <Save className="w-4 h-4" /> Salvar anotação
-               </button>
-               <button
-                 onClick={() => { setIsAddingAnotacao(false); }}
-                 className="bg-white text-slate-600 border border-slate-200 px-6 py-2 rounded text-sm font-medium hover:bg-slate-50 transition"
-               >
-                 Cancelar
-               </button>
-             </div>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button type="button" onClick={() => void handleSave()} disabled={isSaving || disabled} className="dd-btn-primary">
+              <Save className="w-4 h-4" /> Salvar anotação
+            </button>
+            <button type="button" onClick={() => setIsAddingAnotacao(false)} className="dd-btn-secondary">
+              Cancelar
+            </button>
           </div>
         </div>
       )}

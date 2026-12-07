@@ -1,7 +1,7 @@
 import { PortalBrand } from '../components/common/PortalUI';
 import ThemeToggle from '../components/common/ThemeToggle';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Loader2, GraduationCap, Briefcase, Eye, EyeOff, ShieldCheck, WifiOff, BookOpenCheck, Sparkles, ArrowRight, HelpCircle } from 'lucide-react';
+import { Loader2, GraduationCap, Briefcase, Eye, EyeOff, ShieldCheck, WifiOff, BookOpenCheck, ArrowRight, HelpCircle } from 'lucide-react';
 import { useCaptcha } from '../hooks/useCaptcha';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -205,65 +205,99 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-dvh bg-[var(--dd-canvas)] text-[var(--dd-ink)] flex flex-col justify-between p-4 sm:p-6 lg:p-8 dd-auth-shell">
-      <div className="w-full max-w-6xl mx-auto flex items-center justify-between">
-        <PortalBrand />
-        <ThemeToggle />
-      </div>
+    <div className="min-h-dvh bg-[var(--dd-canvas)] text-[var(--dd-ink)] grid lg:grid-cols-[1.08fr_0.92fr]">
+      {/* Coluna Esquerda: Painel Arquitetural Dark Brand */}
+      <aside className="hidden lg:flex flex-col justify-between p-10 xl:p-14 bg-[#10121C] text-[#F2F4F8] relative overflow-hidden border-r border-white/10">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-35"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 18% 18%, rgba(101, 86, 227, 0.34), transparent 52%), radial-gradient(circle at 82% 84%, rgba(14, 147, 110, 0.2), transparent 50%), linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px)',
+            backgroundSize: '100% 100%, 100% 100%, 48px 48px, 48px 48px',
+          }}
+          aria-hidden="true"
+        />
 
-      <main className="w-full max-w-6xl mx-auto my-auto py-8 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] items-center">
-        {/* Coluna Esquerda: Apresentação SaaS */}
-        <section className="hidden lg:flex flex-col gap-6 pr-6">
-          <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full border border-[var(--dd-primary-border)] bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] text-xs font-semibold">
-            <Sparkles size={13} />
-            Plataforma Educacional & Diário Digital
+        <div className="relative z-10 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src="/brand/dc-digital-icon.svg" alt="" width={38} height={38} className="rounded-xl" />
+            <div>
+              <span className="font-bold text-lg tracking-tight block leading-none" style={{ fontFamily: 'var(--font-display)' }}>
+                DC <span className="text-[#9E95FA]">Digital</span>
+              </span>
+              <span className="text-[11px] text-slate-400 font-medium tracking-wide">Educação em Movimento</span>
+            </div>
           </div>
+        </div>
 
-          <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight text-[var(--dd-ink)] leading-[1.12]">
-            Gestão escolar e diário de classe{' '}
-            <span className="text-[var(--dd-primary)]">em um só lugar.</span>
+        <div className="relative z-10 max-w-xl my-auto py-10">
+          <h1 className="text-4xl xl:text-[2.85rem] font-extrabold tracking-tight text-white leading-[1.1] mb-5">
+            Gestão escolar e diário de classe em um só lugar.
           </h1>
-
-          <p className="text-base text-[var(--dd-ink-muted)] leading-relaxed max-w-lg">
-            Planeje aulas, lance frequências e notas mesmo sem internet, acompanhe indicadores em tempo real e conecte escola, professores e estudantes.
+          <p className="text-base text-slate-300 leading-relaxed max-w-lg mb-10">
+            Planeje aulas, registre frequências e avaliações mesmo sem internet e acompanhe o desempenho de cada turma em tempo real.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-xl pt-2">
-            <div className="dd-card p-4 flex items-start gap-3">
-              <span className="h-9 w-9 rounded-lg bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] grid place-items-center shrink-0">
+          <div className="divide-y divide-white/10 border-t border-b border-white/10">
+            <div className="py-4 flex items-start gap-3.5">
+              <span className="h-9 w-9 rounded-lg bg-[#6556E3]/20 text-[#A79EFA] grid place-items-center shrink-0 mt-0.5">
                 <BookOpenCheck size={18} />
               </span>
               <div>
-                <strong className="block text-sm font-semibold text-[var(--dd-ink)]">Diário integrado</strong>
-                <span className="text-xs text-[var(--dd-ink-muted)]">Frequência, conteúdos e avaliações alinhados à BNCC.</span>
+                <h2 className="text-sm font-semibold text-white">Diário integrado à BNCC</h2>
+                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                  Chamada, objetos de conhecimento, avaliações e fechamento bimestral alinhados em um fluxo contínuo.
+                </p>
               </div>
             </div>
 
-            <div className="dd-card p-4 flex items-start gap-3">
-              <span className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 grid place-items-center shrink-0">
+            <div className="py-4 flex items-start gap-3.5">
+              <span className="h-9 w-9 rounded-lg bg-emerald-500/15 text-emerald-400 grid place-items-center shrink-0 mt-0.5">
                 <WifiOff size={18} />
               </span>
               <div>
-                <strong className="block text-sm font-semibold text-[var(--dd-ink)]">Modo offline-first</strong>
-                <span className="text-xs text-[var(--dd-ink-muted)]">Continue registrando aulas mesmo sem conexão estável.</span>
+                <h2 className="text-sm font-semibold text-white">Operação offline-first</h2>
+                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                  Os registros ficam salvos localmente no dispositivo e sincronizam automaticamente quando a conexão retorna.
+                </p>
+              </div>
+            </div>
+
+            <div className="py-4 flex items-start gap-3.5">
+              <span className="h-9 w-9 rounded-lg bg-sky-500/15 text-sky-400 grid place-items-center shrink-0 mt-0.5">
+                <ShieldCheck size={18} />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold text-white">Controle por perfil e conformidade LGPD</h2>
+                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                  Acesso segmentado para gestão escolar, secretaria, docentes e portal do estudante.
+                </p>
               </div>
             </div>
           </div>
+        </div>
 
-          <div className="flex items-center gap-2 text-xs text-[var(--dd-ink-muted)] pt-1">
-            <ShieldCheck size={15} className="text-emerald-500 shrink-0" />
-            <span>Ambiente protegido com controle de acesso por perfil e conformidade LGPD.</span>
+        <div className="relative z-10 flex items-center justify-between text-xs text-slate-400">
+          <span>Secretaria, gestão escolar, professores e estudantes</span>
+          <span>Conformidade LGPD</span>
+        </div>
+      </aside>
+
+      {/* Coluna Direita: Autenticação */}
+      <div className="dd-auth-shell flex flex-col justify-between p-4 sm:p-8 lg:p-10">
+        <div className="w-full max-w-md mx-auto flex items-center justify-between lg:justify-end">
+          <div className="lg:hidden">
+            <PortalBrand />
           </div>
-        </section>
+          <ThemeToggle />
+        </div>
 
-        {/* Coluna Direita: Card de Acesso */}
-        <section className="w-full max-w-md mx-auto lg:ml-auto lg:mr-0">
-          <div className="dd-card p-6 sm:p-8 shadow-lg">
+        <main className="w-full max-w-md mx-auto my-auto py-8">
+          <div className="dd-card p-6 sm:p-8 shadow-[var(--dd-shadow-lg)]">
             <div className="mb-6">
-              <span className="portal-eyebrow">ACESSO AO SISTEMA</span>
-              <h2 className="text-2xl font-bold text-[var(--dd-ink)] mt-1">Entrar na conta</h2>
+              <h1 className="text-2xl font-bold text-[var(--dd-ink)]">Entrar na conta</h1>
               <p className="text-sm text-[var(--dd-ink-muted)] mt-1">
-                Selecione seu perfil e informe suas credenciais.
+                Selecione seu perfil e informe suas credenciais de acesso.
               </p>
             </div>
 
@@ -273,9 +307,9 @@ export default function Login() {
                 type="button"
                 aria-pressed={loginMode === 'servidor'}
                 onClick={() => { setLoginMode('servidor'); setError(null); }}
-                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   loginMode === 'servidor'
-                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-sm'
+                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-[var(--dd-shadow-xs)]'
                     : 'text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)]'
                 }`}
               >
@@ -286,9 +320,9 @@ export default function Login() {
                 type="button"
                 aria-pressed={loginMode === 'aluno'}
                 onClick={() => { setLoginMode('aluno'); setError(null); }}
-                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   loginMode === 'aluno'
-                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-sm'
+                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-[var(--dd-shadow-xs)]'
                     : 'text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)]'
                 }`}
               >
@@ -322,7 +356,7 @@ export default function Login() {
                     placeholder="professor@escola.gov.br"
                     required
                     autoComplete="username"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] placeholder-[var(--dd-ink-muted)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
+                    className="dd-input"
                   />
                   <p className="text-[11px] leading-4 text-[var(--dd-ink-muted)]">Informe o e-mail vinculado à sua escola.</p>
                 </div>
@@ -339,7 +373,7 @@ export default function Login() {
                     maxLength={14}
                     required
                     autoComplete="username"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] placeholder-[var(--dd-ink-muted)] text-sm font-medium dd-tabular focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
+                    className="dd-input dd-tabular"
                   />
                   <p className="text-[11px] leading-4 text-[var(--dd-ink-muted)]">Informe os 11 dígitos do CPF cadastrado.</p>
                 </div>
@@ -368,7 +402,7 @@ export default function Login() {
                     required
                     minLength={8}
                     autoComplete="current-password"
-                    className="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] placeholder-[var(--dd-ink-muted)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
+                    className="dd-input pr-11"
                   />
                   <button
                     type="button"
@@ -390,7 +424,7 @@ export default function Login() {
                   <div className="flex gap-2.5 items-center">
                     <div
                       onClick={captcha.generateNewCaptcha}
-                      className="cursor-pointer select-none bg-[var(--dd-surface)] text-[var(--dd-ink)] px-3.5 py-2 rounded-lg font-mono font-bold tracking-widest text-base border border-[var(--dd-border)] hover:border-[var(--dd-primary)] transition-colors flex items-center justify-center min-w-[80px]"
+                      className="cursor-pointer select-none bg-[var(--dd-surface)] text-[var(--dd-ink)] px-3.5 py-2 rounded-lg font-bold tracking-widest text-base border border-[var(--dd-border)] hover:border-[var(--dd-primary)] transition-colors flex items-center justify-center min-w-[80px] dd-tabular"
                       title="Clique para gerar outro código"
                     >
                       {captcha.generatedCaptcha}
@@ -401,14 +435,14 @@ export default function Login() {
                       placeholder="Digite o código"
                       value={captcha.captchaInput}
                       onChange={(e) => captcha.setCaptchaInput(e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface)] text-[var(--dd-ink)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all"
+                      className="dd-input flex-1"
                     />
                   </div>
                   <p className="text-[11px] text-[var(--dd-ink-muted)]">
                     Clique no código para gerar um novo.
                   </p>
                   {captcha.captchaError && (
-                    <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">Código incorreto. Tente novamente.</p>
+                    <p className="text-xs text-[var(--dd-status-pending)] font-semibold">Código incorreto. Tente novamente.</p>
                   )}
                 </div>
               )}
@@ -433,13 +467,13 @@ export default function Login() {
               <span>Problemas no acesso? Procure a secretaria da sua escola.</span>
             </div>
           </div>
-        </section>
-      </main>
+        </main>
 
-      <footer className="w-full max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 text-xs text-[var(--dd-ink-muted)]">
-        <span>DC Digital · Educação em Movimento</span>
-        <PrivacyLinksFooter />
-      </footer>
+        <footer className="w-full max-w-md mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 pt-4 text-xs text-[var(--dd-ink-muted)]">
+          <span>DC Digital · Educação em Movimento</span>
+          <PrivacyLinksFooter />
+        </footer>
+      </div>
     </div>
   );
 }

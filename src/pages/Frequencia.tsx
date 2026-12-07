@@ -1,6 +1,6 @@
 import React, { Suspense, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Lock } from 'lucide-react';
 import { useTurma } from '../contexts/TurmaContext';
 import { APP_CONFIG } from '../config/appConfig';
 import { getDayOfWeek, formatarDataParaExibicao } from '../utils/dateUtils';
@@ -11,6 +11,7 @@ import {
 } from '../utils/entradaFrequencia';
 import { tempoTemFrequencia } from '../utils/frequenciaFluxo';
 import { useToast } from '../components/common/Toast';
+import { AlertBanner, Skeleton } from '../components/ui/UIPrimitives';
 
 const FrequenciaTab = React.lazy(() => import('../components/frequencia/FrequenciaTab'));
 const ObjetoConhecimentoTab = React.lazy(() => import('../components/frequencia/ObjetoConhecimentoTab'));
@@ -19,9 +20,9 @@ const AvaliacoesTab = React.lazy(() => import('../components/frequencia/Avaliaco
 
 function TabLoading() {
   return (
-    <div className="flex items-center justify-center gap-2 py-12 text-slate-500" role="status">
-      <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-      <span className="text-sm font-medium">Carregando…</span>
+    <div className="space-y-4 py-4" role="status" aria-label="Carregando etapa">
+      <Skeleton className="h-14 w-full" />
+      <Skeleton className="h-48 w-full" />
     </div>
   );
 }
@@ -89,7 +90,10 @@ export default function Frequencia() {
   const isPeriodoFechado = React.useMemo(() => {
     return verificarPeriodoFechado(selectedDate);
   }, [selectedDate, verificarPeriodoFechado]);
-  const feriadoNome = React.useMemo(() => nomeFeriado(selectedDate), [selectedDate, feriadosVersao]);
+  const feriadoNome = React.useMemo(() => {
+    void feriadosVersao;
+    return nomeFeriado(selectedDate);
+  }, [selectedDate, feriadosVersao]);
   const somenteLeitura = isPeriodoFechado || Boolean(feriadoNome);
   
   // Obter tempos válidos para o dia selecionado
@@ -174,11 +178,13 @@ export default function Frequencia() {
 
   if (!turmaAtiva) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#090e17] flex items-center justify-center p-6">
-        <div role="status" className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full text-center">
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Escolha a turma para lançar</h2>
-          <p className="text-slate-500 mb-6">A frequência, o conteúdo e as avaliações são lançados por turma e componente. Depois de escolher, você volta direto para esta tela.</p>
-          <Link to="/turmas?destino=frequencia" className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 bg-[var(--dd-primary)] text-white font-bold rounded-xl hover:opacity-90 transition">
+      <div className="portal-page min-h-[65vh] flex items-center justify-center">
+        <div role="status" className="dd-card p-8 max-w-md w-full text-center shadow-[var(--dd-shadow-md)]">
+          <h2 className="text-xl font-bold text-[var(--dd-ink)] mb-2">Escolha a turma para lançar</h2>
+          <p className="text-sm text-[var(--dd-ink-muted)] mb-6 leading-relaxed">
+            A frequência, o conteúdo e as avaliações são lançados por turma e componente. Depois de escolher, você volta direto para esta tela.
+          </p>
+          <Link to="/turmas?destino=frequencia" className="portal-button w-full">
             Escolher turma
           </Link>
         </div>
@@ -189,15 +195,15 @@ export default function Frequencia() {
   if (precisaEntradaInteligente) {
     if (entradaErro) {
       return (
-        <div className="min-h-screen bg-slate-50 dark:bg-[#090e17] flex items-center justify-center p-6">
-          <div role="alert" className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full text-center">
-            <h2 className="text-xl font-bold text-slate-800 mb-2">Não foi possível abrir o lançamento</h2>
-            <p className="text-slate-500 mb-6">{entradaErro}</p>
-            <div className="flex flex-col gap-3">
-              <Link to="/diario" className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 bg-[var(--dd-primary)] text-white font-bold rounded-xl hover:opacity-90 transition">
+        <div className="portal-page min-h-[65vh] flex items-center justify-center">
+          <div role="alert" className="dd-card p-8 max-w-md w-full text-center shadow-[var(--dd-shadow-md)]">
+            <h2 className="text-xl font-bold text-[var(--dd-ink)] mb-2">Não foi possível abrir o lançamento</h2>
+            <p className="text-sm text-[var(--dd-ink-muted)] mb-6 leading-relaxed">{entradaErro}</p>
+            <div className="flex flex-col gap-2.5">
+              <Link to="/diario" className="portal-button w-full">
                 Ir ao Diário
               </Link>
-              <Link to="/turmas" className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition">
+              <Link to="/turmas" className="dd-btn-secondary w-full">
                 Trocar turma
               </Link>
             </div>
@@ -207,44 +213,92 @@ export default function Frequencia() {
     }
 
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#090e17] flex items-center justify-center p-6">
-        <div role="status" className="flex items-center gap-2 text-slate-500">
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+      <div className="portal-page min-h-[65vh] flex items-center justify-center">
+        <div role="status" className="flex items-center gap-2.5 text-[var(--dd-ink-muted)]">
+          <Loader2 className="h-5 w-5 animate-spin text-[var(--dd-primary)]" aria-hidden />
           <span className="text-sm font-medium">Abrindo a última aula do bimestre aberto…</span>
         </div>
       </div>
     );
   }
 
-  const registeredTimes=(tipo:'frequencia'|'conteudo')=>new Set(lancamentos.filter(l=>l.data===selectedDate&&l.tipo===tipo&&String(l.turmaId).split('||')[0]===String(turmaAtiva.id).split('||')[0]&&temposValidosDoDia.includes(l.tempo)).map(l=>l.tempo)).size;
-  const steps = [{id:'frequencia',title:'Frequência',hint:'Quem esteve com você'},{id:'objeto',title:'Conteúdo',hint:'O que foi ensinado'},{id:'anotacoes',title:'Anotações',hint:'O que vale lembrar'},{id:'avaliacoes',title:'Avaliações',hint:'Como a turma avançou'}];
-  return <div className="portal-page portal-lesson">
-        {feriadoNome && (
-          <div className="bg-amber-50 text-amber-950 border-b border-amber-200 px-4 py-2.5 sm:px-8 text-xs sm:text-sm">
-            <strong className="font-bold">Feriado:</strong> {feriadoNome}. Não há aula neste dia. O que já foi lançado continua visível, sem edição.
-          </div>
-        )}
+  const registeredTimes = (tipo: 'frequencia' | 'conteudo') =>
+    new Set(
+      lancamentos
+        .filter(
+          (l) =>
+            l.data === selectedDate &&
+            l.tipo === tipo &&
+            String(l.turmaId).split('||')[0] === String(turmaAtiva.id).split('||')[0] &&
+            temposValidosDoDia.includes(l.tempo),
+        )
+        .map((l) => l.tempo),
+    ).size;
 
-        {isPeriodoFechado && (
-          <div className="bg-amber-600 text-white px-4 py-2.5 sm:px-8 flex items-center justify-between shadow-xs">
-            <div className="flex items-center gap-2.5 text-xs font-semibold">
-              <span className="text-base">⚠️</span>
+  const steps = [
+    { id: 'frequencia', title: 'Frequência', hint: 'Quem esteve presente' },
+    { id: 'objeto', title: 'Conteúdo', hint: 'O que foi ensinado' },
+    { id: 'anotacoes', title: 'Anotações', hint: 'Registros da aula' },
+    { id: 'avaliacoes', title: 'Avaliações', hint: 'Provas e notas' },
+  ];
+
+  return (
+    <div className="portal-page portal-lesson space-y-4">
+      {feriadoNome && (
+        <AlertBanner tone="warning" title="Feriado:">
+          {feriadoNome}. Não há aula neste dia. O que já foi lançado continua visível, sem edição.
+        </AlertBanner>
+      )}
+
+      {isPeriodoFechado && (
+        <AlertBanner tone="warning" title="Bimestre fechado:">
+          <span className="inline-flex items-center gap-1.5">
+            <Lock size={14} className="shrink-0" />
+            Este período foi encerrado para lançamentos. Os registros abaixo estão em modo somente leitura.
+          </span>
+        </AlertBanner>
+      )}
+
+      {veioDaChamadaRapida && (
+        <AlertBanner tone="info" role="status">
+          Última aula do {periodoDaChamada || 'bimestre aberto'}: {formatarDataParaExibicao(selectedDate)}. Esse é o bimestre ainda aberto com dia de aula previsto.
+        </AlertBanner>
+      )}
+
+      <div className="portal-lesson-workspace">
+        <nav className="portal-lesson-steps" aria-label="Etapas do registro">
+          {steps.map((step, index) => (
+            <button
+              key={step.id}
+              type="button"
+              aria-pressed={activeTab === step.id}
+              onClick={() => handleTabChange(step.id)}
+            >
+              <span>{String(index + 1).padStart(2, '0')}</span>
               <div>
-                <strong className="font-bold">Bimestre Fechado:</strong> Este período foi encerrado para lançamentos. As informações abaixo estão em modo somente leitura.
+                <strong>{step.title}</strong>
+                <small>
+                  {step.id === 'frequencia' || step.id === 'objeto'
+                    ? `${registeredTimes(step.id === 'frequencia' ? 'frequencia' : 'conteudo')} de ${temposValidosDoDia.length} tempos registrados`
+                    : step.hint}
+                </small>
               </div>
+            </button>
+          ))}
+        </nav>
+
+        <section className="portal-lesson-content">
+          <header className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="text-xs font-medium text-[var(--dd-ink-muted)] dd-tabular">
+                Registro da aula · {formatarDataParaExibicao(selectedDate)}
+              </span>
+              <h2>{steps.find((s) => s.id === activeTab)?.title}</h2>
             </div>
-          </div>
-        )}
+          </header>
 
-        {veioDaChamadaRapida && (
-          <div role="status" className="bg-sky-50 text-sky-950 border-b border-sky-200 px-4 py-2.5 sm:px-8 text-xs sm:text-sm">
-            Última aula do {periodoDaChamada || 'bimestre aberto'}: {formatarDataParaExibicao(selectedDate)}. Esse é o bimestre ainda aberto com dia de aula previsto.
-          </div>
-        )}
-
-
-    <div className="portal-lesson-workspace"><nav className="portal-lesson-steps" aria-label="Etapas do registro">{steps.map((step,index)=><button key={step.id} aria-pressed={activeTab===step.id} onClick={()=>handleTabChange(step.id)}><span>{String(index+1).padStart(2,'0')}</span><div><strong>{step.title}</strong><small>{step.id==='frequencia'||step.id==='objeto'?`${registeredTimes(step.id==='frequencia'?'frequencia':'conteudo')} de ${temposValidosDoDia.length} tempos registrados`:step.hint}</small></div></button>)}</nav><section className="portal-lesson-content"><header><span className="portal-eyebrow">REGISTRO DA AULA · {formatarDataParaExibicao(selectedDate)}</span><h2>{steps.find(s=>s.id===activeTab)?.title}</h2></header><div className="portal-lesson-form">
-              <Suspense fallback={<TabLoading />}>
+          <div className="portal-lesson-form">
+            <Suspense fallback={<TabLoading />}>
               {activeTab === 'frequencia' && (
                 <FrequenciaTab
                   selectedDate={selectedDate}
@@ -276,11 +330,12 @@ export default function Frequencia() {
                 />
               )}
               {activeTab === 'avaliacoes' && (
-                <AvaliacoesTab 
-                  selectedDate={selectedDate}
-                  disabled={somenteLeitura} 
-                />
+                <AvaliacoesTab selectedDate={selectedDate} disabled={somenteLeitura} />
               )}
-              </Suspense>
-              </div></section></div></div>;
+            </Suspense>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
 }

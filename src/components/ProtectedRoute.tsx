@@ -14,8 +14,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles, publicOnl
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-slate-500 animate-pulse font-medium">Verificando acesso...</div>
+      <div className="min-h-screen bg-[var(--dd-canvas)] flex items-center justify-center">
+        <div className="text-[var(--dd-ink-muted)] animate-pulse font-medium text-sm">Verificando acesso...</div>
       </div>
     );
   }

@@ -38,22 +38,22 @@ export default class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
-          <div className="bg-white p-8 rounded-2xl shadow-xl border border-slate-100 text-center max-w-md w-full">
-            <div className="text-6xl font-black text-rose-500 mb-4">Oops!</div>
-            <h2 className="text-xl font-bold text-slate-800 mb-2">Algo deu errado</h2>
-            <p className="text-slate-500 mb-6 text-sm">
+        <div className="min-h-screen bg-[var(--dd-canvas)] text-[var(--dd-ink)] flex items-center justify-center p-6">
+          <div className="dd-card p-8 text-center max-w-md w-full shadow-[var(--dd-shadow-lg)]">
+            <div className="text-5xl font-extrabold text-[var(--dd-status-pending)] mb-3">Oops!</div>
+            <h2 className="text-xl font-bold text-[var(--dd-ink)] mb-2">Algo deu errado</h2>
+            <p className="text-[var(--dd-ink-muted)] mb-6 text-sm leading-relaxed">
               Ocorreu um erro inesperado no aplicativo. Tente recarregar a página ou voltar para o início.
             </p>
             {/* FIX #4: Ocultar detalhes do erro em produção para não expor informações internas */}
             {import.meta.env.DEV && this.state.error && (
-              <pre className="mb-6 p-4 bg-slate-50 rounded-xl text-left text-xs font-mono text-slate-600 overflow-auto max-h-40 border border-slate-100">
+              <pre className="mb-6 p-4 bg-[var(--dd-surface-subtle)] rounded-xl text-left text-xs text-[var(--dd-ink-secondary)] overflow-auto max-h-40 border border-[var(--dd-border)]">
                 {this.state.error.message}
               </pre>
             )}
             <button
               onClick={this.handleReset}
-              className="inline-flex items-center justify-center gap-2 w-full px-6 py-3.5 bg-[var(--dd-primary)] text-white font-bold rounded-xl hover:bg-[var(--dd-primary-hover)] transition shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95"
+              className="dd-btn-primary w-full !py-3"
             >
               Recarregar e Ir para o Início
             </button>

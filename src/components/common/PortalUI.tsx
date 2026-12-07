@@ -57,7 +57,7 @@ export function PageHeading({
   description,
   actions,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
   actions?: ReactNode;
@@ -65,9 +65,9 @@ export function PageHeading({
   return (
     <header className="portal-page-heading">
       <div>
-        <span className="portal-eyebrow">{eyebrow}</span>
         <h1>{title}</h1>
         {description && <p>{description}</p>}
+        {eyebrow && <span className="sr-only">{eyebrow}</span>}
       </div>
       {actions && <div className="portal-heading-actions">{actions}</div>}
     </header>
@@ -230,9 +230,8 @@ export function ClassWorkspace({
   return (
     <div className="portal-page portal-classes">
       <PageHeading
-        eyebrow={`PAINEL DO PROFESSOR · ${year}`}
         title={`Olá, ${name.split(' ')[0]}`}
-        description="Acompanhe suas turmas, retome o diário de classe ou lance frequências e notas."
+        description={`Ano letivo ${year} · Acompanhe suas turmas, retome o diário de classe ou lance frequências e notas.`}
         actions={schoolAction}
       />
 
@@ -240,12 +239,11 @@ export function ClassWorkspace({
       <section className="grid gap-4 lg:grid-cols-[1.5fr_1fr] mb-6" aria-label="Resumo do professor">
         <div className="dd-card p-5 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-4">
-            <div>
-              <span className="portal-pill mb-2">
-                <span className="portal-dot" />
+            <div className="min-w-0">
+              <span className="dd-pill dd-pill-success mb-2">
                 Unidade ativa
               </span>
-              <h2 className="text-lg font-bold text-[var(--dd-ink)] flex items-center gap-2 mt-1">
+              <h2 className="text-lg font-bold text-[var(--dd-ink)] flex items-center gap-2 mt-0.5">
                 <Building2 size={18} className="text-[var(--dd-primary)] shrink-0" />
                 <span className="truncate">{school}</span>
               </h2>
@@ -257,24 +255,24 @@ export function ClassWorkspace({
 
           <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-[var(--dd-border)]">
             <div className="rounded-xl bg-[var(--dd-surface-subtle)] px-3 py-2.5">
-              <span className="text-[11px] font-medium text-[var(--dd-ink-muted)] flex items-center gap-1">
-                <Users size={12} /> Turmas
+              <span className="text-xs font-medium text-[var(--dd-ink-muted)] flex items-center gap-1.5">
+                <Users size={13} /> Turmas
               </span>
               <strong className="block text-lg font-bold text-[var(--dd-ink)] dd-tabular mt-0.5">
                 {classes.length}
               </strong>
             </div>
             <div className="rounded-xl bg-[var(--dd-surface-subtle)] px-3 py-2.5">
-              <span className="text-[11px] font-medium text-[var(--dd-ink-muted)] flex items-center gap-1">
-                <Layers size={12} /> Componentes
+              <span className="text-xs font-medium text-[var(--dd-ink-muted)] flex items-center gap-1.5">
+                <Layers size={13} /> Componentes
               </span>
               <strong className="block text-lg font-bold text-[var(--dd-ink)] dd-tabular mt-0.5">
                 {uniqueComponentes}
               </strong>
             </div>
             <div className="rounded-xl bg-[var(--dd-surface-subtle)] px-3 py-2.5">
-              <span className="text-[11px] font-medium text-[var(--dd-ink-muted)] flex items-center gap-1">
-                <Star size={12} /> Favoritas
+              <span className="text-xs font-medium text-[var(--dd-ink-muted)] flex items-center gap-1.5">
+                <Star size={13} /> Favoritas
               </span>
               <strong className="block text-lg font-bold text-[var(--dd-ink)] dd-tabular mt-0.5">
                 {favorites.filter((id) => classes.some((c) => c.id === id)).length}
@@ -283,10 +281,12 @@ export function ClassWorkspace({
           </div>
         </div>
 
-        <div className="dd-card p-5 flex flex-col justify-between bg-gradient-to-br from-[var(--dd-surface)] to-[var(--dd-primary-soft)]">
+        <div className="dd-card p-5 flex flex-col justify-between bg-[var(--dd-surface)] border-l-4 border-l-[var(--dd-primary)]">
           <div>
             <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="portal-eyebrow">{active ? 'RETOMAR ATIVIDADE' : 'INÍCIO RÁPIDO'}</span>
+              <span className="text-xs font-semibold text-[var(--dd-primary)]">
+                {active ? 'Retomar atividade' : 'Início rápido'}
+              </span>
               <span className="h-8 w-8 rounded-lg bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] grid place-items-center">
                 <CalendarDays size={16} />
               </span>
@@ -363,7 +363,6 @@ export function ClassWorkspace({
       <section id="minhas-turmas" className="portal-class-section">
         <div className="portal-section-toolbar">
           <div>
-            <span className="portal-eyebrow">TURMAS VINCULADAS</span>
             <h2>
               Minhas turmas <span>{visible.length}</span>
             </h2>

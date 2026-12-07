@@ -436,9 +436,30 @@ export default function Layout() {
               <Menu size={20} />
             </button>
             <SchoolIdentity schoolId={headerSchoolId} name={headerSchoolName} year={APP_CONFIG.YEAR} turn={headerTurn} variant="header" />
+            <div className="hidden lg:flex items-center gap-2 pl-3 ml-1 border-l border-[var(--dd-border)] min-w-0">
+              <nav className="portal-breadcrumb" aria-label="Breadcrumb">
+                <Link to={homePath} className="hover:text-[var(--dd-ink)] transition-colors">
+                  Início
+                </Link>
+                <ChevronRight size={13} aria-hidden="true" />
+                <strong className="truncate">{pageTitle}</strong>
+              </nav>
+            </div>
           </div>
 
           <div className="portal-topbar-actions">
+            {isDeepInsideClass && turmaAtiva && (
+              <div className="hidden xl:flex items-center gap-2 mr-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--dd-surface-subtle)] border border-[var(--dd-border)] px-2.5 py-1 text-xs font-medium text-[var(--dd-ink)]">
+                  <BookOpenCheck size={13} className="text-[var(--dd-primary)]" />
+                  <span className="max-w-[190px] truncate">{turmaAtiva.fase || turmaAtiva.ensino} · {turmaAtiva.componente}</span>
+                </span>
+                <Link to="/turmas" className="text-xs font-semibold text-[var(--dd-primary)] hover:underline whitespace-nowrap">
+                  Trocar turma
+                </Link>
+              </div>
+            )}
+
             <button
               type="button"
               className={'portal-sync ' + (!isOnline || pendingCount || deadLetterCount ? 'has-pending' : '')}
@@ -476,8 +497,8 @@ export default function Layout() {
 
         <ConnectionStatus />
 
-        <div className="portal-class-trail" aria-label="Navegação estrutural">
-          <nav className="portal-breadcrumb" aria-label="Breadcrumb">
+        <div className={`portal-class-trail ${isDeepInsideClass && turmaAtiva ? 'xl:hidden' : 'lg:hidden'}`} aria-label="Navegação estrutural">
+          <nav className="portal-breadcrumb lg:hidden" aria-label="Breadcrumb">
             <Link to={homePath} className="hover:text-[var(--dd-ink)] transition-colors">
               Início
             </Link>

@@ -114,18 +114,12 @@ export default function Estatisticas() {
       : null;
 
   return (
-    <div className="portal-page">
-      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <span className="portal-eyebrow">ACOMPANHAMENTO DA REDE · {APP_CONFIG.YEAR}</span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--dd-ink)] mt-1">
-            Painel administrativo
-          </h1>
-          <p className="mt-1 text-sm text-[var(--dd-ink-muted)]">
-            Visão consolidada da estrutura escolar, distribuição de turmas e pendências de lançamento.
-          </p>
-        </div>
-
+    <div className="portal-page !pt-4 space-y-6">
+      {/* Barra de ações contextuais */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs font-medium text-[var(--dd-ink-muted)]">
+          Ano letivo <strong className="text-[var(--dd-ink)] dd-tabular">{APP_CONFIG.YEAR}</strong> · Dados em tempo real da rede
+        </span>
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -140,10 +134,10 @@ export default function Estatisticas() {
             Gestão escolar <ArrowRight size={15} />
           </Link>
         </div>
-      </header>
+      </div>
 
       {/* KPIs Principais */}
-      <section aria-label="Indicadores da rede" className="grid grid-cols-2 gap-3 lg:grid-cols-4 mb-6">
+      <section aria-label="Indicadores da rede" className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         {cards.map(({ label, value, icon: Icon, detail, tone }) => (
           <article key={label} className="dd-card p-4 sm:p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -159,7 +153,7 @@ export default function Estatisticas() {
                 {value === null ? 'N/D' : value.toLocaleString('pt-BR')}
               </p>
             )}
-            <p className="mt-1 text-[11px] text-[var(--dd-ink-muted)]">
+            <p className="mt-1 text-xs text-[var(--dd-ink-muted)]">
               {value === null && !loading ? 'Indisponível para este perfil' : detail}
             </p>
           </article>
@@ -167,17 +161,16 @@ export default function Estatisticas() {
       </section>
 
       {/* Grid Principal: Prioridades + Distribuição por Turno */}
-      <section className="grid gap-5 lg:grid-cols-[1.35fr_1fr] mb-6">
+      <section className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
         <article className="dd-card p-5 sm:p-6">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <span className="portal-eyebrow">MONITORAMENTO PEDAGÓGICO</span>
-              <h2 className="text-lg font-bold text-[var(--dd-ink)] mt-0.5">Prioridades de lançamento</h2>
+              <h2 className="text-lg font-bold text-[var(--dd-ink)]">Prioridades de lançamento</h2>
               <p className="mt-1 text-xs text-[var(--dd-ink-muted)]">
                 Audite registros pendentes por escola, turma e componente curricular.
               </p>
             </div>
-            <span className="h-9 w-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 grid place-items-center shrink-0">
+            <span className="h-9 w-9 rounded-xl bg-amber-500/12 text-[var(--dd-status-partial)] grid place-items-center shrink-0">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </span>
           </div>
@@ -185,7 +178,7 @@ export default function Estatisticas() {
           <div className="space-y-2.5">
             <Link
               to="/pendencias-lancamento"
-              className="group flex items-center justify-between rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] p-4 transition-all hover:border-[var(--dd-primary)] hover:bg-[var(--dd-primary-soft)]"
+              className="group flex items-center justify-between rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] p-4 transition-colors hover:border-[var(--dd-primary)] hover:bg-[var(--dd-primary-soft)]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <span className="h-9 w-9 rounded-lg bg-[var(--dd-surface)] border border-[var(--dd-border)] text-[var(--dd-primary)] grid place-items-center shrink-0">
@@ -203,10 +196,10 @@ export default function Estatisticas() {
 
             <Link
               to="/pendencias-frequencia"
-              className="group flex items-center justify-between rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] p-4 transition-all hover:border-[var(--dd-primary)] hover:bg-[var(--dd-primary-soft)]"
+              className="group flex items-center justify-between rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] p-4 transition-colors hover:border-[var(--dd-primary)] hover:bg-[var(--dd-primary-soft)]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <span className="h-9 w-9 rounded-lg bg-[var(--dd-surface)] border border-[var(--dd-border)] text-emerald-600 dark:text-emerald-400 grid place-items-center shrink-0">
+                <span className="h-9 w-9 rounded-lg bg-[var(--dd-surface)] border border-[var(--dd-border)] text-[var(--dd-status-done)] grid place-items-center shrink-0">
                   <ClipboardCheck size={17} />
                 </span>
                 <div className="min-w-0">
@@ -224,8 +217,7 @@ export default function Estatisticas() {
         {/* Distribuição Real por Turno + Resumo */}
         <article className="dd-card p-5 sm:p-6 flex flex-col justify-between">
           <div>
-            <span className="portal-eyebrow">ESTRUTURA OPERACIONAL</span>
-            <h2 className="text-lg font-bold text-[var(--dd-ink)] mt-0.5">Turmas por turno</h2>
+            <h2 className="text-lg font-bold text-[var(--dd-ink)]">Turmas por turno</h2>
             <p className="mt-1 text-xs text-[var(--dd-ink-muted)]">
               Distribuição real das turmas cadastradas.
             </p>
@@ -250,8 +242,8 @@ export default function Estatisticas() {
                       </div>
                       <div className="h-2 rounded-full bg-[var(--dd-surface-subtle)] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[var(--dd-primary)] transition-all duration-300"
-                          style={{ width: `${pct}%` }}
+                          className="h-full rounded-full bg-[var(--dd-primary)]"
+                          style={{ width: `${pct}%`, transition: 'width 300ms ease' }}
                         />
                       </div>
                     </div>
@@ -266,15 +258,15 @@ export default function Estatisticas() {
           </div>
 
           <div className="mt-5 pt-4 border-t border-[var(--dd-border)] grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-lg bg-[var(--dd-surface-subtle)] px-3 py-2">
+            <div className="rounded-lg bg-[var(--dd-surface-subtle)] px-3 py-2.5">
               <span className="text-[var(--dd-ink-muted)] block">Média alunos/turma</span>
-              <strong className="text-sm font-bold text-[var(--dd-ink)] dd-tabular">
+              <strong className="text-sm font-bold text-[var(--dd-ink)] dd-tabular mt-0.5 block">
                 {loading ? '—' : mediaAlunosTurma !== null ? mediaAlunosTurma : 'N/D'}
               </strong>
             </div>
-            <div className="rounded-lg bg-[var(--dd-surface-subtle)] px-3 py-2">
+            <div className="rounded-lg bg-[var(--dd-surface-subtle)] px-3 py-2.5">
               <span className="text-[var(--dd-ink-muted)] block">Usuários cadastrados</span>
-              <strong className="text-sm font-bold text-[var(--dd-ink)] dd-tabular">
+              <strong className="text-sm font-bold text-[var(--dd-ink)] dd-tabular mt-0.5 block">
                 {loading ? '—' : totals.usuarios !== null ? totals.usuarios.toLocaleString('pt-BR') : 'N/D'}
               </strong>
             </div>
@@ -284,8 +276,8 @@ export default function Estatisticas() {
 
       {/* Atalhos Rápidos de Gestão e Relatórios */}
       <section aria-label="Acesso rápido">
-        <span className="portal-eyebrow mb-3">AÇÕES RÁPIDAS</span>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <h2 className="text-sm font-semibold text-[var(--dd-ink-muted)] mb-3">Ações rápidas</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <Link
             to="/administracao"
             className="dd-card p-4 flex items-center justify-between gap-3 hover:border-[var(--dd-border-strong)] transition-colors group"

@@ -48,15 +48,14 @@ const SegundaChamadaEditor = React.memo(function SegundaChamadaEditor({
   onSave,
   onCancel,
   onSetCaptchaInput,
-  onGenerateNewCaptcha
+  onGenerateNewCaptcha,
 }: SegundaChamadaEditorProps) {
   if (!selectedAvaliacao) return null;
 
   const handleSelectAll = (checked: boolean) => {
     const newRows = { ...secondCallRows };
-    // Apenas alunos visíveis na tabela (prop alunos já filtrada)
-    const visibleIds = new Set(alunos.map(a => a.id));
-    Object.keys(newRows).forEach(id => {
+    const visibleIds = new Set(alunos.map((a) => a.id));
+    Object.keys(newRows).forEach((id) => {
       if (visibleIds.has(id)) {
         newRows[id].selected = checked;
       }
@@ -67,75 +66,77 @@ const SegundaChamadaEditor = React.memo(function SegundaChamadaEditor({
   const handleRowChange = (alunoId: string, field: 'selected' | 'date' | 'grade', value: boolean | string) => {
     onSetSecondCallRows((prev) => ({
       ...prev,
-      [alunoId]: { ...prev[alunoId], [field]: value }
+      [alunoId]: { ...prev[alunoId], [field]: value },
     }));
   };
 
   return (
-    <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500 text-left">
-      <div className="px-4 sm:px-8 py-4 sm:py-6 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+    <div className="dd-card overflow-hidden text-left">
+      <div className="px-5 py-4 sm:px-6 bg-[var(--dd-surface-subtle)] border-b border-[var(--dd-border)] flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg sm:text-xl font-black text-slate-800 uppercase tracking-tight flex items-center gap-3">
-            AVALIAÇÃO DE 2ª CHAMADA
+          <h2 className="text-base sm:text-lg font-bold text-[var(--dd-ink)]">
+            Avaliação de 2ª Chamada
           </h2>
-          <p className="text-slate-500 text-xs sm:text-sm font-medium mt-1 uppercase tracking-wider">
-            VINCULADA A: <span className="text-[var(--dd-primary)] font-bold">{selectedAvaliacao.tipo} - {selectedAvaliacao.instrumento}</span>
+          <p className="text-xs text-[var(--dd-ink-muted)] mt-0.5">
+            Vinculada a: <strong className="text-[var(--dd-primary)]">{selectedAvaliacao.tipo} · {selectedAvaliacao.instrumento}</strong>
           </p>
         </div>
-        <button onClick={onCancel} className="p-2 hover:bg-slate-200 rounded-full transition-colors text-slate-400 hover:text-slate-600">
-          <X className="w-6 h-6" />
+        <button type="button" onClick={onCancel} aria-label="Fechar" className="dd-icon-button !w-8 !min-h-8">
+          <X className="w-4 h-4" />
         </button>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[540px]">
+        <table className="dd-table min-w-[540px]">
           <thead>
-            <tr className="bg-slate-50/50 border-b border-slate-100">
-              <th className="px-4 sm:px-8 py-3.5 sm:py-4 text-left">
-                <input 
-                  type="checkbox" 
+            <tr>
+              <th className="w-10">
+                <input
+                  type="checkbox"
+                  aria-label="Selecionar todos os alunos"
                   onChange={(e) => handleSelectAll(e.target.checked)}
-                  className="rounded border-slate-300 text-[var(--dd-primary)] focus:ring-[var(--dd-primary)]"
+                  className="rounded border-[var(--dd-border-strong)] h-4 w-4"
                 />
               </th>
-              <th className="px-4 sm:px-8 py-3.5 sm:py-4 text-left text-xs font-black text-slate-400 uppercase tracking-widest">Nº</th>
-              <th className="px-4 sm:px-8 py-3.5 sm:py-4 text-left text-xs font-black text-slate-400 uppercase tracking-widest">ALUNO</th>
-              <th className="px-4 sm:px-8 py-3.5 sm:py-4 text-left text-xs font-black text-slate-400 uppercase tracking-widest">DATA DA AVALIAÇÃO</th>
-              <th className="px-4 sm:px-8 py-3.5 sm:py-4 text-left text-xs font-black text-slate-400 uppercase tracking-widest">
-                NOTA (0,00 A {selectedAvaliacao.valorMaximo ? Number(selectedAvaliacao.valorMaximo).toFixed(2).replace('.', ',') : '10,00'})
+              <th className="w-14">Nº</th>
+              <th>Aluno</th>
+              <th>Data da avaliação</th>
+              <th>
+                Nota (0,00 a {selectedAvaliacao.valorMaximo ? Number(selectedAvaliacao.valorMaximo).toFixed(2).replace('.', ',') : '10,00'})
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50">
+          <tbody>
             {alunos.map((aluno, index) => (
-              <tr key={aluno.id} className={`group hover:bg-blue-50/30 transition-colors ${secondCallRows[aluno.id]?.selected ? 'bg-blue-50/20' : ''}`}>
-                <td className="px-4 sm:px-8 py-3.5 sm:py-4">
-                  <input 
-                    type="checkbox" 
-                    checked={secondCallRows[aluno.id]?.selected}
+              <tr
+                key={aluno.id}
+                className={secondCallRows[aluno.id]?.selected ? 'bg-[var(--dd-primary-soft)]' : undefined}
+              >
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(secondCallRows[aluno.id]?.selected)}
                     onChange={(e) => handleRowChange(aluno.id, 'selected', e.target.checked)}
-                    className="rounded border-slate-300 text-[var(--dd-primary)] focus:ring-[var(--dd-primary)]"
+                    className="rounded border-[var(--dd-border-strong)] h-4 w-4"
                   />
                 </td>
-                <td className="px-4 sm:px-8 py-3.5 sm:py-4 text-slate-400 font-bold tabular-nums">{String(index + 1).padStart(2, '0')}</td>
-                <td className="px-4 sm:px-8 py-3.5 sm:py-4">
-                  <div className="flex flex-col">
-                    <div className="font-bold text-slate-800 uppercase tracking-tight">{aluno.nome}</div>
-                    <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">MATRÍCULA: {aluno.matricula || '---'}</div>
-                  </div>
+                <td className="text-[var(--dd-ink-muted)] font-semibold dd-tabular">
+                  {String(index + 1).padStart(2, '0')}
                 </td>
-                <td className="px-4 sm:px-8 py-3.5 sm:py-4">
-                  <div className="relative max-w-[160px]">
-                    <input
-                      type="date"
-                      value={secondCallRows[aluno.id]?.date || ''}
-                      disabled={!secondCallRows[aluno.id]?.selected}
-                      onChange={(e) => handleRowChange(aluno.id, 'date', e.target.value)}
-                      className="w-full px-3 py-2 border-2 border-slate-100 rounded-xl focus:border-blue-200 focus:ring-0 transition-all font-bold text-slate-700 disabled:opacity-50"
-                    />
-                  </div>
+                <td>
+                  <div className="font-semibold text-[var(--dd-ink)]">{aluno.nome}</div>
+                  <div className="text-xs text-[var(--dd-ink-muted)] dd-tabular">Matrícula: {aluno.matricula || '---'}</div>
                 </td>
-                <td className="px-4 sm:px-8 py-3.5 sm:py-4">
+                <td>
+                  <input
+                    type="date"
+                    value={secondCallRows[aluno.id]?.date || ''}
+                    disabled={!secondCallRows[aluno.id]?.selected}
+                    onChange={(e) => handleRowChange(aluno.id, 'date', e.target.value)}
+                    className="dd-input max-w-[165px] dd-tabular disabled:opacity-50"
+                  />
+                </td>
+                <td>
                   <input
                     type="text"
                     value={secondCallRows[aluno.id]?.grade || ''}
@@ -152,7 +153,10 @@ const SegundaChamadaEditor = React.memo(function SegundaChamadaEditor({
                       handleRowChange(aluno.id, 'grade', val);
                     }}
                     placeholder="0,00"
-                    className={`w-24 text-center py-2 bg-slate-50 border-2 border-slate-100 rounded-xl font-black focus:border-[var(--dd-primary)]/20 focus:bg-white transition-all outline-none disabled:opacity-50 ${classeTextoNota(parseFloat(String(secondCallRows[aluno.id]?.grade || '').replace(',', '.')), maximoDaAvaliacao(selectedAvaliacao))}`}
+                    className={`dd-input w-24 text-center font-bold dd-tabular disabled:opacity-50 ${classeTextoNota(
+                      parseFloat(String(secondCallRows[aluno.id]?.grade || '').replace(',', '.')),
+                      maximoDaAvaliacao(selectedAvaliacao),
+                    )}`}
                   />
                 </td>
               </tr>
@@ -161,31 +165,22 @@ const SegundaChamadaEditor = React.memo(function SegundaChamadaEditor({
         </table>
       </div>
 
-      <div className="p-4 sm:p-8 bg-slate-50 border-t border-slate-100">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-left">
-          <div className="w-full md:w-auto">
-            <Captcha 
-              generatedCaptcha={generatedCaptcha}
-              captchaInput={captchaInput}
-              setCaptchaInput={onSetCaptchaInput}
-              captchaError={captchaError}
-              generateNewCaptcha={onGenerateNewCaptcha}
-            />
-          </div>
+      <div className="p-5 sm:p-6 bg-[var(--dd-surface-subtle)] border-t border-[var(--dd-border)]">
+        <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
+          <Captcha
+            generatedCaptcha={generatedCaptcha}
+            captchaInput={captchaInput}
+            setCaptchaInput={onSetCaptchaInput}
+            captchaError={captchaError}
+            generateNewCaptcha={onGenerateNewCaptcha}
+          />
 
           <div className="flex items-center gap-3 w-full md:w-auto">
-            <button 
-              onClick={onCancel}
-              className="flex-1 md:flex-none px-8 py-3 bg-white text-slate-600 font-black rounded-2xl border-2 border-slate-100 hover:bg-slate-50 hover:border-slate-200 transition-all uppercase tracking-widest text-xs"
-            >
+            <button type="button" onClick={onCancel} className="dd-btn-secondary flex-1 md:flex-none !px-6">
               Cancelar
             </button>
-            <button 
-              onClick={onSave}
-              disabled={isSaving}
-              className="flex-1 md:flex-none px-12 py-3 bg-[var(--dd-primary)] text-white font-bold rounded-2xl hover:bg-[var(--dd-primary-hover)] transition-all uppercase tracking-widest text-xs flex items-center justify-center gap-3 shadow-lg shadow-[var(--dd-primary)]/30 disabled:opacity-50 active:scale-95"
-            >
-              {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+            <button type="button" onClick={onSave} disabled={isSaving} className="dd-btn-primary flex-1 md:flex-none !px-8">
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Salvar
             </button>
           </div>

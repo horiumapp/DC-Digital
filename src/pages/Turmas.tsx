@@ -426,8 +426,20 @@ export default function Turmas() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-slate-500 animate-pulse font-medium">Carregando turmas...</div>
+      <div className="portal-page space-y-6" role="status" aria-label="Carregando turmas">
+        <div className="space-y-2">
+          <div className="h-8 w-52 dd-skeleton" />
+          <div className="h-4 w-80 dd-skeleton" />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+          <div className="h-44 dd-skeleton rounded-2xl" />
+          <div className="h-44 dd-skeleton rounded-2xl" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="h-36 dd-skeleton rounded-2xl" />
+          <div className="h-36 dd-skeleton rounded-2xl" />
+          <div className="h-36 dd-skeleton rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -435,19 +447,19 @@ export default function Turmas() {
   // Tela especial para administradores sem lotação de professor
   if (isAdminSemTurmas) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-10 max-w-md w-full text-center">
-          <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
-            <AlertCircle className="w-8 h-8 text-[var(--dd-primary)]" />
+      <div className="portal-page min-h-[65vh] flex items-center justify-center">
+        <div className="dd-card p-8 sm:p-10 max-w-md w-full text-center shadow-[var(--dd-shadow-md)]">
+          <div className="w-14 h-14 bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <AlertCircle className="w-7 h-7" />
           </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Acesso Administrativo</h2>
-          <p className="text-slate-500 text-sm mb-6">
-            Sua conta possui perfil <strong>{user?.role}</strong>. Nenhuma turma foi encontrada para a escola vinculada.
+          <h2 className="text-xl font-bold text-[var(--dd-ink)] mb-2">Acesso Administrativo</h2>
+          <p className="text-[var(--dd-ink-muted)] text-sm mb-6 leading-relaxed">
+            Sua conta possui perfil <strong className="text-[var(--dd-ink)]">{user?.role}</strong>. Nenhuma turma foi encontrada para a escola vinculada.
             Acesse o painel administrativo para gerenciar o sistema.
           </p>
           <Link
             to="/administracao"
-            className="inline-flex items-center justify-center gap-2 w-full bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg shadow-[var(--dd-primary)]/20"
+            className="portal-button w-full"
           >
             Ir para Administração
           </Link>

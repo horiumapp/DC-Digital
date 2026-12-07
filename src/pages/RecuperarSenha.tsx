@@ -174,17 +174,16 @@ export default function RecuperarSenha() {
       </div>
 
       <main className="relative w-full max-w-md mx-auto my-auto z-10 py-6">
-        <section className="dd-card p-6 sm:p-8 shadow-lg">
+        <section className="dd-card p-6 sm:p-8 shadow-[var(--dd-shadow-lg)]">
           <div className="mb-6">
-            <span className="portal-eyebrow">SEGURANÇA DA CONTA</span>
-            <h1 className="text-2xl font-bold text-[var(--dd-ink)] mt-1">Recuperar senha</h1>
+            <h1 className="text-2xl font-bold text-[var(--dd-ink)]">Recuperar senha</h1>
             <p className="text-[var(--dd-ink-muted)] mt-1.5 text-sm">
               Informe seu e-mail institucional para receber um link seguro de redefinição.
             </p>
           </div>
 
           {lockoutSeconds > 0 && (
-            <div className="mb-5 p-3.5 bg-amber-500/10 text-amber-700 dark:text-amber-300 rounded-xl text-sm font-medium border border-amber-500/25 flex items-start gap-2.5">
+            <div role="alert" className="mb-5 p-3.5 bg-amber-500/10 text-amber-800 dark:text-amber-300 rounded-xl text-sm font-medium border border-amber-500/25 flex items-start gap-2.5">
               <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
               <div>
                 <strong className="block font-semibold">Proteção contra tentativas repetidas</strong>
@@ -194,10 +193,10 @@ export default function RecuperarSenha() {
           )}
 
           {success && (
-            <div className="mb-5 p-3.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-xl text-sm font-medium border border-emerald-500/25 text-center space-y-2">
+            <div aria-live="polite" className="mb-5 p-3.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-xl text-sm font-medium border border-emerald-500/25 text-center space-y-2">
               <p>{success}</p>
               {cooldownSeconds > 0 && (
-                <div className="text-xs flex items-center justify-center gap-1 opacity-85">
+                <div className="text-xs flex items-center justify-center gap-1 opacity-85 dd-tabular">
                   <Clock className="w-3.5 h-3.5" />
                   Próximo reenvio disponível em {cooldownSeconds}s
                 </div>
@@ -206,7 +205,7 @@ export default function RecuperarSenha() {
           )}
 
           {error && !lockoutSeconds && (
-            <div className="mb-5 p-3.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-xl text-sm font-medium border border-rose-500/25 text-center">
+            <div aria-live="polite" className="mb-5 p-3.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-xl text-sm font-medium border border-rose-500/25 text-center">
               {error}
             </div>
           )}
@@ -223,7 +222,7 @@ export default function RecuperarSenha() {
                   required
                   autoComplete="email"
                   disabled={isLoading || isBlocked}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-canvas)] text-[var(--dd-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/20 focus:border-[var(--dd-primary)] transition-all placeholder-[var(--dd-ink-muted)] text-sm font-medium disabled:opacity-50"
+                  className="dd-input disabled:opacity-50"
                 />
               </div>
 

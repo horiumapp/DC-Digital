@@ -28,10 +28,8 @@
 }
 
 .portal-lesson-date label {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 600;
   color: var(--dd-ink-muted);
 }
 
@@ -116,13 +114,13 @@
 }
 
 .portal-lesson-steps button[aria-pressed=true] > span {
-  background: var(--dd-primary);
-  color: #ffffff;
-  border-color: var(--dd-primary);
+  background: var(--dd-primary-solid);
+  color: var(--dd-primary-fg);
+  border-color: var(--dd-primary-solid);
 }
 
 .dark .portal-lesson-steps button[aria-pressed=true] > span {
-  color: #090b10;
+  color: var(--dd-primary-fg);
 }
 
 .portal-lesson-rail-note {
@@ -337,12 +335,12 @@
 }
 
 .portal-attendance-part button.is-active {
-  background: var(--dd-primary);
-  color: #ffffff;
+  background: var(--dd-primary-solid);
+  color: var(--dd-primary-fg);
 }
 
 .dark .portal-attendance-part button.is-active {
-  color: #090b10;
+  color: var(--dd-primary-fg);
 }
 
 .portal-attendance-part button:disabled {
@@ -608,13 +606,9 @@
 }
 
 .portal-module-body > div {
-  padding-top: 1rem !important;
+  padding-top: 0.5rem !important;
   background: transparent !important;
   min-height: 0 !important;
-}
-
-.portal-module-body h1 {
-  display: none;
 }
 
 .portal-module-body .min-h-screen {

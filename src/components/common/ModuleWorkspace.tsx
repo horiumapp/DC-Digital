@@ -1,14 +1,96 @@
-import type {ReactNode} from 'react';
-import {Link,NavLink,useLocation} from 'react-router-dom';
-import {ArrowUpRight,BookOpen,ShieldCheck} from 'lucide-react';
-import {PageHeading,PortalBrand} from './PortalUI';
-const modules:Record<string,{eyebrow:string;title:string;description:string}>={
- '/aparata':{eyebrow:'CICLOS DE APRENDIZAGEM',title:'Um capítulo bem concluído.',description:'Confira os registros e acompanhe o fechamento de cada bimestre.'},
- '/aparata-detalhes':{eyebrow:'CADA REGISTRO IMPORTA',title:'O percurso, em detalhes.',description:'Revise os registros que compõem a trajetória da turma.'},
- '/curriculo':{eyebrow:'INTENÇÃO EM CADA AULA',title:'Conhecimento que conecta.',description:'Organize os objetivos, as habilidades e os caminhos de aprendizagem.'},
- '/estatisticas':{eyebrow:'ACOMPANHAMENTO PEDAGÓGICO',title:'Uma escola em perspectiva.',description:'Identifique o que avançou e o que ainda precisa da sua atenção.'},
- '/pendencias-lancamento':{eyebrow:'PRÓXIMOS PASSOS',title:'Vamos colocar tudo em dia.',description:'Acompanhe os registros que precisam ser completados.'},
- '/pendencias-frequencia':{eyebrow:'PRESENÇA QUE IMPORTA',title:'Nenhuma presença esquecida.',description:'Localize e acompanhe as frequências pendentes da escola.'},
+import type { ReactNode } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ArrowUpRight, BookOpen, ShieldCheck } from 'lucide-react';
+import { PageHeading, PortalBrand } from './PortalUI';
+import ThemeToggle from './ThemeToggle';
+
+const modules: Record<string, { title: string; description: string }> = {
+  '/aparata': {
+    title: 'Fechamento de período',
+    description: 'Confira os registros lançados e acompanhe o status de encerramento de cada bimestre.',
+  },
+  '/aparata-detalhes': {
+    title: 'Detalhes do fechamento',
+    description: 'Revise as notas, faltas e pendências que compõem o fechamento da turma.',
+  },
+  '/curriculo': {
+    title: 'Currículo BNCC',
+    description: 'Organize áreas, componentes, objetos de conhecimento e habilidades por etapa.',
+  },
+  '/estatisticas': {
+    title: 'Indicadores da rede',
+    description: 'Acompanhe a estrutura escolar, distribuição de turmas e prioridades de lançamento.',
+  },
+  '/pendencias-lancamento': {
+    title: 'Pendências de lançamento',
+    description: 'Monitore registros de conteúdos e avaliações em aberto por unidade e docente.',
+  },
+  '/pendencias-frequencia': {
+    title: 'Pendências de frequência',
+    description: 'Consulte chamadas ainda não registradas nas turmas e alocações da escola.',
+  },
 };
-export function ModuleWorkspace({children}:{children:ReactNode}){const {pathname}=useLocation();const meta=modules[pathname];if(!meta)return <>{children}</>;const school=['/estatisticas','/pendencias-lancamento','/pendencias-frequencia'].includes(pathname);return <div className="portal-module-workspace"><div className="portal-page portal-module-heading"><PageHeading {...meta}/>{school?<nav className="portal-module-tabs" aria-label="Acompanhamento escolar"><NavLink to="/estatisticas">Visão geral</NavLink><NavLink to="/pendencias-lancamento">Lançamentos</NavLink><NavLink to="/pendencias-frequencia">Frequência</NavLink></nav>:<div className="portal-module-note"><BookOpen size={19}/><span>Organização para acompanhar cada etapa do aprendizado.</span><Link to={pathname==='/curriculo'?'/administracao':'/diario'}>Voltar ao espaço de trabalho <ArrowUpRight size={16}/></Link></div>}</div><div className="portal-module-body">{children}</div></div>}
-export function PublicDocumentLayout({children}:{children:ReactNode}){return <div className="portal-document"><header><Link to="/"><PortalBrand/></Link><Link to="/" className="portal-button secondary">Voltar ao início <ArrowUpRight size={16}/></Link></header><div className="portal-document-layout"><aside><ShieldCheck size={31}/><span className="portal-eyebrow">TRANSPARÊNCIA E CUIDADO</span><h2>Seus dados.<br/>Seus direitos.</h2><p>Um espaço para entender como suas informações são tratadas.</p><nav><NavLink to="/politica-de-privacidade">Política de privacidade</NavLink><NavLink to="/termos-de-uso">Termos de uso</NavLink><NavLink to="/solicitacao-lgpd">Solicitar atendimento</NavLink></nav></aside><div className="portal-document-content">{children}</div></div></div>}
+
+export function ModuleWorkspace({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const meta = modules[pathname];
+  if (!meta) return <>{children}</>;
+
+  const isSchoolAnalytics = ['/estatisticas', '/pendencias-lancamento', '/pendencias-frequencia'].includes(pathname);
+
+  return (
+    <div className="portal-module-workspace">
+      <div className="portal-page portal-module-heading">
+        <PageHeading title={meta.title} description={meta.description} />
+        {isSchoolAnalytics ? (
+          <nav className="portal-module-tabs" aria-label="Acompanhamento escolar">
+            <NavLink to="/estatisticas">Visão geral</NavLink>
+            <NavLink to="/pendencias-lancamento">Lançamentos</NavLink>
+            <NavLink to="/pendencias-frequencia">Frequência</NavLink>
+          </nav>
+        ) : (
+          <div className="portal-module-note">
+            <BookOpen size={17} className="text-[var(--dd-primary)] shrink-0" />
+            <span>Fluxo integrado ao diário de classe e às regras do período letivo.</span>
+            <Link to={pathname === '/curriculo' ? '/administracao' : '/diario'}>
+              Voltar ao espaço de trabalho <ArrowUpRight size={15} />
+            </Link>
+          </div>
+        )}
+      </div>
+      <div className="portal-module-body">{children}</div>
+    </div>
+  );
+}
+
+export function PublicDocumentLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="portal-document">
+      <header>
+        <Link to="/">
+          <PortalBrand />
+        </Link>
+        <div className="flex items-center gap-2.5">
+          <ThemeToggle />
+          <Link to="/" className="portal-button secondary">
+            Voltar ao início <ArrowUpRight size={16} />
+          </Link>
+        </div>
+      </header>
+
+      <div className="portal-document-layout">
+        <aside>
+          <ShieldCheck size={28} />
+          <h2>Transparência e privacidade</h2>
+          <p>Consulte os termos, políticas de tratamento de dados e canais de atendimento LGPD do DC Digital.</p>
+          <nav aria-label="Documentos legais">
+            <NavLink to="/politica-de-privacidade">Política de privacidade</NavLink>
+            <NavLink to="/termos-de-uso">Termos de uso</NavLink>
+            <NavLink to="/solicitacao-lgpd">Solicitar atendimento</NavLink>
+          </nav>
+        </aside>
+        <div className="portal-document-content">{children}</div>
+      </div>
+    </div>
+  );
+}

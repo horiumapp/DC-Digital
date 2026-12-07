@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
-import { WifiOff, RefreshCw, AlertCircle, Check, Trash2, X, AlertTriangle } from 'lucide-react';
+import { WifiOff, RefreshCw, AlertCircle, Check, Trash2, AlertTriangle } from 'lucide-react';
 import { useOffline } from '../../contexts/OfflineContext';
 import { isConflictError } from '../../utils/syncErrors';
+import { Modal, StatusBadge } from '../ui/UIPrimitives';
 
 export default function ConnectionStatus() {
   const {
@@ -198,139 +199,143 @@ export default function ConnectionStatus() {
         )}
       </div>
 
-      {/* Modal de Detalhes da Dead Letter Queue */}
-      {showDeadLetterModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
-            <div className="bg-amber-600 text-white p-5 flex items-center justify-between">
+      <Modal
+        isOpen={showDeadLetterModal}
+        onClose={() => {
+          setShowDeadLetterModal(false);
+          setConfirmDiscard(false);
+          setActionError(null);
+        }}
+        title={
+          onlyConflicts
+            ? 'Conflitos entre dispositivos'
+            : conflictCount > 0
+              ? 'Pendências de sincronização'
+              : 'Erros permanentes de sincronização'
+        }
+        icon={<AlertTriangle size={18} />}
+        footer={
+          confirmDiscard ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 w-full">
+              <span className="text-xs font-semibold text-[var(--dd-status-pending)]">
+                Confirma apagar as pendências locais?
+              </span>
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5" />
-                <h3 className="text-sm font-bold">
-                  {onlyConflicts
-                    ? 'Conflitos entre dispositivos'
-                    : conflictCount > 0
-                    ? 'Pendências de sincronização'
-                    : 'Erros permanentes de sincronização'}
-                </h3>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDiscard(false)}
+                  disabled={isDiscarding}
+                  className="dd-btn-secondary !min-h-8 !text-xs"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDiscard}
+                  disabled={isDiscarding}
+                  className="dd-btn-danger !min-h-8 !text-xs"
+                >
+                  {isDiscarding ? 'Descartando...' : 'Sim, descartar'}
+                </button>
               </div>
+            </div>
+          ) : (
+            <>
               <button
-                onClick={() => setShowDeadLetterModal(false)}
-                className="text-white/80 hover:text-white transition-colors cursor-pointer"
+                type="button"
+                onClick={() => {
+                  setShowDeadLetterModal(false);
+                  setConfirmDiscard(false);
+                  setActionError(null);
+                }}
+                className="dd-btn-secondary !min-h-9 !text-xs"
               >
-                <X className="w-5 h-5" />
+                Fechar
               </button>
-            </div>
-
-            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {onlyConflicts
-                  ? 'Estes registros foram alterados em outro dispositivo e não podem ser reenviados automaticamente.'
-                  : 'Os itens abaixo encontraram impedimentos que impedem a gravação automática no servidor (ex: violação de permissão, regra de negócio ou duplicidade).'}
-              </p>
-
-              {conflictCount > 0 && (
-                <p className="text-xs text-slate-600">
-                  Conflitos entre dispositivos não são reenviados automaticamente. Exporte uma cópia, revise os dados e descarte a pendência para carregar a versão do servidor antes de lançar novamente.
-                </p>
+              {retryableDeadLetterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  disabled={isRetrying || isDiscarding}
+                  className="dd-btn-primary !min-h-9 !text-xs"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
+                  {isRetrying ? 'Reenviando...' : 'Tentar Novamente'}
+                </button>
               )}
-              <button type="button" className="text-xs font-bold underline" onClick={() => {
-                const url = URL.createObjectURL(new Blob([JSON.stringify(deadLetterItems, null, 2)], {type:'application/json'}));
-                const link = document.createElement('a'); link.href=url; link.download='pendencias-diario.json'; link.click();
-                setTimeout(() => URL.revokeObjectURL(url),1000);
-              }}>Exportar cópia das pendências</button>
-              <div className="space-y-2">
-                {deadLetterItems.map((item, idx) => {
-                  const conflict = isConflictError(item.lastError);
-                  return (
-                    <div key={item.id || idx} className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
-                      <div className="flex justify-between font-bold text-slate-800 gap-2">
-                        <span className="flex items-center gap-2 flex-wrap">
-                          {item.table.toUpperCase()} • {item.operation}
-                          <span
-                            className={`px-1.5 py-0.5 rounded font-semibold text-[10px] ${
-                              conflict
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-rose-100 text-rose-700'
-                            }`}
-                          >
-                            {conflict ? 'Conflito entre dispositivos' : 'Erro permanente'}
-                          </span>
-                        </span>
-                        <span className="text-slate-400 font-mono text-[10px] shrink-0">ID local: #{item.id}</span>
-                      </div>
-                      <p className="text-red-600 font-mono text-[11px] break-all">
-                        {item.lastError}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(true)}
+                disabled={isDiscarding || isRetrying}
+                className="dd-btn-danger !min-h-9 !text-xs"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Descartar Pendências
+              </button>
+            </>
+          )
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-[var(--dd-ink-secondary)] leading-relaxed">
+            {onlyConflicts
+              ? 'Estes registros foram alterados em outro dispositivo e não podem ser reenviados automaticamente.'
+              : 'Os itens abaixo encontraram impedimentos que impedem a gravação automática no servidor (ex: violação de permissão, regra de negócio ou duplicidade).'}
+          </p>
 
-            {actionError && (
-              <div className="px-6 py-2 bg-rose-50 border-t border-rose-100 text-xs text-rose-700 font-bold">
-                {actionError}
-              </div>
-            )}
+          {conflictCount > 0 && (
+            <p className="text-xs text-[var(--dd-ink-muted)]">
+              Conflitos entre dispositivos não são reenviados automaticamente. Exporte uma cópia, revise os dados e descarte a pendência para carregar a versão do servidor antes de lançar novamente.
+            </p>
+          )}
 
-            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
-              {confirmDiscard ? (
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-xs text-rose-600 font-bold">Confirma apagar as pendências locais?</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDiscard(false)}
-                      disabled={isDiscarding}
-                      className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold rounded-lg text-xs hover:bg-white transition-all cursor-pointer"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleDiscard}
-                      disabled={isDiscarding}
-                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-400 text-white font-bold rounded-lg text-xs transition-all shadow-sm cursor-pointer"
-                    >
-                      {isDiscarding ? 'Descartando...' : 'Sim, descartar'}
-                    </button>
+          <button
+            type="button"
+            className="text-xs font-semibold text-[var(--dd-primary)] hover:underline"
+            onClick={() => {
+              const url = URL.createObjectURL(new Blob([JSON.stringify(deadLetterItems, null, 2)], { type: 'application/json' }));
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'pendencias-diario.json';
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}
+          >
+            Exportar cópia das pendências
+          </button>
+
+          <div className="space-y-2">
+            {deadLetterItems.map((item, idx) => {
+              const conflict = isConflictError(item.lastError);
+              return (
+                <div
+                  key={item.id || idx}
+                  className="p-3 bg-[var(--dd-surface-subtle)] border border-[var(--dd-border)] rounded-xl text-xs space-y-1.5"
+                >
+                  <div className="flex justify-between items-center font-semibold text-[var(--dd-ink)] gap-2">
+                    <span className="flex items-center gap-2 flex-wrap">
+                      {item.table.toUpperCase()} • {item.operation}
+                      <StatusBadge tone={conflict ? 'warning' : 'danger'}>
+                        {conflict ? 'Conflito entre dispositivos' : 'Erro permanente'}
+                      </StatusBadge>
+                    </span>
+                    <span className="text-[var(--dd-ink-muted)] dd-tabular text-[11px] shrink-0">
+                      ID local: #{item.id}
+                    </span>
                   </div>
+                  <p className="text-[var(--dd-status-pending)] text-[11px] break-all">{item.lastError}</p>
                 </div>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => { setShowDeadLetterModal(false); setConfirmDiscard(false); setActionError(null); }}
-                    className="px-4 py-2 border border-slate-200 text-slate-700 font-bold rounded-lg text-xs hover:bg-white transition-all cursor-pointer"
-                  >
-                    Fechar
-                  </button>
-                  {retryableDeadLetterCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleRetry}
-                      disabled={isRetrying || isDiscarding}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white font-bold rounded-lg text-xs transition-all shadow-sm cursor-pointer"
-                    >
-                      <RefreshCw className={`w-3.5 h-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
-                      {isRetrying ? 'Reenviando...' : 'Tentar Novamente'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDiscard(true)}
-                    disabled={isDiscarding || isRetrying}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-slate-400 text-white font-bold rounded-lg text-xs transition-all shadow-sm cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Descartar Pendências
-                  </button>
-                </>
-              )}
-            </div>
+              );
+            })}
           </div>
+
+          {actionError && (
+            <div className="px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/25 text-xs text-[var(--dd-status-pending)] font-semibold">
+              {actionError}
+            </div>
+          )}
         </div>
-      )}
+      </Modal>
     </>
   );
 }

@@ -16,7 +16,7 @@ export default function CustomDatePicker({
   calendarYear,
   onSelectDate,
   onSetCalendarMonth,
-  onSetCalendarYear
+  onSetCalendarYear,
 }: CustomDatePickerProps) {
   const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -43,34 +43,38 @@ export default function CustomDatePicker({
   };
 
   return (
-    <div className="absolute top-full left-0 mt-4 bg-white border border-slate-100 rounded-3xl shadow-2xl z-50 w-80 p-6 animate-in fade-in zoom-in-95 duration-200">
-      <div className="flex items-center justify-between mb-5">
-        <button onClick={handlePrevMonth} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-[#eef2ff] text-slate-400 hover:text-[var(--dd-primary)] transition">
+    <div className="absolute top-full left-0 mt-2 bg-[var(--dd-surface-elevated)] border border-[var(--dd-border)] rounded-2xl shadow-[var(--dd-shadow-lg)] z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] p-4">
+      <div className="flex items-center justify-between mb-4">
+        <button type="button" onClick={handlePrevMonth} className="dd-icon-button !w-8 !min-h-8" aria-label="Mês anterior">
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <div className="flex items-center gap-2">
-          <select 
-            value={calendarMonth} 
-            onChange={(e) => onSetCalendarMonth(Number(e.target.value))} 
-            className="bg-slate-50 border-none rounded-xl px-3 py-1.5 text-sm font-bold text-slate-700 cursor-pointer appearance-none text-center focus:ring-2 focus:ring-[var(--dd-primary)]/10"
+        <div className="flex items-center gap-1.5">
+          <select
+            value={calendarMonth}
+            onChange={(e) => onSetCalendarMonth(Number(e.target.value))}
+            className="dd-select !min-h-8 !py-1 !px-2.5 !text-xs font-semibold text-center"
           >
             {meses.map((m, i) => <option key={i} value={i}>{m}</option>)}
           </select>
-          <select 
-            value={calendarYear} 
-            onChange={(e) => onSetCalendarYear(Number(e.target.value))} 
-            className="bg-slate-50 border-none rounded-xl px-3 py-1.5 text-sm font-bold text-slate-700 cursor-pointer appearance-none text-center focus:ring-2 focus:ring-[var(--dd-primary)]/10"
+          <select
+            value={calendarYear}
+            onChange={(e) => onSetCalendarYear(Number(e.target.value))}
+            className="dd-select !min-h-8 !py-1 !px-2.5 !text-xs font-semibold text-center dd-tabular"
           >
-            {Array.from({ length: 21 }, (_, i) => 2020 + i).map(y => <option key={y} value={y}>{y}</option>)}
+            {Array.from({ length: 21 }, (_, i) => 2020 + i).map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
-        <button onClick={handleNextMonth} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-[#eef2ff] text-slate-400 hover:text-[var(--dd-primary)] transition">
+        <button type="button" onClick={handleNextMonth} className="dd-icon-button !w-8 !min-h-8" aria-label="Próximo mês">
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 mb-2">
-        {diasSemana.map((d, i) => <div key={i} className="text-[10px] font-black text-slate-400 text-center py-1.5 uppercase tracking-wider">{d}</div>)}
+      <div className="grid grid-cols-7 gap-1 mb-1.5">
+        {diasSemana.map((d, i) => (
+          <div key={i} className="text-[11px] font-semibold text-[var(--dd-ink-muted)] text-center py-1">
+            {d}
+          </div>
+        ))}
       </div>
 
       <div className="grid grid-cols-7 gap-1">
@@ -82,14 +86,15 @@ export default function CustomDatePicker({
           const isToday = dia === hoje.getDate() && calendarMonth === hoje.getMonth() && calendarYear === hoje.getFullYear();
           return (
             <button
+              type="button"
               key={dia}
               onClick={() => onSelectDate(dateStr)}
-              className={`aspect-square flex items-center justify-center text-xs font-bold rounded-xl transition-all ${
+              className={`aspect-square flex items-center justify-center text-xs font-semibold rounded-lg dd-tabular transition-colors ${
                 isSelected
-                  ? 'bg-[var(--dd-primary)] text-white shadow-lg shadow-[var(--dd-primary)]/30'
+                  ? 'bg-[var(--dd-primary-solid)] text-[var(--dd-primary-fg)]'
                   : isToday
-                    ? 'bg-[#eef2ff] text-[var(--dd-primary)] ring-2 ring-[var(--dd-primary)]/20'
-                    : 'text-slate-600 hover:bg-[#eef2ff] hover:text-[var(--dd-primary)]'
+                    ? 'bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] ring-1 ring-[var(--dd-primary-border)]'
+                    : 'text-[var(--dd-ink-secondary)] hover:bg-[var(--dd-surface-subtle)] hover:text-[var(--dd-ink)]'
               }`}
             >
               {dia}

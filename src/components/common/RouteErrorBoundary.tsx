@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { AlertTriangle } from 'lucide-react';
 import { reportError } from '../../utils/errorReporting';
 
 interface Props {
@@ -42,30 +43,32 @@ export default class RouteErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="flex items-center justify-center p-6 min-h-[60vh]">
-          <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-center max-w-md w-full">
-            <div className="text-5xl mb-4">⚠️</div>
-            <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-2">
+          <div className="dd-card p-6 sm:p-8 text-center max-w-md w-full shadow-[var(--dd-shadow-md)]">
+            <div className="h-12 w-12 rounded-xl bg-amber-500/12 text-[var(--dd-status-partial)] grid place-items-center mx-auto mb-4">
+              <AlertTriangle size={24} aria-hidden="true" />
+            </div>
+            <h2 className="text-xl font-bold text-[var(--dd-ink)] mb-2">
               Erro nesta página
             </h2>
-            <p className="text-slate-500 dark:text-slate-400 mb-6 text-sm">
+            <p className="text-[var(--dd-ink-muted)] mb-6 text-sm leading-relaxed">
               Ocorreu um erro ao carregar esta página. As demais funcionalidades do sistema continuam disponíveis.
             </p>
             {import.meta.env.DEV && this.state.error && (
-              <pre className="mb-6 p-4 bg-slate-50 dark:bg-slate-900 rounded-xl text-left text-xs font-mono text-slate-600 dark:text-slate-400 overflow-auto max-h-40 border border-slate-100 dark:border-slate-700">
+              <pre className="mb-6 p-4 bg-[var(--dd-surface-subtle)] rounded-xl text-left text-xs text-[var(--dd-ink-secondary)] overflow-auto max-h-40 border border-[var(--dd-border)]">
                 {this.state.error.message}
               </pre>
             )}
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-2.5 sm:flex-row">
               <button
                 onClick={this.handleReset}
-                className="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition active:scale-95"
+                className="dd-btn-secondary flex-1 !py-2.5"
               >
                 Tentar novamente
               </button>
               <Link
                 to="/turmas"
                 onClick={this.handleReset}
-                className="flex-1 px-4 py-3 bg-[var(--dd-primary)] text-white font-bold rounded-xl hover:bg-[var(--dd-primary-hover)] transition shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95 flex items-center justify-center"
+                className="dd-btn-primary flex-1 !py-2.5"
               >
                 Ir ao Início
               </Link>
