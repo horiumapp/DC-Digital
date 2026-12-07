@@ -346,123 +346,134 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl flex flex-col h-[96vh] sm:h-auto sm:max-h-[92vh] animate-in zoom-in-95 duration-200 overflow-hidden border border-slate-200">
-        
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 backdrop-blur-[3px] p-2 sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Quadro de horários"
+        className="bg-[var(--dd-surface-elevated)] text-[var(--dd-ink)] rounded-2xl shadow-[var(--dd-shadow-lg)] w-full max-w-6xl flex flex-col h-[96dvh] sm:h-auto sm:max-h-[92dvh] overflow-hidden border border-[var(--dd-border)]"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between p-3.5 sm:p-6 border-b border-slate-100 bg-white shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-4">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#eef2ff] text-[var(--dd-primary)] rounded-xl flex items-center justify-center shadow-inner shrink-0">
-              <LogIn className="w-5 h-5 sm:w-6 sm:h-6" />
+        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--dd-border)] bg-[var(--dd-surface)] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] rounded-xl flex items-center justify-center shrink-0">
+              <LogIn className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-xl font-black text-slate-800 tracking-tight leading-tight">QUADRO DE HORÁRIOS</h2>
-              <p className="text-[10px] sm:text-xs text-slate-400 font-bold uppercase tracking-widest mt-0.5">Gestão de Tempos e Turmas</p>
+              <h2 className="text-base sm:text-lg font-bold text-[var(--dd-ink)] leading-tight">Quadro de Horários</h2>
+              <p className="text-xs text-[var(--dd-ink-muted)] mt-0.5">Gestão de tempos e turmas</p>
             </div>
           </div>
-          
-          <div className="flex items-center gap-2 sm:gap-3">
-            {canEdit && (
-              !isEditing ? (
+
+          <div className="flex items-center gap-2">
+            {canEdit &&
+              (!isEditing ? (
                 <button
+                  type="button"
                   onClick={() => setIsEditing(true)}
-                  className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2 sm:py-2.5 bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white rounded-xl text-xs sm:text-sm font-bold uppercase tracking-widest transition-all shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95"
+                  className="dd-btn-primary !min-h-9 !px-3.5 !text-xs"
                 >
-                  <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <Edit2 className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Editar Grade</span>
                   <span className="sm:hidden">Editar</span>
                 </button>
               ) : (
-                <div className="flex items-center gap-1.5 sm:gap-2">
+                <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => setIsEditing(false)}
-                    className="px-3 sm:px-6 py-2 sm:py-2.5 text-slate-500 hover:text-slate-700 text-xs sm:text-sm font-black uppercase tracking-widest transition-colors"
+                    className="dd-btn-secondary !min-h-9 !px-3 !text-xs"
                   >
                     Cancelar
                   </button>
                   <button
+                    type="button"
                     onClick={handleSave}
                     disabled={saving}
-                    className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2 sm:py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20 active:scale-95 disabled:opacity-50"
+                    className="dd-btn-primary !min-h-9 !px-3.5 !text-xs bg-emerald-600 hover:bg-emerald-700"
                   >
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                    {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                     <span className="hidden sm:inline">Salvar Grade</span>
                     <span className="sm:hidden">Salvar</span>
                   </button>
                 </div>
-              )
-            )}
+              ))}
             <button
+              type="button"
               onClick={toggleOrientation}
-              className="md:hidden p-2 text-[var(--dd-primary)] bg-[#eef2ff] hover:bg-[#e0e7ff] rounded-xl transition-all"
+              className="md:hidden dd-icon-button !w-9 !min-h-9 text-[var(--dd-primary)]"
               title="Girar para modo paisagem"
               aria-label="Girar tela"
             >
               <RotateCw className="w-4 h-4" />
             </button>
-            <div className="w-px h-6 sm:h-8 bg-slate-100 mx-1 sm:mx-2" />
             <button
+              type="button"
               onClick={handleClose}
-              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-full transition-all"
+              className="dd-icon-button !w-9 !min-h-9"
               aria-label="Fechar"
             >
-              <X className="w-5 h-5 sm:w-6 sm:h-6" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
         {/* Mobile Orientation Hint Banner */}
-        <div className="md:hidden bg-blue-50/90 border-b border-blue-100 px-3.5 py-2 flex items-center justify-between text-xs text-[var(--dd-primary)] font-medium shrink-0">
+        <div className="md:hidden bg-[var(--dd-primary-soft)] border-b border-[var(--dd-border)] px-3.5 py-2 flex items-center justify-between text-xs text-[var(--dd-primary)] font-medium shrink-0">
           <div className="flex items-center gap-1.5">
-            <RotateCw className="w-3 h-3 text-blue-600 shrink-0" />
+            <RotateCw className="w-3.5 h-3.5 shrink-0" />
             <span>Gire o celular na horizontal ou deslize</span>
           </div>
           <button
+            type="button"
             onClick={toggleOrientation}
-            className="text-[9px] font-extrabold uppercase bg-white border border-blue-200 px-2 py-0.5 rounded-md text-blue-700 shadow-xs flex items-center gap-1 active:scale-95 shrink-0"
+            className="dd-btn-secondary !min-h-7 !px-2.5 !text-[11px]"
           >
-            <Maximize2 className="w-2.5 h-2.5" /> Girar
+            <Maximize2 className="w-3 h-3" /> Girar
           </button>
         </div>
 
         {/* Table Content */}
-        <div className="flex-1 overflow-auto p-0 relative min-h-[260px] sm:min-h-[480px]">
+        <div className="flex-1 overflow-auto p-0 relative min-h-[260px] sm:min-h-[460px]">
           {loading ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-[1px] z-50">
-              <Loader2 className="w-12 h-12 text-[var(--dd-primary)] animate-spin mb-4" />
-              <p className="text-slate-500 font-bold text-xs uppercase tracking-[0.2em]">Carregando Grade...</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--dd-surface)]/85 backdrop-blur-[1px] z-50">
+              <Loader2 className="w-10 h-10 text-[var(--dd-primary)] animate-spin mb-3" />
+              <p className="text-[var(--dd-ink-muted)] font-semibold text-xs">Carregando grade...</p>
             </div>
           ) : (
             <table className="min-w-[720px] sm:min-w-full w-full border-separate border-spacing-0 table-fixed">
-              <thead className="bg-slate-50/90 backdrop-blur-md sticky top-0 z-10">
+              <thead className="bg-[var(--dd-surface-subtle)] sticky top-0 z-10">
                 <tr>
-                  <th className="w-12 sm:w-16 border-b border-r border-slate-100 p-2 sm:p-4 text-center font-black text-slate-400 text-[10px] uppercase tracking-widest">
+                  <th className="w-14 sm:w-16 border-b border-r border-[var(--dd-border)] p-2.5 sm:p-3.5 text-center font-semibold text-[var(--dd-ink-muted)] text-xs">
                     Tempo
                   </th>
-                  {DIAS.map(dia => (
-                    <th key={dia} className="border-b border-r border-slate-100 p-2.5 sm:p-4 text-left font-black text-slate-500 text-[10px] uppercase tracking-widest last:border-r-0">
+                  {DIAS.map((dia) => (
+                    <th
+                      key={dia}
+                      className="border-b border-r border-[var(--dd-border)] p-2.5 sm:p-3.5 text-left font-semibold text-[var(--dd-ink-secondary)] text-xs last:border-r-0"
+                    >
                       {dia}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="bg-white">
+              <tbody className="bg-[var(--dd-surface)]">
                 {SLOTS.map((slot) => (
-                  <tr key={slot} className="group transition-colors h-20 sm:h-24">
-                    <td className="border-r border-b border-slate-50 bg-slate-50/30 p-2 sm:p-4 text-center">
-                      <span className="text-lg sm:text-2xl font-black text-slate-300 tabular-nums leading-none">
+                  <tr key={slot} className="h-20 sm:h-24">
+                    <td className="border-r border-b border-[var(--dd-border)] bg-[var(--dd-surface-subtle)] p-2 sm:p-3 text-center">
+                      <span className="text-lg sm:text-xl font-bold text-[var(--dd-ink-muted)] dd-tabular leading-none">
                         {slot.toString().padStart(2, '0')}
                       </span>
                     </td>
                     {DIAS.map((dia, diaIdx) => {
                       const key = `${diaIdx + 1}-${slot}`;
                       const cellData = schedule[key];
-                      
+
                       return (
-                        <td 
-                          key={dia} 
-                          className={`border-r border-b border-slate-50 p-2 align-top last:border-r-0 transition-colors ${
-                            isEditing ? 'hover:bg-[#eef2ff]/30' : 'bg-transparent'
+                        <td
+                          key={dia}
+                          className={`border-r border-b border-[var(--dd-border)] p-2 align-top last:border-r-0 transition-colors ${
+                            isEditing ? 'hover:bg-[var(--dd-primary-soft)]' : ''
                           }`}
                         >
                           {isEditing ? (
@@ -470,24 +481,24 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
                               <select
                                 value={cellData?.id || ''}
                                 onChange={(e) => handleTurmaSelect(diaIdx, slot, e.target.value)}
-                                className="w-full bg-white border border-slate-200 rounded-lg p-1.5 sm:p-2 text-[10px] font-bold text-slate-600 focus:outline-none focus:border-[var(--dd-primary)] transition-all cursor-pointer"
+                                className="dd-select !min-h-8 !py-1 !px-2 !text-xs"
                               >
                                 <option value="">+ Turma</option>
-                                {turmas.map(t => (
+                                {turmas.map((t) => (
                                   <option key={t.id} value={t.id}>
                                     {t.nome} ({t.turno})
                                   </option>
                                 ))}
                               </select>
-                              
+
                               {cellData?.id && (
                                 <select
                                   value={cellData?.componente_horario || ''}
                                   onChange={(e) => handleComponenteSelect(diaIdx, slot, e.target.value)}
-                                  className="w-full bg-[#eef2ff] border border-blue-100 rounded-lg p-1.5 sm:p-2 text-[9px] font-black text-[var(--dd-primary)] focus:outline-none focus:border-blue-400 transition-all cursor-pointer uppercase tracking-tighter"
+                                  className="dd-select !min-h-8 !py-1 !px-2 !text-[11px] bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] border-[var(--dd-primary-border)] font-semibold"
                                 >
                                   <option value="">+ Disciplina</option>
-                                  {professorDisciplinas.map(d => (
+                                  {professorDisciplinas.map((d) => (
                                     <option key={d} value={d}>
                                       {d}
                                     </option>
@@ -496,28 +507,28 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
                               )}
                             </div>
                           ) : (
-                            <div className="h-full w-full p-1 sm:p-2 flex flex-col justify-between">
+                            <div className="h-full w-full p-1 sm:p-1.5 flex flex-col justify-between">
                               {cellData ? (
                                 <>
-                                  <div className="space-y-1">
-                                    <div className="flex items-center gap-1.5 text-[9px] font-bold text-[var(--dd-primary)] uppercase tracking-tighter">
-                                      <Building2 className="w-3 h-3 text-[var(--dd-primary)]/60 shrink-0" />
-                                      {cellData.turno || 'GERAL'}
+                                  <div className="space-y-0.5">
+                                    <div className="flex items-center gap-1 text-[10px] font-semibold text-[var(--dd-primary)]">
+                                      <Building2 className="w-3 h-3 shrink-0" />
+                                      {cellData.turno || 'Geral'}
                                     </div>
-                                    <div className="flex items-center gap-1.5 text-[11px] sm:text-[12px] font-extrabold text-slate-800 uppercase tracking-tight leading-tight">
+                                    <div className="text-xs font-bold text-[var(--dd-ink)] leading-tight">
                                       {cellData.nome}
                                     </div>
                                   </div>
-                                  <div className="flex items-center gap-1.5 mt-1.5 sm:mt-2 bg-[#eef2ff] border border-blue-100 rounded-md px-1.5 py-1">
-                                    <BookOpen className="w-3 h-3 text-[var(--dd-primary)]/40 shrink-0" />
-                                    <span className="text-[9px] font-bold text-[var(--dd-primary)] uppercase tracking-widest leading-none truncate">
-                                      {cellData.componente_horario || 'N/A'}
+                                  <div className="flex items-center gap-1.5 mt-1.5 bg-[var(--dd-primary-soft)] border border-[var(--dd-primary-border)] rounded-md px-1.5 py-1">
+                                    <BookOpen className="w-3 h-3 text-[var(--dd-primary)] shrink-0" />
+                                    <span className="text-[10px] font-semibold text-[var(--dd-primary)] leading-none truncate">
+                                      {cellData.componente_horario || 'N/D'}
                                     </span>
                                   </div>
                                 </>
                               ) : (
                                 <div className="h-full flex items-center justify-center">
-                                  <span className="text-slate-200 font-bold text-xl sm:text-2xl">—</span>
+                                  <span className="text-[var(--dd-border-strong)] font-bold text-lg">—</span>
                                 </div>
                               )}
                             </div>
@@ -533,24 +544,22 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
         </div>
 
         {/* Footer */}
-        <div className="p-3 sm:p-6 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 shrink-0">
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-[var(--dd-primary)]" />
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Escola</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-[var(--dd-primary)]/60" />
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Turma</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-purple-500" />
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Disciplina</span>
-            </div>
+        <div className="p-3.5 sm:px-6 border-t border-[var(--dd-border)] bg-[var(--dd-surface-subtle)] flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0 text-xs text-[var(--dd-ink-muted)]">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[var(--dd-primary)]" />
+              Escola
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[var(--dd-status-done)]" />
+              Turma
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[var(--dd-status-info)]" />
+              Disciplina
+            </span>
           </div>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] text-center sm:text-right">
-            Horários atualizados em tempo real com o Banco de Dados
-          </p>
+          <p className="text-center sm:text-right">Horários atualizados em tempo real com o banco de dados</p>
         </div>
       </div>
     </div>,
