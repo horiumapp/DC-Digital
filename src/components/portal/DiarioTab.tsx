@@ -209,7 +209,9 @@ export default function DiarioTab({
             <div className="space-y-3">
               {mesesConteudo.map(mesKey => {
                 const [_ano, mesIdx] = mesKey.split('-').map(Number);
-                const mesNome = Number.isFinite(mesIdx) ? NOMES_MESES[mesIdx] : 'SEM DATA';
+                const mesNome = Number.isFinite(mesIdx) && mesIdx >= 1 && mesIdx <= 12
+                  ? NOMES_MESES[mesIdx - 1]
+                  : 'SEM DATA';
                 const itens = conteudosPorMes[mesKey];
                 const aberto = expandedConteudoMes.has(mesKey);
                 return (
@@ -400,7 +402,9 @@ export default function DiarioTab({
             <div className="space-y-3">
               {mesesOrdenados.map(mesKey => {
                 const [_ano, mesIdx] = mesKey.split('-').map(Number);
-                const mesNome = NOMES_MESES[mesIdx];
+                const mesNome = Number.isFinite(mesIdx) && mesIdx >= 1 && mesIdx <= 12
+                  ? NOMES_MESES[mesIdx - 1]
+                  : 'SEM DATA';
                 const freqsDoMes = frequenciasPorMes[mesKey];
                 const isExpanded = expandedMonths.has(mesKey);
                 const presencasMes = freqsDoMes.filter(f => f.status === 'P').length;
