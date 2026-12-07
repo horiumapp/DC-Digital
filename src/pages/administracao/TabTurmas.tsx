@@ -19,6 +19,7 @@ import { useToast } from '../../components/common/Toast';
 import { readAllRows } from '../../services/pagination';
 import { getEscolaLogo } from '../../utils/escolaUtils';
 import { translateSupabaseError } from '../../utils/supabaseErrors';
+import { EmptyPanel, Skeleton } from '../../components/ui/UIPrimitives';
 
 export interface TurmaRow {
   id: string;
@@ -284,115 +285,114 @@ export default function TabTurmas() {
     ensino: string;
     escola_id: string;
   }>[] = [
-    { header: 'Turma', accessor: (item) => <span className="font-semibold text-slate-800">{item.nome}</span> },
-    { header: 'Turno', accessor: (item) => <span className="text-slate-600">{item.turno}</span> },
-    { header: 'Ano Letivo', accessor: (item) => <span className="font-mono text-xs text-slate-600">{item.ano_letivo}</span> },
-    { header: 'Segmento', accessor: (item) => <span className="text-slate-500 text-xs">{item.ensino}</span> },
+    { header: 'Turma', accessor: (item) => <span className="font-semibold text-[var(--dd-ink)]">{item.nome}</span> },
+    { header: 'Turno', accessor: (item) => <span className="text-[var(--dd-ink-muted)]">{item.turno}</span> },
+    { header: 'Ano letivo', accessor: (item) => <span className="font-mono text-xs dd-tabular text-[var(--dd-ink-muted)]">{item.ano_letivo}</span> },
+    { header: 'Segmento', accessor: (item) => <span className="text-xs text-[var(--dd-ink-subtle)]">{item.ensino}</span> },
     {
       header: 'Escola',
       accessor: (item) => {
         const esc = escolas.find(e => e.id === item.escola_id);
-        return <span className="text-slate-700 font-medium text-xs">{esc?.nome || item.escola_id}</span>;
+        return <span className="text-xs font-medium text-[var(--dd-ink)]">{esc?.nome || item.escola_id}</span>;
       }
     }
   ];
 
   if (loading) {
     return (
-      <div className="p-12 text-center">
-        <div className="animate-spin w-8 h-8 border-4 border-[var(--dd-primary)] border-t-transparent rounded-full mx-auto mb-4"></div>
-        <p className="text-slate-500 font-medium tracking-tight">Preparando ambiente de turmas...</p>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="dd-card space-y-4 p-5">
+            <Skeleton className="h-10 w-10 rounded-xl" />
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-7 w-1/3" />
+          </div>
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-slate-50/50">
-      {/* Header Condicional */}
+    <div className="flex flex-col gap-6">
       {!selectedEscola ? (
-        <div className="p-6 flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 gap-4 bg-white">
+        <div className="flex flex-col gap-4 border-b border-[var(--dd-border)] pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              Gerenciamento de Turmas
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Selecione uma escola para gerenciar suas turmas e horários.
+            <h3 className="text-base font-semibold text-[var(--dd-ink)]">
+              Gerenciamento de turmas
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+              Selecione uma escola para gerenciar suas turmas, horários e aparas.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative w-full sm:w-56">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="h-4 w-4 text-slate-400" />
-              </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full sm:w-60">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
               <input
                 type="text"
                 value={buscaTurma}
                 onChange={(e) => setBuscaTurma(e.target.value)}
                 placeholder="Filtrar escolas..."
-                className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-slate-50/50 font-bold text-[var(--dd-primary)]"
+                className="dd-input h-9 pl-9 text-sm"
               />
             </div>
             <button
+              type="button"
               onClick={handleExportTurmas}
               disabled={turmas.length === 0}
-              className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-4 py-2 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 h-[38px]"
+              className="dd-btn-secondary h-9 gap-2 px-3.5 text-xs"
               title="Exportar todas as turmas para CSV"
             >
-              <Download className="w-4 h-4 text-emerald-600" />
+              <Download className="h-3.5 w-3.5 text-[var(--dd-success)]" />
               Exportar CSV
             </button>
             <button
+              type="button"
               onClick={() => setIsImportModalOpen(true)}
-              className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 px-4 py-2 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-blue-200 shrink-0 h-[38px]"
+              className="dd-btn-secondary h-9 gap-2 px-3.5 text-xs"
               title="Importar turmas via CSV ou TXT"
             >
-              <Upload className="w-4 h-4 text-blue-600" />
+              <Upload className="h-3.5 w-3.5 text-[var(--dd-primary)]" />
               Importar TXT / Planilha
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col">
-          {/* Banner Azul (Estilo Referência) */}
-          <div className="bg-[var(--dd-primary)] p-8 pt-10 pb-12 relative overflow-hidden">
-            {/* Background Icon Decor */}
-            <Users className="absolute -right-8 -bottom-8 w-48 h-48 text-white/5 pointer-events-none rotate-12" />
-            
-            <div className="relative z-10 flex items-center justify-between">
-              <div className="flex items-center gap-5">
+        <div className="space-y-4">
+          <div className="dd-card p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3 sm:items-center sm:gap-4">
                 {!(user?.role === 'GESTOR' || user?.role === 'SECRETARIO') && (
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => setSelectedEscola(null)}
-                    className="p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all border border-white/10"
+                    className="dd-btn-secondary h-10 w-10 shrink-0 p-0"
+                    aria-label="Voltar para a seleção de escolas"
                   >
-                    <ArrowLeft className="w-5 h-5" />
+                    <ArrowLeft className="h-4 w-4" />
                   </button>
                 )}
-                <div>
-                  <div className="flex items-center gap-3">
-                    <Users className="w-6 h-6 text-white/80" />
-                    <h1 className="text-2xl font-black text-white tracking-tight">Turmas</h1>
-                  </div>
-                  <p className="text-blue-100/80 text-sm mt-1 font-semibold italic">
-                    Organize as classes e os turnos desta unidade.
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold text-[var(--dd-ink)]">
+                    Turmas — {selectedEscola.nome}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+                    Organize as classes, os turnos e o acesso rápido aos documentos da unidade.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-6">
-                <div className="bg-white/10 border border-white/20 backdrop-blur-sm rounded-xl p-2.5 flex flex-col items-center justify-center min-w-[70px] shadow-lg">
-                  <span className="text-[7px] font-black text-blue-100 uppercase tracking-tighter">Total</span>
-                  <span className="text-xl font-black text-white leading-none mt-1">
+              <div className="flex items-center gap-3 self-start sm:self-center">
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3.5 py-2 text-center">
+                  <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Total</span>
+                  <span className="text-lg font-bold dd-tabular text-[var(--dd-ink)]">
                     {turmasFiltradas.length.toString().padStart(2, '0')}
                   </span>
                 </div>
-
-                {/* Logo da Escola */}
-                <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl p-2 border border-white/20 flex items-center justify-center overflow-hidden group hover:bg-white transition-all duration-300 shadow-2xl">
-                  <img 
-                    src={getEscolaLogo(selectedEscola)} 
-                    alt="Logo Escola" 
-                    className="max-w-full max-h-full object-contain filter drop-shadow-md" 
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1">
+                  <img
+                    src={getEscolaLogo(selectedEscola)}
+                    alt={`Logo ${selectedEscola.nome}`}
+                    className="max-h-full max-w-full object-contain"
                     onError={(e) => {
                       if (!e.currentTarget.src.endsWith('/semed.png')) {
                         e.currentTarget.src = '/semed.png';
@@ -404,80 +404,88 @@ export default function TabTurmas() {
             </div>
           </div>
 
-          {/* Barra de Pesquisa e Botão (Estilo Referência) */}
-          <div className="px-8 -mt-6 relative z-20">
-            <div className="bg-white p-5 rounded-2xl shadow-xl shadow-blue-900/5 border border-slate-100 flex flex-col sm:flex-row items-end gap-3 sm:gap-4">
-              <div className="flex-1 space-y-1.5 w-full">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                  Buscar
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Search className="h-5 w-5 text-slate-400" />
-                  </div>
-                  <input
-                    type="text"
-                    value={buscaTurma}
-                    onChange={(e) => setBuscaTurma(e.target.value)}
-                    placeholder="Ex: 1º Ano A"
-                    className="block w-full pl-12 pr-4 py-3.5 border border-slate-200 rounded-xl text-base placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] bg-slate-50/30 transition-all font-bold text-[var(--dd-primary)]"
-                  />
-                </div>
+          <div className="dd-card flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="w-full sm:max-w-xs space-y-1">
+              <label htmlFor="busca-turma-unidade" className="block text-xs font-medium text-[var(--dd-ink-muted)]">
+                Buscar turma
+              </label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <input
+                  id="busca-turma-unidade"
+                  type="text"
+                  value={buscaTurma}
+                  onChange={(e) => setBuscaTurma(e.target.value)}
+                  placeholder="Ex: 1º Ano A"
+                  className="dd-input h-10 pl-9 text-sm"
+                />
               </div>
-              
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-                <button
-                  onClick={handleExportTurmas}
-                  disabled={turmasFiltradas.length === 0}
-                  className="flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-5 py-3 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed h-[54px] flex-1 sm:flex-none"
-                  title="Exportar turmas desta escola para CSV"
-                >
-                  <Download className="w-4 h-4 text-emerald-600" />
-                  Exportar CSV
-                </button>
-                <button
-                  onClick={() => setIsImportModalOpen(true)}
-                  className="flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 px-5 py-3 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-blue-200 h-[54px] flex-1 sm:flex-none"
-                  title="Importar turmas para esta escola via CSV ou TXT"
-                >
-                  <Upload className="w-4 h-4 text-blue-600" />
-                  Importar TXT / Planilha
-                </button>
+            </div>
 
-                {(user?.role === 'ADMIN' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO') && (
-                  <button 
-                    onClick={() => {
-                      setTurmaParaEditar(null);
-                      setIsNovaTurmaModalOpen(true);
-                    }}
-                    className="bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white px-8 py-3.5 rounded-xl font-bold transition-all shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95 whitespace-nowrap h-[54px] w-full sm:w-auto"
-                  >
-                    Adicionar
-                  </button>
-                )}
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportTurmas}
+                disabled={turmasFiltradas.length === 0}
+                className="dd-btn-secondary h-10 gap-2 px-3.5 text-xs"
+                title="Exportar turmas desta escola para CSV"
+              >
+                <Download className="h-4 w-4 text-[var(--dd-success)]" />
+                Exportar CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(true)}
+                className="dd-btn-secondary h-10 gap-2 px-3.5 text-xs"
+                title="Importar turmas para esta escola via CSV ou TXT"
+              >
+                <Upload className="h-4 w-4 text-[var(--dd-primary)]" />
+                Importar TXT / Planilha
+              </button>
+
+              {(user?.role === 'ADMIN' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTurmaParaEditar(null);
+                    setIsNovaTurmaModalOpen(true);
+                  }}
+                  className="dd-btn-primary h-10 px-5 text-sm"
+                >
+                  Adicionar turma
+                </button>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div>
         {!selectedEscola ? (
-          <div className="p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          escolas.length === 0 ? (
+            <EmptyPanel
+              icon={Building2}
+              title="Nenhuma escola ativa"
+              description="Cadastre ou ative uma unidade escolar para gerenciar suas turmas."
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {escolas.filter(e => e.nome.toLowerCase().includes(buscaTurma.toLowerCase())).map((escola) => (
                 <button
+                  type="button"
                   key={escola.id}
                   onClick={() => setSelectedEscola(escola)}
-                  className="group relative flex flex-col bg-white border border-slate-200 rounded-2xl p-6 text-left hover:border-blue-300 hover:shadow-xl hover:shadow-blue-600/5 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden"
+                  className="dd-card dd-card-interactive group flex flex-col justify-between p-5 text-left"
                 >
-                  {/* Logo (Top Right) */}
-                  <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
-                    <div className="w-12 h-12 bg-white rounded-xl p-1 shadow-sm border border-slate-100 flex items-center justify-center overflow-hidden">
-                      <img 
-                        src={getEscolaLogo(escola)} 
-                        alt="Logo" 
-                        className="max-w-full max-h-full object-contain" 
+                  <div className="mb-4 flex items-start justify-between gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] transition-colors duration-200 group-hover:bg-[var(--dd-primary-solid)] group-hover:text-[var(--dd-primary-fg)]">
+                      <Building2 className="h-5 w-5" />
+                    </div>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1">
+                      <img
+                        src={getEscolaLogo(escola)}
+                        alt={`Logo ${escola.nome}`}
+                        className="max-h-full max-w-full object-contain"
                         onError={(e) => {
                           if (!e.currentTarget.src.endsWith('/semed.png')) {
                             e.currentTarget.src = '/semed.png';
@@ -486,108 +494,103 @@ export default function TabTurmas() {
                       />
                     </div>
                   </div>
-                  
-                  <div className="w-12 h-12 bg-[#eef2ff] text-[var(--dd-primary)] rounded-xl flex items-center justify-center mb-4 group-hover:bg-[var(--dd-primary)] group-hover:text-white transition-colors duration-300">
-                    <Building2 className="w-6 h-6" />
-                  </div>
-                  
-                  <h3 className="font-bold text-slate-800 text-lg leading-snug mb-2 group-hover:text-[var(--dd-primary)] transition-colors">
+
+                  <h4 className="mb-4 text-base font-semibold leading-snug text-[var(--dd-ink)] transition-colors group-hover:text-[var(--dd-primary)]">
                     {escola.nome}
-                  </h3>
-                  
-                  <div className="mt-auto flex items-center justify-between">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total</span>
-                      <span className="text-2xl font-black text-slate-700 tabular-nums">
+                  </h4>
+
+                  <div className="mt-auto flex items-center justify-between border-t border-[var(--dd-border)] pt-3">
+                    <div>
+                      <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Turmas</span>
+                      <span className="text-xl font-bold dd-tabular text-[var(--dd-ink)]">
                         {(escola.turmasCount || 0).toString().padStart(2, '0')}
                       </span>
                     </div>
-                    <div className="p-2 bg-slate-50 text-slate-400 rounded-lg group-hover:bg-[#eef2ff] group-hover:text-[var(--dd-primary)] transition-colors">
-                      <ChevronRight className="w-5 h-5" />
+                    <div className="rounded-lg bg-[var(--dd-surface-alt)] p-2 text-[var(--dd-ink-muted)] transition-colors group-hover:bg-[var(--dd-primary-soft)] group-hover:text-[var(--dd-primary)]">
+                      <ChevronRight className="h-4 w-4" />
                     </div>
                   </div>
                 </button>
               ))}
             </div>
-            
-            {escolas.length === 0 && (
-              <div className="text-center py-20 bg-slate-50/50 rounded-3xl border border-dashed border-slate-200">
-                <Building2 className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                <h3 className="text-slate-500 font-medium">Nenhuma escola ativa para gerenciar turmas.</h3>
-              </div>
-            )}
-          </div>
+          )
         ) : (
-          <div className="p-8 pt-10 space-y-12">
+          <div className="space-y-8">
             {turnosOrdenados.length > 0 ? (
               turnosOrdenados.map((turno) => (
-                <div key={turno} className="space-y-6">
-                  <div className="flex items-center gap-4 px-2">
-                    <h3 className="text-[10px] font-black text-[var(--dd-primary)] uppercase tracking-[0.2em] bg-[#eef2ff] px-3 py-1.5 rounded-lg border border-blue-100/50">
-                      TURNO: {turno}
-                    </h3>
-                    <div className="h-px bg-slate-100 flex-1" />
-                    <span className="text-[10px] font-bold text-slate-400 tabular-nums">
-                      {turmasPorTurno[turno].length}
+                <div key={turno} className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <h4 className="rounded-lg bg-[var(--dd-primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--dd-primary)]">
+                      Turno: {turno}
+                    </h4>
+                    <div className="h-px flex-1 bg-[var(--dd-border)]" />
+                    <span className="text-xs font-semibold dd-tabular text-[var(--dd-ink-subtle)]">
+                      {turmasPorTurno[turno].length} {turmasPorTurno[turno].length === 1 ? 'turma' : 'turmas'}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {turmasPorTurno[turno].map((turma) => (
-                      <div 
-                        key={turma.id} 
-                        className="group bg-white border border-slate-200 rounded-3xl p-6 shadow-sm hover:shadow-xl hover:border-blue-200 transition-all duration-300 flex flex-col relative"
+                      <div
+                        key={turma.id}
+                        className="dd-card dd-card-interactive group flex flex-col p-5"
                       >
-                        {/* Botões de Ação (Hover Only) */}
-                        <div className="absolute top-4 right-4 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                          <button 
-                            onClick={() => handleEditTurma(turma)}
-                            className="p-2 bg-slate-50 text-slate-400 hover:text-[var(--dd-primary)] hover:bg-[#eef2ff] rounded-lg transition-colors"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button 
-                            onClick={() => setTurmaParaExcluir(turma)}
-                            className="p-2 bg-slate-50 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                        <div className="mb-4 flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dd-primary-soft)] text-base font-bold text-[var(--dd-primary)]">
+                              {turma.nome.charAt(0)}
+                            </div>
+                            <h5 className="truncate text-lg font-semibold tracking-tight text-[var(--dd-ink)]">
+                              {turma.nome}
+                            </h5>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleEditTurma(turma)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
+                              title="Editar turma"
+                              aria-label={`Editar turma ${turma.nome}`}
+                            >
+                              <Edit2 className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setTurmaParaExcluir(turma)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
+                              title="Excluir turma"
+                              aria-label={`Excluir turma ${turma.nome}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
 
-                        <div className="flex items-center gap-3 mb-6">
-                          <div className="w-10 h-10 bg-[#eef2ff] text-[var(--dd-primary)] rounded-xl flex items-center justify-center font-bold text-lg">
-                            {turma.nome.charAt(0)}
+                        <div className="mb-4 space-y-2 text-xs text-[var(--dd-ink-muted)]">
+                          <div className="flex items-center gap-2">
+                            <Users className="h-4 w-4 text-[var(--dd-ink-subtle)]" />
+                            <span className="font-medium text-[var(--dd-ink)]">{turma.turno}</span>
                           </div>
-                          <h4 className="font-bold text-slate-800 text-xl tracking-tight leading-tight">
-                            {turma.nome}
-                          </h4>
-                        </div>
-
-                        <div className="space-y-3 mb-6">
-                          <div className="flex items-center gap-2 text-slate-500">
-                            <Users className="w-4 h-4 text-slate-400" />
-                            <span className="text-sm font-medium">{turma.turno}</span>
-                          </div>
-                          <div className="flex items-center gap-2 text-slate-500">
-                            <GraduationCap className="w-4 h-4 text-slate-400" />
-                            <span className="text-sm font-medium">Ano Letivo: {turma.ano_letivo}</span>
+                          <div className="flex items-center gap-2">
+                            <GraduationCap className="h-4 w-4 text-[var(--dd-ink-subtle)]" />
+                            <span>Ano letivo: <strong className="dd-tabular text-[var(--dd-ink)]">{turma.ano_letivo}</strong></span>
                           </div>
                         </div>
 
                         {(user?.role && ((BOLETIM_ROLES as readonly string[]).includes(user.role) || (REPORT_ROLES as readonly string[]).includes(user.role))) && (
-                          <div className="w-full mt-auto pt-3 border-t border-slate-100 flex flex-col gap-1.5">
+                          <div className="mt-auto flex w-full flex-col gap-1.5 border-t border-[var(--dd-border)] pt-3">
                             {(BOLETIM_ROLES as readonly string[]).includes(user.role) && (
                               <button
                                 type="button"
                                 onClick={() => navigate(`/relatorio-boletins?turmaId=${turma.id}`)}
-                                className="w-full flex items-center justify-between text-xs font-bold text-slate-700 hover:text-[var(--dd-primary)] py-1 transition group/btn cursor-pointer"
+                                className="group/btn flex w-full cursor-pointer items-center justify-between py-1 text-xs font-semibold text-[var(--dd-ink)] transition-colors hover:text-[var(--dd-primary)]"
                                 title="Emitir e imprimir boletins desta turma"
                               >
                                 <span className="flex items-center gap-2">
-                                  <Printer className="w-4 h-4 text-blue-600" />
-                                  Boletins Escolares
+                                  <Printer className="h-4 w-4 text-[var(--dd-primary)]" />
+                                  Boletins escolares
                                 </span>
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover/btn:translate-x-0.5 transition-transform" />
+                                <ChevronRight className="h-3.5 w-3.5 text-[var(--dd-ink-subtle)] transition-transform group-hover/btn:translate-x-0.5" />
                               </button>
                             )}
 
@@ -595,13 +598,13 @@ export default function TabTurmas() {
                               <button
                                 type="button"
                                 onClick={() => handleAbrirAparatas(turma)}
-                                className="w-full flex items-center justify-between text-xs font-bold text-[var(--dd-primary)] hover:text-blue-700 py-1 transition group/btn cursor-pointer"
+                                className="group/btn flex w-full cursor-pointer items-center justify-between py-1 text-xs font-semibold text-[var(--dd-primary)] transition-colors hover:opacity-80"
                               >
                                 <span className="flex items-center gap-2">
-                                  <Folder className="w-4 h-4 text-[var(--dd-primary)]" />
+                                  <Folder className="h-4 w-4 text-[var(--dd-primary)]" />
                                   Gerenciar Aparatas
                                 </span>
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover/btn:translate-x-0.5 transition-transform" />
+                                <ChevronRight className="h-3.5 w-3.5 text-[var(--dd-ink-subtle)] transition-transform group-hover/btn:translate-x-0.5" />
                               </button>
                             )}
                           </div>
@@ -612,11 +615,11 @@ export default function TabTurmas() {
                 </div>
               ))
             ) : (
-              <div className="py-20 text-center bg-slate-50/50 rounded-3xl border border-dashed border-slate-200">
-                <p className="text-slate-500 font-medium italic">
-                  Nenhuma turma cadastrada nesta unidade ou encontrada na busca.
-                </p>
-              </div>
+              <EmptyPanel
+                icon={Users}
+                title="Nenhuma turma encontrada"
+                description="Cadastre uma nova turma nesta unidade ou ajuste o termo de busca."
+              />
             )}
           </div>
         )}
