@@ -5,11 +5,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Apple, Atom, Backpack, BookOpen, Bus, Calculator, Clock, FlaskConical, Globe, GraduationCap, Grid3x3, Heart, Home, Lightbulb, Loader2, LogOut, Microscope, Music, Newspaper, Palette, Pencil, Ruler, Shapes, Shield, Star, User, type LucideIcon } from 'lucide-react';
+import { BookOpen, ClipboardList, Clock, Grid3x3, Home, LogOut, Newspaper, ScrollText, Shield, User, type LucideIcon } from 'lucide-react';
 import { APP_CONFIG } from '../config/appConfig';
 import { formatMatriculaCpf } from '../utils/formatters';
 import { retratoPorSexo } from '../utils/retratoAluno';
 import { calcularFrequenciaLdb, classificarEtapaFrequencia } from '../utils/regraFrequenciaLdb';
+import { Skeleton } from '../components/ui/UIPrimitives';
 
 import BoletimTab from '../components/portal/BoletimTab';
 import HorarioTab from '../components/portal/HorarioTab';
@@ -62,9 +63,9 @@ const SECOES_ALUNO: { id: SecaoAluno; label: string; icon: LucideIcon }[] = [
   { id: 'inicio', label: 'Início', icon: Home },
   { id: 'horario', label: 'Horário', icon: Clock },
   { id: 'boletim', label: 'Boletim', icon: Grid3x3 },
-  { id: 'historico', label: 'Histórico', icon: BookOpen },
+  { id: 'historico', label: 'Histórico', icon: ScrollText },
   { id: 'diario', label: 'Diário digital', icon: BookOpen },
-  { id: 'atividades', label: 'Atividades da turma', icon: BookOpen },
+  { id: 'atividades', label: 'Atividades da turma', icon: ClipboardList },
   { id: 'declaracao', label: 'Declaração', icon: Newspaper },
 ];
 
@@ -75,43 +76,6 @@ const DIARIO_ITENS: { id: DiarioAba; label: string }[] = [
   { id: 'avaliacao', label: 'Avaliação' },
   { id: 'frequencia', label: 'Frequência' },
 ];
-
-const MOTIVOS_ALUNO: { Icon: LucideIcon; top: string; left: string; rot: number; size: number }[] = [
-  { Icon: BookOpen, top: '7%', left: '4%', rot: -16, size: 54 },
-  { Icon: Pencil, top: '22%', left: '14%', rot: 24, size: 42 },
-  { Icon: Globe, top: '16%', left: '16%', rot: -8, size: 46 },
-  { Icon: Calculator, top: '34%', left: '40%', rot: 12, size: 40 },
-  { Icon: FlaskConical, top: '40%', left: '70%', rot: -20, size: 46 },
-  { Icon: Ruler, top: '18%', left: '84%', rot: 32, size: 44 },
-  { Icon: Atom, top: '12%', left: '93%', rot: -10, size: 46 },
-  { Icon: Music, top: '30%', left: '88%', rot: 18, size: 40 },
-  { Icon: GraduationCap, top: '46%', left: '6%', rot: -12, size: 52 },
-  { Icon: Apple, top: '58%', left: '18%', rot: 14, size: 38 },
-  { Icon: Palette, top: '70%', left: '8%', rot: -22, size: 44 },
-  { Icon: Lightbulb, top: '78%', left: '24%', rot: 8, size: 42 },
-  { Icon: Microscope, top: '48%', left: '84%', rot: -14, size: 48 },
-  { Icon: Bus, top: '64%', left: '90%', rot: 10, size: 46 },
-  { Icon: Backpack, top: '80%', left: '78%', rot: -8, size: 44 },
-  { Icon: Clock, top: '84%', left: '58%', rot: 16, size: 40 },
-  { Icon: Shapes, top: '72%', left: '46%', rot: -18, size: 42 },
-  { Icon: Heart, top: '86%', left: '38%', rot: 12, size: 36 },
-  { Icon: Star, top: '62%', left: '30%', rot: -20, size: 34 },
-  { Icon: BookOpen, top: '50%', left: '52%', rot: 20, size: 46 },
-];
-
-function AlunoMotifs() {
-  return (
-    <div className="aluno-motifs" aria-hidden="true">
-      {MOTIVOS_ALUNO.map((item, index) => (
-        <item.Icon
-          key={index}
-          strokeWidth={1.25}
-          style={{ top: item.top, left: item.left, width: item.size, height: item.size, transform: `rotate(${item.rot}deg)` }}
-        />
-      ))}
-    </div>
-  );
-}
 
 export default function PortalAluno() {
   const { user, logout } = useAuth();
@@ -395,8 +359,13 @@ export default function PortalAluno() {
   if (loading) {
     return (
       <div className="aluno-shell">
-        <div className="aluno-stage aluno-stage-loading">
-          <Loader2 className="w-8 h-8 text-[var(--dd-primary)] animate-spin" />
+        <div className="mx-auto w-full max-w-4xl space-y-6 p-6 sm:p-10">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-8 w-40 rounded-xl" />
+            <Skeleton className="h-10 w-36 rounded-full" />
+          </div>
+          <Skeleton className="h-14 w-full rounded-2xl" />
+          <Skeleton className="h-56 w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -465,7 +434,6 @@ export default function PortalAluno() {
       <div className="aluno-accent" />
 
       <div className="aluno-stage">
-        <AlunoMotifs />
         <nav className={`aluno-nav no-print${menuDiarioAberto ? ' is-menu-open' : ''}`} aria-label="Seções do portal do aluno">
           {SECOES_ALUNO.map(item => (
             item.id === 'diario' ? (

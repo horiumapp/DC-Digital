@@ -149,7 +149,7 @@ export default function HistoricoTab({ aluno }: HistoricoTabProps) {
     <div className="aluno-historico">
       <div className="aluno-historico-toolbar no-print">
         <div>
-          <span className="portal-eyebrow">TRAJETÓRIA ESCOLAR</span>
+          <span className="block text-xs font-medium text-[var(--dd-ink-subtle)]">Trajetória escolar</span>
           <h2>Histórico escolar</h2>
         </div>
         <button type="button" className="portal-button" onClick={() => void baixarPdf()} disabled={anos.length === 0 || gerandoPdf}>

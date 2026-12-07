@@ -100,53 +100,91 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end gap-3 no-print">
+      <div className="no-print flex justify-end gap-3">
         <button
           type="button"
           onClick={() => void salvarPdf()}
           disabled={gerandoPdf}
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--dd-primary)] border border-[var(--dd-primary)] rounded-xl text-sm font-bold text-white hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
+          className="dd-btn-primary h-9 gap-2 px-4 text-xs"
         >
-          <Download className="w-4 h-4" /> {gerandoPdf ? 'Gerando PDF…' : 'Salvar PDF'}
+          <Download className="h-4 w-4" /> {gerandoPdf ? 'Gerando PDF…' : 'Salvar PDF'}
         </button>
       </div>
-      {erroPdf && <p className="text-sm font-semibold text-rose-700 no-print">{erroPdf}</p>}
+      {erroPdf && <p className="no-print text-sm font-semibold text-[var(--dd-danger)]">{erroPdf}</p>}
 
-      <section className="boletim-mobile-view md:hidden space-y-4" aria-label="Boletim resumido">
-        <div className="rounded-2xl bg-[var(--dd-primary)] p-5 text-white shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-200">Boletim individual</p>
-          <h2 className="mt-1 text-lg font-black uppercase leading-tight">{alunoData.nome}</h2>
-          <p className="mt-2 text-sm text-blue-100">{alunoData.turma_nome} · {alunoData.turma_turno.toUpperCase()}</p>
+      <section className="boletim-mobile-view space-y-4 md:hidden" aria-label="Boletim resumido">
+        <div className="rounded-2xl bg-[var(--dd-primary-solid)] p-5 text-[var(--dd-primary-fg)] shadow-sm">
+          <p className="text-xs font-medium opacity-80">Boletim individual</p>
+          <h2 className="mt-1 text-lg font-bold uppercase leading-tight">{alunoData.nome}</h2>
+          <p className="mt-1.5 text-sm opacity-90">{alunoData.turma_nome} · {alunoData.turma_turno.toUpperCase()}</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
-          <div><p className="text-xs font-bold uppercase text-slate-400">Escola</p><p className="mt-1 font-bold text-slate-700">{alunoData.escola_nome}</p></div>
-          <div><p className="text-xs font-bold uppercase text-slate-400">Matrícula</p><p className="mt-1 font-bold text-slate-700">{alunoData.matricula}</p></div>
-          <div><p className="text-xs font-bold uppercase text-slate-400">Ano letivo</p><p className="mt-1 font-bold text-slate-700">{alunoData.turma_ano}</p></div>
-          <div><p className="text-xs font-bold uppercase text-slate-400">Total de faltas</p><p className="mt-1 text-lg font-black text-slate-800">{frequencias.filter(f => f.status === 'F' || f.status === 'Ausente' || f.status === 'FJ').length}</p></div>
+        <div className="dd-card grid grid-cols-2 gap-3 p-4 text-sm">
+          <div>
+            <p className="text-xs font-medium text-[var(--dd-ink-subtle)]">Escola</p>
+            <p className="mt-0.5 font-semibold text-[var(--dd-ink)]">{alunoData.escola_nome}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-[var(--dd-ink-subtle)]">Matrícula</p>
+            <p className="mt-0.5 font-mono text-xs font-semibold dd-tabular text-[var(--dd-ink)]">{alunoData.matricula}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-[var(--dd-ink-subtle)]">Ano letivo</p>
+            <p className="mt-0.5 font-semibold dd-tabular text-[var(--dd-ink)]">{alunoData.turma_ano}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium text-[var(--dd-ink-subtle)]">Total de faltas</p>
+            <p className="mt-0.5 text-lg font-bold dd-tabular text-[var(--dd-ink)]">
+              {frequencias.filter(f => f.status === 'F' || f.status === 'Ausente' || f.status === 'FJ').length}
+            </p>
+          </div>
         </div>
         <div className="space-y-3">
-          <h3 className="px-1 text-base font-black text-slate-800">Notas e frequência</h3>
+          <h3 className="px-1 text-base font-semibold text-[var(--dd-ink)]">Notas e frequência</h3>
           {resumoDisciplinas.length > 0 ? resumoDisciplinas.map(resumo => (
-            <article key={resumo.disciplina} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex items-start justify-between gap-3 bg-slate-50 px-4 py-3">
-                <h4 className="text-sm font-black uppercase text-slate-800">{resumo.disciplina}</h4>
-                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-black ${resumo.total !== null ? `text-white ${classeElipseNota(resumo.total, 100)}` : 'bg-slate-200 text-slate-500'}`}>Total {resumo.total !== null ? resumo.total.toFixed(1) : '—'}</span>
+            <article key={resumo.disciplina} className="dd-card overflow-hidden">
+              <div className="flex items-start justify-between gap-3 bg-[var(--dd-surface-alt)] px-4 py-3">
+                <h4 className="text-sm font-semibold uppercase text-[var(--dd-ink)]">{resumo.disciplina}</h4>
+                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold dd-tabular ${
+                  resumo.total !== null
+                    ? `text-white ${classeElipseNota(resumo.total, 100)}`
+                    : 'bg-[var(--dd-border)] text-[var(--dd-ink-muted)]'
+                }`}>
+                  Total {resumo.total !== null ? resumo.total.toFixed(1) : '—'}
+                </span>
               </div>
-              <div className="grid grid-cols-2 gap-px bg-slate-200">
+              <div className="grid grid-cols-2 gap-px bg-[var(--dd-border)]">
                 {resumo.resultadosBimestres.map(resultado => (
-                  <div key={resultado.bimestre} className="bg-white px-3 py-3">
-                    <p className="text-xs font-black uppercase text-slate-400">{resultado.bimestre} bimestre</p>
-                    <div className="mt-2 flex items-end justify-between gap-2"><span><span className="block text-[11px] font-bold uppercase text-slate-400">Nota</span><strong className={`text-lg ${resultado.nota !== null ? classeTextoNota(resultado.nota, limitePontosBimestre(resultado.bimestre)) : 'text-slate-800'}`}>{resultado.nota !== null ? resultado.nota.toFixed(1) : '—'}</strong></span><span className="text-right"><span className="block text-[11px] font-bold uppercase text-slate-400">Faltas</span><strong className="text-lg text-slate-800">{resultado.faltas || '—'}</strong></span></div>
+                  <div key={resultado.bimestre} className="bg-[var(--dd-surface)] px-3 py-3">
+                    <p className="text-xs font-medium text-[var(--dd-ink-subtle)]">{resultado.bimestre} bimestre</p>
+                    <div className="mt-1.5 flex items-end justify-between gap-2">
+                      <span>
+                        <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Nota</span>
+                        <strong className={`text-lg dd-tabular ${resultado.nota !== null ? classeTextoNota(resultado.nota, limitePontosBimestre(resultado.bimestre)) : 'text-[var(--dd-ink)]'}`}>
+                          {resultado.nota !== null ? resultado.nota.toFixed(1) : '—'}
+                        </strong>
+                      </span>
+                      <span className="text-right">
+                        <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Faltas</span>
+                        <strong className="text-lg dd-tabular text-[var(--dd-ink)]">{resultado.faltas || '—'}</strong>
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
-              <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm"><span className="font-bold text-slate-500">Faltas no componente</span><strong className="text-slate-800">{resumo.faltas}</strong></div>
+              <div className="flex items-center justify-between border-t border-[var(--dd-border)] px-4 py-3 text-sm">
+                <span className="font-medium text-[var(--dd-ink-muted)]">Faltas no componente</span>
+                <strong className="dd-tabular text-[var(--dd-ink)]">{resumo.faltas}</strong>
+              </div>
             </article>
-          )) : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm font-medium text-slate-500">Ainda não há notas ou frequências disponíveis.</div>}
+          )) : (
+            <div className="dd-card border-dashed p-6 text-center text-sm text-[var(--dd-ink-muted)]">
+              Ainda não há notas ou frequências disponíveis.
+            </div>
+          )}
         </div>
       </section>
 
-      <div className="boletim-oficial-host">
+      <div className="boletim-oficial-host overflow-x-auto pb-2">
         <BoletimDocumento
           id="boletim-view"
           alunoData={alunoData}

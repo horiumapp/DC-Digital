@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Calendar, CalendarCheck, ChevronDown, ChevronRight, Loader2, BarChart3 } from 'lucide-react';
+import { BookOpen, Calendar, CalendarCheck, ChevronDown, ChevronRight, BarChart3 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { classeElipseNota } from '../../utils/corNota';
 import type { FrequenciaBoletimItem, NotaBoletimItem } from '../boletim/BoletimDocumento';
 import type { AvaliacaoFrequencia } from '../../utils/regraFrequenciaLdb';
+import { EmptyPanel, Skeleton, StatusBadge, type Tone } from '../ui/UIPrimitives';
 
 export type DiarioAba = 'conteudo' | 'avaliacao' | 'frequencia';
 
@@ -32,11 +33,11 @@ const NOMES_MESES = [
   'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO',
 ];
 
-function getBimestreEstilo(bimestre: string) {
-  if (bimestre.startsWith('1')) return { badge: 'bg-sky-100 text-sky-700', rowBg: 'hover:bg-sky-50/40' };
-  if (bimestre.startsWith('2')) return { badge: 'bg-violet-100 text-violet-700', rowBg: 'hover:bg-violet-50/40' };
-  if (bimestre.startsWith('3')) return { badge: 'bg-amber-100 text-amber-700', rowBg: 'hover:bg-amber-50/40' };
-  return { badge: 'bg-emerald-100 text-emerald-700', rowBg: 'hover:bg-emerald-50/40' };
+function getBimestreTone(bimestre: string): Tone {
+  if (bimestre.startsWith('1')) return 'info';
+  if (bimestre.startsWith('2')) return 'primary';
+  if (bimestre.startsWith('3')) return 'warning';
+  return 'success';
 }
 
 function textoObjeto(raw: unknown): string {
@@ -181,10 +182,10 @@ export default function DiarioTab({
   };
 
   return (
-    <div className="aluno-diario">
+    <div className="aluno-diario space-y-5">
       <div className="aluno-diario-toolbar">
         <div>
-          <span className="portal-eyebrow">DIÁRIO DIGITAL</span>
+          <span className="block text-xs font-medium text-[var(--dd-ink-subtle)]">Diário digital</span>
           <h2>{tituloAba(aba)}</h2>
         </div>
       </div>
@@ -192,17 +193,18 @@ export default function DiarioTab({
       {aba === 'conteudo' && (
         <div className="aluno-diario-panel">
           {loadingConteudo ? (
-            <div className="aluno-diario-loading">
-              <Loader2 className="w-7 h-7 animate-spin text-[var(--dd-primary)]" />
-              <p>Carregando conteúdos…</p>
+            <div className="space-y-3 py-4">
+              <Skeleton className="h-14 w-full rounded-2xl" />
+              <Skeleton className="h-14 w-full rounded-2xl" />
             </div>
           ) : erroConteudo ? (
-            <p className="aluno-diario-erro">{erroConteudo}</p>
+            <p className="text-sm font-medium text-[var(--dd-danger)]">{erroConteudo}</p>
           ) : mesesConteudo.length === 0 ? (
-            <div className="aluno-diario-empty">
-              <BookOpen className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-              <p>Nenhum conteúdo ministrado registrado para a turma.</p>
-            </div>
+            <EmptyPanel
+              icon={<BookOpen className="h-5 w-5" />}
+              title="Nenhum conteúdo registrado"
+              description="Nenhum conteúdo ministrado registrado para a turma até o momento."
+            />
           ) : (
             <div className="space-y-3">
               {mesesConteudo.map(mesKey => {
@@ -215,47 +217,49 @@ export default function DiarioTab({
                     <button
                       type="button"
                       onClick={() => toggleConteudoMes(mesKey)}
-                      className={`w-full flex items-center justify-between p-4 bg-white border rounded-2xl transition-all hover:shadow-md ${
-                        aberto ? 'border-[#d9d0f5] shadow-sm ring-1 ring-[#efeaff]' : 'border-slate-100 hover:border-slate-200'
+                      className={`dd-card flex w-full items-center justify-between p-4 transition-colors ${
+                        aberto ? 'border-[var(--dd-primary)] bg-[var(--dd-surface-elevated)]' : 'hover:border-[var(--dd-border-strong)]'
                       }`}
                     >
-                      <div className="flex items-center gap-4">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${aberto ? 'bg-[var(--dd-primary)] text-white' : 'bg-slate-50 text-slate-400'}`}>
-                          <BookOpen className="w-5 h-5" />
+                      <div className="flex items-center gap-3.5">
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                          aberto ? 'bg-[var(--dd-primary-solid)] text-[var(--dd-primary-fg)]' : 'bg-[var(--dd-surface-alt)] text-[var(--dd-ink-muted)]'
+                        }`}>
+                          <BookOpen className="h-5 w-5" />
                         </div>
                         <div className="text-left">
-                          <h4 className="font-black text-[var(--dd-primary)] text-sm uppercase tracking-wider">{mesNome}</h4>
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">
+                          <h4 className="text-sm font-semibold text-[var(--dd-ink)]">{mesNome}</h4>
+                          <p className="mt-0.5 text-xs dd-tabular text-[var(--dd-ink-muted)]">
                             {itens.length.toString().padStart(2, '0')} registros
                           </p>
                         </div>
                       </div>
-                      <ChevronRight className={`w-5 h-5 transition-transform ${aberto ? 'rotate-90 text-[var(--dd-primary)]' : 'text-slate-300'}`} />
+                      <ChevronRight className={`h-5 w-5 transition-transform ${aberto ? 'rotate-90 text-[var(--dd-primary)]' : 'text-[var(--dd-ink-subtle)]'}`} />
                     </button>
                     {aberto && (
-                      <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
+                      <div className="dd-table-wrap">
                         <div className="overflow-x-auto">
-                          <table className="w-full">
-                            <thead className="bg-[#faf8ff]">
+                          <table className="dd-table w-full text-left">
+                            <thead>
                               <tr>
-                                <th className="px-5 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Data</th>
-                                <th className="px-5 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Tempo</th>
-                                <th className="px-5 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Disciplina</th>
-                                <th className="px-5 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Objeto / Conteúdo</th>
+                                <th>Data</th>
+                                <th>Tempo</th>
+                                <th>Disciplina</th>
+                                <th>Objeto / Conteúdo</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-50">
+                            <tbody>
                               {itens.map((item, i) => (
-                                <tr key={`${item.data}-${item.tempo}-${item.disciplina}-${i}`} className="hover:bg-slate-50/50">
-                                  <td className="px-5 py-3 text-sm font-medium text-slate-700 tabular-nums whitespace-nowrap">
+                                <tr key={`${item.data}-${item.tempo}-${item.disciplina}-${i}`}>
+                                  <td className="whitespace-nowrap font-medium dd-tabular text-[var(--dd-ink)]">
                                     {item.data ? new Date(`${item.data}T00:00:00`).toLocaleDateString('pt-BR') : '—'}
                                   </td>
-                                  <td className="px-5 py-3 text-sm text-slate-600">{item.tempo}</td>
-                                  <td className="px-5 py-3 text-sm font-semibold text-slate-700">{item.disciplina}</td>
-                                  <td className="px-5 py-3 text-sm text-slate-600">
+                                  <td className="text-[var(--dd-ink-muted)]">{item.tempo}</td>
+                                  <td className="font-semibold text-[var(--dd-ink)]">{item.disciplina}</td>
+                                  <td className="text-[var(--dd-ink-muted)]">
                                     {item.objetos.length > 0 ? item.objetos.join(' · ') : (item.descricao || '—')}
                                     {item.objetos.length > 0 && item.descricao ? (
-                                      <span className="block text-xs text-slate-400 mt-1">{item.descricao}</span>
+                                      <span className="mt-1 block text-xs text-[var(--dd-ink-subtle)]">{item.descricao}</span>
                                     ) : null}
                                   </td>
                                 </tr>
@@ -274,55 +278,52 @@ export default function DiarioTab({
       )}
 
       {aba === 'avaliacao' && (
-        <div className="aluno-diario-panel space-y-4">
+        <div className="aluno-diario-panel space-y-3">
           {Object.keys(notasPorDisciplina).length > 0 ? (
             Object.entries(notasPorDisciplina).map(([disciplina, notasDisc]) => {
               const aberta = expandedDisciplinas.has(disciplina);
               return (
-                <div key={disciplina} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                <div key={disciplina} className="dd-card overflow-hidden">
                   <button
                     type="button"
                     onClick={() => toggleDisciplina(disciplina)}
                     aria-expanded={aberta}
-                    className={`w-full px-5 py-4 bg-gradient-to-r from-[#f7f4ff] to-white flex items-center justify-between gap-3 cursor-pointer text-left ${aberta ? 'border-b border-slate-100' : ''}`}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 bg-[var(--dd-surface-alt)] px-5 py-4 text-left ${aberta ? 'border-b border-[var(--dd-border)]' : ''}`}
                   >
-                    <span className="flex items-center gap-3 min-w-0">
-                      <BookOpen className="w-5 h-5 text-[var(--dd-primary)] shrink-0" />
-                      <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">{disciplina}</h3>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                        {notasDisc.length} {notasDisc.length === 1 ? 'nota' : 'notas'}
-                      </span>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <BookOpen className="h-4 w-4 shrink-0 text-[var(--dd-primary)]" />
+                      <h3 className="truncate text-sm font-semibold text-[var(--dd-ink)]">{disciplina}</h3>
+                      <StatusBadge tone="neutral">
+                        <span className="dd-tabular">{notasDisc.length} {notasDisc.length === 1 ? 'nota' : 'notas'}</span>
+                      </StatusBadge>
                     </span>
-                    <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${aberta ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--dd-ink-subtle)] transition-transform ${aberta ? 'rotate-180' : ''}`} />
                   </button>
                   {aberta && (
-                    <div className="p-4">
-                      <table className="w-full">
+                    <div className="overflow-x-auto p-3 sm:p-4">
+                      <table className="dd-table w-full text-left">
                         <thead>
                           <tr>
-                            <th className="text-left text-[10px] font-black text-slate-400 uppercase tracking-widest pb-3 px-3">Avaliação</th>
-                            <th className="text-left text-[10px] font-black text-slate-400 uppercase tracking-widest pb-3 px-3">Bimestre</th>
-                            <th className="text-right text-[10px] font-black text-slate-400 uppercase tracking-widest pb-3 px-3">Nota</th>
+                            <th>Avaliação</th>
+                            <th>Bimestre</th>
+                            <th className="text-right">Nota</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {notasDisc.map((nota, i) => {
-                            const estilo = getBimestreEstilo(nota.bimestre);
-                            return (
-                              <tr key={i} className={`group transition-colors ${estilo.rowBg}`}>
-                                <td className="py-2.5 px-3 text-sm font-semibold text-slate-700">{nota.tipo}</td>
-                                <td className="py-2.5 px-3">
-                                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-md ${estilo.badge}`}>{nota.bimestre}</span>
-                                </td>
-                                <td className="py-2.5 px-3 text-right">
-                                  <span className={`inline-flex min-w-[44px] justify-center text-white text-sm font-black px-2.5 py-0.5 rounded-full ${classeElipseNota(nota.valor, nota.valor_maximo)}`}>
-                                    {nota.valor.toFixed(1)}
-                                  </span>
-                                  <span className="text-[10px] text-slate-400 font-medium"> / {nota.valor_maximo}</span>
-                                </td>
-                              </tr>
-                            );
-                          })}
+                        <tbody>
+                          {notasDisc.map((nota, i) => (
+                            <tr key={i}>
+                              <td className="font-medium text-[var(--dd-ink)]">{nota.tipo}</td>
+                              <td>
+                                <StatusBadge tone={getBimestreTone(nota.bimestre)}>{nota.bimestre}</StatusBadge>
+                              </td>
+                              <td className="text-right">
+                                <span className={`inline-flex min-w-[44px] justify-center rounded-full px-2.5 py-0.5 text-xs font-bold text-white dd-tabular ${classeElipseNota(nota.valor, nota.valor_maximo)}`}>
+                                  {nota.valor.toFixed(1)}
+                                </span>
+                                <span className="ml-1 text-xs dd-tabular text-[var(--dd-ink-subtle)]"> / {nota.valor_maximo}</span>
+                              </td>
+                            </tr>
+                          ))}
                         </tbody>
                       </table>
                     </div>
@@ -331,38 +332,67 @@ export default function DiarioTab({
               );
             })
           ) : (
-            <div className="aluno-diario-empty">
-              <BarChart3 className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-              <p>Nenhuma avaliação lançada ainda.</p>
-            </div>
+            <EmptyPanel
+              icon={<BarChart3 className="h-5 w-5" />}
+              title="Nenhuma avaliação lançada"
+              description="As notas lançadas pelos professores aparecerão aqui."
+            />
           )}
         </div>
       )}
 
       {aba === 'frequencia' && (
-        <div className="aluno-diario-panel space-y-4">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total</span>
-              <p className="text-2xl font-black text-slate-800 mt-1">{totalAulas}</p>
+        <div className="aluno-diario-panel space-y-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <div className="dd-card p-4 text-center">
+              <span className="text-xs font-medium text-[var(--dd-ink-subtle)]">Total</span>
+              <p className="mt-1 text-2xl font-bold dd-tabular text-[var(--dd-ink)]">{totalAulas}</p>
             </div>
-            <div className="bg-emerald-50 rounded-2xl border border-emerald-100 p-4 text-center">
-              <span className="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Presenças</span>
-              <p className="text-2xl font-black text-emerald-600 mt-1">{presencas}</p>
+            <div className="rounded-2xl border border-[var(--dd-success)]/30 bg-[var(--dd-success-soft)] p-4 text-center">
+              <span className="text-xs font-medium text-[var(--dd-success)]">Presenças</span>
+              <p className="mt-1 text-2xl font-bold dd-tabular text-[var(--dd-success)]">{presencas}</p>
             </div>
-            <div className="bg-red-50 rounded-2xl border border-red-100 p-4 text-center">
-              <span className="text-[10px] font-black text-red-400 uppercase tracking-widest">Faltas</span>
-              <p className="text-2xl font-black text-red-500 mt-1">{faltas}</p>
+            <div className="rounded-2xl border border-[var(--dd-danger)]/30 bg-[var(--dd-danger-soft)] p-4 text-center">
+              <span className="text-xs font-medium text-[var(--dd-danger)]">Faltas</span>
+              <p className="mt-1 text-2xl font-bold dd-tabular text-[var(--dd-danger)]">{faltas}</p>
             </div>
-            <div className="bg-amber-50 rounded-2xl border border-amber-100 p-4 text-center">
-              <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Justificadas</span>
-              <p className="text-2xl font-black text-amber-600 mt-1">{faltasJustificadas}</p>
+            <div className="rounded-2xl border border-[var(--dd-warning)]/30 bg-[var(--dd-warning-soft)] p-4 text-center">
+              <span className="text-xs font-medium text-[var(--dd-warning)]">Justificadas</span>
+              <p className="mt-1 text-2xl font-bold dd-tabular text-[var(--dd-warning)]">{faltasJustificadas}</p>
             </div>
-            <div className={`rounded-2xl border p-4 text-center ${!avaliacaoFrequencia.calculada ? 'bg-slate-50 border-slate-200' : frequenciaEmAlerta ? 'bg-orange-50 border-orange-100' : 'bg-[#efeaff] border-[#e4defa]'}`}>
-              <span className={`text-[10px] font-black uppercase tracking-widest ${!avaliacaoFrequencia.calculada ? 'text-slate-400' : frequenciaEmAlerta ? 'text-orange-500' : 'text-[var(--dd-primary)]'}`}>Frequência</span>
-              <p className={`text-2xl font-black mt-1 ${!avaliacaoFrequencia.calculada ? 'text-slate-500 text-sm' : frequenciaEmAlerta ? 'text-orange-600' : 'text-[var(--dd-primary)]'}`}>{avaliacaoFrequencia.frequenciaExibicao}</p>
-              {avaliacaoFrequencia.alerta && <p className="mt-2 text-[10px] font-bold leading-snug text-orange-700">{avaliacaoFrequencia.alerta}</p>}
-              {avaliacaoFrequencia.calculada && <p className="mt-2 text-[10px] font-bold text-slate-400">Ausência {avaliacaoFrequencia.ausenciaExibicao}</p>}
+            <div className={`col-span-2 rounded-2xl border p-4 text-center md:col-span-1 ${
+              !avaliacaoFrequencia.calculada
+                ? 'border-[var(--dd-border)] bg-[var(--dd-surface-alt)]'
+                : frequenciaEmAlerta
+                  ? 'border-[var(--dd-warning)]/30 bg-[var(--dd-warning-soft)]'
+                  : 'border-[var(--dd-primary)]/30 bg-[var(--dd-primary-soft)]'
+            }`}>
+              <span className={`text-xs font-medium ${
+                !avaliacaoFrequencia.calculada
+                  ? 'text-[var(--dd-ink-subtle)]'
+                  : frequenciaEmAlerta
+                    ? 'text-[var(--dd-warning)]'
+                    : 'text-[var(--dd-primary)]'
+              }`}>
+                Frequência
+              </span>
+              <p className={`mt-1 font-bold dd-tabular ${
+                !avaliacaoFrequencia.calculada
+                  ? 'text-sm text-[var(--dd-ink-muted)]'
+                  : frequenciaEmAlerta
+                    ? 'text-2xl text-[var(--dd-warning)]'
+                    : 'text-2xl text-[var(--dd-primary)]'
+              }`}>
+                {avaliacaoFrequencia.frequenciaExibicao}
+              </p>
+              {avaliacaoFrequencia.alerta && (
+                <p className="mt-1.5 text-[11px] font-medium leading-snug text-[var(--dd-warning)]">{avaliacaoFrequencia.alerta}</p>
+              )}
+              {avaliacaoFrequencia.calculada && (
+                <p className="mt-1.5 text-[11px] font-medium dd-tabular text-[var(--dd-ink-subtle)]">
+                  Ausência {avaliacaoFrequencia.ausenciaExibicao}
+                </p>
+              )}
             </div>
           </div>
 
@@ -381,63 +411,67 @@ export default function DiarioTab({
                     <button
                       type="button"
                       onClick={() => toggleMonth(mesKey)}
-                      className={`w-full flex items-center justify-between p-4 bg-white border rounded-2xl transition-all hover:shadow-md ${
-                        isExpanded ? 'border-[#d9d0f5] shadow-sm ring-1 ring-[#efeaff]' : 'border-slate-100 hover:border-slate-200'
+                      className={`dd-card flex w-full items-center justify-between p-4 transition-colors ${
+                        isExpanded ? 'border-[var(--dd-primary)] bg-[var(--dd-surface-elevated)]' : 'hover:border-[var(--dd-border-strong)]'
                       }`}
                     >
-                      <div className="flex items-center gap-4">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isExpanded ? 'bg-[var(--dd-primary)] text-white' : 'bg-slate-50 text-slate-400'}`}>
-                          <Calendar className="w-5 h-5" />
+                      <div className="flex items-center gap-3.5">
+                        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                          isExpanded ? 'bg-[var(--dd-primary-solid)] text-[var(--dd-primary-fg)]' : 'bg-[var(--dd-surface-alt)] text-[var(--dd-ink-muted)]'
+                        }`}>
+                          <Calendar className="h-5 w-5" />
                         </div>
                         <div className="text-left">
-                          <h4 className="font-black text-[var(--dd-primary)] text-sm uppercase tracking-wider">{mesNome}</h4>
-                          <p className="text-[10px] font-bold uppercase tracking-widest mt-0.5 flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[var(--dd-primary)]">{freqsDoMes.length.toString().padStart(2, '0')} Aulas</span>
-                            <span className="text-slate-300">•</span>
-                            <span className="text-emerald-500">{presencasMes.toString().padStart(2, '0')} Presenças</span>
-                            <span className="text-slate-300">•</span>
-                            <span className="text-red-400">{faltasMes.toString().padStart(2, '0')} Faltas</span>
+                          <h4 className="text-sm font-semibold text-[var(--dd-ink)]">{mesNome}</h4>
+                          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs dd-tabular">
+                            <span className="font-medium text-[var(--dd-primary)]">{freqsDoMes.length.toString().padStart(2, '0')} aulas</span>
+                            <span className="text-[var(--dd-ink-subtle)]">·</span>
+                            <span className="font-medium text-[var(--dd-success)]">{presencasMes.toString().padStart(2, '0')} presenças</span>
+                            <span className="text-[var(--dd-ink-subtle)]">·</span>
+                            <span className="font-medium text-[var(--dd-danger)]">{faltasMes.toString().padStart(2, '0')} faltas</span>
                             {justificadasMes > 0 && (
                               <>
-                                <span className="text-slate-300">•</span>
-                                <span className="text-amber-500">{justificadasMes.toString().padStart(2, '0')} Justificadas</span>
+                                <span className="text-[var(--dd-ink-subtle)]">·</span>
+                                <span className="font-medium text-[var(--dd-warning)]">{justificadasMes.toString().padStart(2, '0')} justificadas</span>
                               </>
                             )}
                           </p>
                         </div>
                       </div>
-                      <ChevronRight className={`w-5 h-5 transition-transform ${isExpanded ? 'rotate-90 text-[var(--dd-primary)]' : 'text-slate-300'}`} />
+                      <ChevronRight className={`h-5 w-5 shrink-0 transition-transform ${isExpanded ? 'rotate-90 text-[var(--dd-primary)]' : 'text-[var(--dd-ink-subtle)]'}`} />
                     </button>
                     {isExpanded && (
-                      <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
+                      <div className="dd-table-wrap">
                         <div className="overflow-x-auto">
-                          <table className="w-full">
-                            <thead className="bg-[#faf8ff]">
+                          <table className="dd-table w-full text-left">
+                            <thead>
                               <tr>
-                                <th className="px-5 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Data</th>
-                                <th className="px-5 py-3 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Disciplina</th>
-                                <th className="px-5 py-3 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</th>
+                                <th>Data</th>
+                                <th>Disciplina</th>
+                                <th className="text-center">Status</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-50">
+                            <tbody>
                               {freqsDoMes.map((freq, i) => (
-                                <tr key={i} className="hover:bg-slate-50/50">
-                                  <td className="px-5 py-3 text-sm font-medium text-slate-700 tabular-nums">
+                                <tr key={i}>
+                                  <td className="font-medium dd-tabular text-[var(--dd-ink)]">
                                     {freq.data ? new Date(`${freq.data}T00:00:00`).toLocaleDateString('pt-BR') : '—'}
                                   </td>
-                                  <td className="px-5 py-3 text-sm font-medium text-slate-600">{freq.disciplina || '—'}</td>
-                                  <td className="px-5 py-3 text-center">
-                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${
-                                      freq.status === 'P'
-                                        ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                                        : freq.status === 'F'
-                                          ? 'bg-red-50 text-red-500 border-red-200'
-                                          : freq.status === 'FJ'
-                                            ? 'bg-amber-50 text-amber-600 border-amber-200'
-                                            : 'bg-slate-50 text-slate-400 border-slate-200'
-                                    }`}>
-                                      {freq.status || '-'}
-                                    </span>
+                                  <td className="text-[var(--dd-ink-muted)]">{freq.disciplina || '—'}</td>
+                                  <td className="text-center">
+                                    <StatusBadge
+                                      tone={
+                                        freq.status === 'P'
+                                          ? 'success'
+                                          : freq.status === 'F'
+                                            ? 'danger'
+                                            : freq.status === 'FJ'
+                                              ? 'warning'
+                                              : 'neutral'
+                                      }
+                                    >
+                                      {freq.status || '—'}
+                                    </StatusBadge>
                                   </td>
                                 </tr>
                               ))}
@@ -451,10 +485,11 @@ export default function DiarioTab({
               })}
             </div>
           ) : (
-            <div className="aluno-diario-empty">
-              <CalendarCheck className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-              <p>Nenhum registro de frequência encontrado.</p>
-            </div>
+            <EmptyPanel
+              icon={<CalendarCheck className="h-5 w-5" />}
+              title="Nenhum registro de frequência"
+              description="Os registros de chamada aparecerão aqui conforme as aulas forem lançadas."
+            />
           )}
         </div>
       )}

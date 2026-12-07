@@ -449,8 +449,6 @@ export default function RelatorioMedias() {
           </div>
         </div>
       )}
-
-      </div>
     </div>
   );
 }

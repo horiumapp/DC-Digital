@@ -211,7 +211,7 @@ export default function HorarioTab({ aluno }: HorarioTabProps) {
     <div className="aluno-horario">
       <div className="aluno-horario-toolbar no-print">
         <div>
-          <span className="portal-eyebrow">GRADE DA TURMA</span>
+          <span className="block text-xs font-medium text-[var(--dd-ink-subtle)]">Grade da turma</span>
           <h2>Horário escolar</h2>
         </div>
         <button type="button" className="portal-button" onClick={() => void baixarPdf()} disabled={gerandoPdf}>
