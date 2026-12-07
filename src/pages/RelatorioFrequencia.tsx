@@ -325,7 +325,7 @@ export default function RelatorioFrequencia() {
                   <select
                     value={selectedTurmaId}
                     onChange={(e) => setSelectedTurmaId(e.target.value)}
-                    className="dd-select h-10 pr-10 text-sm font-medium"
+                    className="dd-select appearance-none h-10 pr-10 text-sm font-medium"
                   >
                     {turmas.map(t => (
                       <option key={`${t.id}-${t.componente}`} value={`${t.id}|${t.componente}`}>
@@ -333,7 +333,7 @@ export default function RelatorioFrequencia() {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
                 </div>
               </div>
 
@@ -343,32 +343,35 @@ export default function RelatorioFrequencia() {
                   <select
                     value={opcaoFiltro}
                     onChange={(e) => setOpcaoFiltro(e.target.value)}
-                    className="dd-select h-10 pr-9 text-sm font-medium"
+                    className="dd-select appearance-none h-10 pr-9 text-sm font-medium"
                   >
                     <option value="Período">Período</option>
                     <option value="Mensal">Mensal</option>
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
                 </div>
               </div>
 
               <div className="space-y-1.5 md:col-span-4">
                 <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Período</label>
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <select
-                    value={periodoSelecionado}
-                    onChange={(e) => setPeriodoSelecionado(e.target.value)}
-                    className="dd-select h-10 min-w-0 flex-1 text-sm font-medium"
-                  >
-                    {opcaoFiltro === 'Período' ? (
-                      <>
-                        <option value="ANO LETIVO">Ano letivo</option>
-                        {APP_CONFIG.PERIODOS.filter(p => p.id.includes('BIMESTRE')).map(p => <option key={p.label} value={p.label}>{p.label}</option>)}
-                      </>
-                    ) : (
-                      ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'].map(m => <option key={m} value={m}>{m}</option>)
-                    )}
-                  </select>
+                  <div className="relative min-w-0 flex-1">
+                    <select
+                      value={periodoSelecionado}
+                      onChange={(e) => setPeriodoSelecionado(e.target.value)}
+                      className="dd-select appearance-none h-10 pr-9 text-sm font-medium"
+                    >
+                      {opcaoFiltro === 'Período' ? (
+                        <>
+                          <option value="ANO LETIVO">Ano letivo</option>
+                          {APP_CONFIG.PERIODOS.filter(p => p.id.includes('BIMESTRE')).map(p => <option key={p.label} value={p.label}>{p.label}</option>)}
+                        </>
+                      ) : (
+                        ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'].map(m => <option key={m} value={m}>{m}</option>)
+                      )}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
+                  </div>
                   <button
                     type="button"
                     onClick={handleExibir}

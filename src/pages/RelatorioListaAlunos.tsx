@@ -325,7 +325,7 @@ export default function RelatorioListaAlunos() {
                       id="filtro-turno"
                       value={turnoFiltro}
                       onChange={(e) => setTurnoFiltro(e.target.value)}
-                      className="dd-select h-10 pr-9 text-sm font-medium"
+                      className="dd-select appearance-none h-10 pr-9 text-sm font-medium"
                     >
                       <option value="">Todos os turnos</option>
                       {turnosDisponiveis.map((turno) => (
@@ -353,7 +353,7 @@ export default function RelatorioListaAlunos() {
                       setEscolaInfo(null);
                       setErroAlunos(null);
                     }}
-                    className="dd-select h-10 pl-9 pr-9 text-sm font-medium"
+                    className="dd-select appearance-none h-10 pl-9 pr-9 text-sm font-medium"
                   >
                     <option value="">Selecione a turma</option>
                     {turmasFiltradas.map((turma) => (

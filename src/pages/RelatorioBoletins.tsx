@@ -518,7 +518,7 @@ export default function RelatorioBoletins() {
                   value={selectedTurmaId}
                   onChange={(e) => handleMudarTurma(e.target.value)}
                   disabled={loadingTurmas || turmas.length === 0}
-                  className="dd-select h-10 pr-10 text-sm font-medium"
+                  className="dd-select appearance-none h-10 pr-10 text-sm font-medium"
                 >
                   {turmas.length === 0 ? (
                     <option value="">Nenhuma turma disponível</option>
@@ -530,7 +530,7 @@ export default function RelatorioBoletins() {
                     ))
                   )}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
               </div>
             </div>
 
@@ -544,7 +544,7 @@ export default function RelatorioBoletins() {
                   value={selectedAlunoId}
                   onChange={(e) => handleMudarAluno(e.target.value)}
                   disabled={loadingDados || boletins.length === 0}
-                  className="dd-select h-10 pr-10 text-sm font-medium"
+                  className="dd-select appearance-none h-10 pr-10 text-sm font-medium"
                 >
                   <option value="">
                     Turma completa em lote (Todos os {boletins.length} alunos)
@@ -555,7 +555,7 @@ export default function RelatorioBoletins() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
               </div>
             </div>
           </div>

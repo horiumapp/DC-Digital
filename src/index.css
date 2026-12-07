@@ -384,6 +384,18 @@ h1, h2, h3 {
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
+.dd-select.appearance-none {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: none;
+  padding-right: 2.5rem;
+}
+
+.dd-select.pl-9 {
+  padding-left: 2.25rem;
+}
+
 .dd-input::placeholder,
 .dd-textarea::placeholder {
   color: var(--dd-ink-muted);

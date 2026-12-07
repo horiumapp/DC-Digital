@@ -189,7 +189,7 @@ export default function RelatorioNotas() {
                   value={selectedTurma}
                   onChange={(e) => setSelectedTurma(e.target.value)}
                   disabled={loading}
-                  className="dd-select h-10 pr-10 text-sm font-medium"
+                  className="dd-select appearance-none h-10 pr-10 text-sm font-medium"
                 >
                   {loading ? (
                     <option>Carregando turmas...</option>
@@ -203,7 +203,7 @@ export default function RelatorioNotas() {
                     <option>Nenhuma turma encontrada</option>
                   )}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
               </div>
             </div>
 
@@ -213,13 +213,13 @@ export default function RelatorioNotas() {
                 <select
                   value={periodo}
                   onChange={(e) => setPeriodo(e.target.value)}
-                  className="dd-select h-10 pr-10 text-sm font-medium"
+                  className="dd-select appearance-none h-10 pr-10 text-sm font-medium"
                 >
                   {APP_CONFIG.PERIODOS.filter(p => !p.id.includes('SEMESTRE') && p.id !== 'ÚNICO').map(p => (
                     <option key={p.id} value={p.label}>{p.label}</option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
               </div>
             </div>
 

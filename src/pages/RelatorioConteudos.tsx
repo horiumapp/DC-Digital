@@ -347,12 +347,12 @@ export default function RelatorioConteudos() {
                 <select
                   value={opcaoFiltro}
                   onChange={(e) => setOpcaoFiltro(e.target.value)}
-                  className="dd-select h-10 pr-9 text-sm font-medium"
+                  className="dd-select appearance-none h-10 pr-9 text-sm font-medium"
                 >
                   <option value="Período">Período</option>
                   <option value="Mensal">Mensal</option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
               </div>
             </div>
 
@@ -362,7 +362,7 @@ export default function RelatorioConteudos() {
                 <select
                   value={periodoSelecionado}
                   onChange={(e) => setPeriodoSelecionado(e.target.value)}
-                  className="dd-select h-10 pr-9 text-sm font-medium"
+                  className="dd-select appearance-none h-10 pr-9 text-sm font-medium"
                 >
                   {opcaoFiltro === 'Período' ? (
                     APP_CONFIG.PERIODOS.filter(p => !p.id.includes('SEMESTRE') && p.id !== 'ÚNICO').map(p => (
@@ -385,7 +385,7 @@ export default function RelatorioConteudos() {
                     </>
                   )}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
               </div>
             </div>
 
