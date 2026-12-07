@@ -26,6 +26,7 @@ import { useToast } from '../../components/common/Toast';
 import { readAllRows } from '../../services/pagination';
 import { getEscolaLogo } from '../../utils/escolaUtils';
 import { translateSupabaseError } from '../../utils/supabaseErrors';
+import { EmptyPanel, Modal, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
 
 export interface ProfessorRow {
   id: string;
@@ -69,7 +70,7 @@ export default function TabProfessores() {
   const [professores, setProfessores] = useState<ProfessorRow[]>([]);
   const [escolas, setEscolas] = useState<EscolaOption[]>([]);
   const [selectedEscola, setSelectedEscola] = useState<EscolaOption | null>(null);
-  const [_loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   // Estado para o formulário inline
   const [inlineFormData, setInlineFormData] = useState({
@@ -644,116 +645,112 @@ export default function TabProfessores() {
     vinculo: string;
     status: string;
   }>[] = [
-    { header: 'Professor', accessor: (item) => <span className="font-semibold text-slate-800">{item.nome}</span> },
-    { header: 'E-mail', accessor: (item) => <span className="text-slate-600 font-mono text-xs">{item.email}</span> },
-    { header: 'Departamento', accessor: (item) => <span className="text-slate-600 text-xs font-medium">{item.departamento}</span> },
+    { header: 'Professor', accessor: (item) => <span className="font-semibold text-[var(--dd-ink)]">{item.nome}</span> },
+    { header: 'E-mail', accessor: (item) => <span className="font-mono text-xs text-[var(--dd-ink-muted)]">{item.email}</span> },
+    { header: 'Departamento', accessor: (item) => <span className="text-xs font-medium text-[var(--dd-ink-muted)]">{item.departamento}</span> },
     {
       header: 'Disciplinas',
       accessor: (item) => (
-        <span className="text-slate-500 text-xs">
+        <span className="text-xs text-[var(--dd-ink-subtle)]">
           {item.disciplinas.length > 0 ? item.disciplinas.join(', ') : 'Geral'}
         </span>
       )
     },
-    { header: 'Vínculo', accessor: (item) => <span className="text-slate-600 text-xs">{item.vinculo}</span> },
+    { header: 'Vínculo', accessor: (item) => <span className="text-xs text-[var(--dd-ink-muted)]">{item.vinculo}</span> },
     {
       header: 'Status',
       accessor: (item) => (
-        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${item.status === 'Inativo' ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
+        <StatusBadge tone={item.status === 'Inativo' ? 'danger' : 'success'}>
           {item.status || 'Ativo'}
-        </span>
+        </StatusBadge>
       )
     }
   ];
 
   return (
-    <div className="flex flex-col h-full bg-slate-50/50 overflow-hidden">
-      {/* Header */}
+    <div className="flex flex-col gap-6">
       {!selectedEscola ? (
-        <div className="p-6 flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 gap-4 bg-white shrink-0">
+        <div className="flex flex-col gap-4 border-b border-[var(--dd-border)] pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              Gerenciamento de Professores
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Selecione uma escola para gerenciar seu corpo docente.
+            <h3 className="text-base font-semibold text-[var(--dd-ink)]">
+              Gerenciamento de professores
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+              Selecione uma escola para gerenciar o corpo docente, horários e acessos.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative w-full sm:w-56">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="h-4 w-4 text-slate-400" />
-              </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full sm:w-60">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
               <input
                 type="text"
                 value={buscaProfessor}
                 onChange={(e) => setBuscaProfessor(e.target.value)}
                 placeholder="Filtrar escolas..."
-                className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-slate-50/50 transition-all font-medium"
+                className="dd-input h-9 pl-9 text-sm"
               />
             </div>
             <button
+              type="button"
               onClick={handleExportProfessores}
               disabled={professores.length === 0}
-              className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-4 py-2 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 h-[38px]"
+              className="dd-btn-secondary h-9 gap-2 px-3.5 text-xs"
               title="Exportar todos os professores cadastrados para CSV"
             >
-              <Download className="w-4 h-4 text-emerald-600" />
+              <Download className="h-3.5 w-3.5 text-[var(--dd-success)]" />
               Exportar CSV
             </button>
             <button
+              type="button"
               onClick={() => setIsImportModalOpen(true)}
-              className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 px-4 py-2 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-blue-200 shrink-0 h-[38px]"
+              className="dd-btn-secondary h-9 gap-2 px-3.5 text-xs"
               title="Importar professores em lote via CSV ou TXT"
             >
-              <Upload className="w-4 h-4 text-blue-600" />
+              <Upload className="h-3.5 w-3.5 text-[var(--dd-primary)]" />
               Importar TXT / Planilha
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col shrink-0">
-          {/* Banner */}
-          <div className="bg-[var(--dd-primary)] p-8 relative overflow-hidden">
-            <Users className="absolute -right-8 -bottom-8 w-48 h-48 text-white/5 pointer-events-none rotate-12" />
-            <div className="relative z-10 flex items-center justify-between">
-              <div className="flex items-center gap-5">
-                <button 
+        <div className="space-y-4">
+          <div className="dd-card p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+                <button
+                  type="button"
                   onClick={() => {
                     setSelectedEscola(null);
                     setBuscaProfessor('');
                   }}
-                  className={`p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all border border-white/10 ${
+                  className={`dd-btn-secondary h-10 w-10 shrink-0 p-0 ${
                     (user?.role === 'GESTOR' || user?.role === 'SECRETARIO') ? 'hidden' : ''
                   }`}
+                  aria-label="Voltar para a seleção de escolas"
                 >
-                  <ArrowLeft className="w-5 h-5" />
+                  <ArrowLeft className="h-4 w-4" />
                 </button>
-                <div>
-                  <div className="flex items-center gap-3">
-                    <User className="w-6 h-6 text-white/80" />
-                    <h1 className="text-2xl font-black text-white tracking-tight">Professores</h1>
-                  </div>
-                  <p className="text-blue-100/80 text-sm mt-1 font-bold italic">
-                    Cadastre o corpo docente e suas especialidades.
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold text-[var(--dd-ink)]">
+                    Professores — {selectedEscola.nome}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+                    Cadastre o corpo docente, alocações, horários e credenciais de acesso.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-6">
-                <div className="bg-white/10 border border-white/20 backdrop-blur-sm rounded-xl p-2.5 flex flex-col items-center justify-center min-w-[70px]">
-                  <span className="text-[7px] font-black text-blue-100 uppercase tracking-tighter">Total</span>
-                  <span className="text-xl font-black text-white leading-none mt-1">
+              <div className="flex items-center gap-3 self-start sm:self-center">
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3.5 py-2 text-center">
+                  <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Total</span>
+                  <span className="text-lg font-bold dd-tabular text-[var(--dd-ink)]">
                     {professoresDaEscola.length.toString().padStart(2, '0')}
                   </span>
                 </div>
-
-                {/* Logo da Escola */}
-                <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl p-2 border border-white/20 flex items-center justify-center overflow-hidden group hover:bg-white transition-all duration-300 shadow-2xl">
-                  <img 
-                    src={getEscolaLogo(selectedEscola)} 
-                    alt="Logo Escola" 
-                    className="max-w-full max-h-full object-contain filter drop-shadow-md" 
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1">
+                  <img
+                    src={getEscolaLogo(selectedEscola)}
+                    alt={`Logo ${selectedEscola.nome}`}
+                    className="max-h-full max-w-full object-contain"
                     onError={(e) => {
                       if (!e.currentTarget.src.endsWith('/semed.png')) {
                         e.currentTarget.src = '/semed.png';
@@ -765,300 +762,336 @@ export default function TabProfessores() {
             </div>
           </div>
 
-          {/* Form Inline (Image 1 style) */}
-          <div className="px-8 -mt-6 relative z-20 mb-6">
-            <div className="bg-white p-6 rounded-2xl shadow-xl shadow-blue-900/5 border border-slate-100 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-                {/* Nome */}
-                <div className="space-y-2 lg:col-span-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Nome</label>
-                  <input
-                    type="text"
-                    value={inlineFormData.nome}
-                    onChange={(e) => setInlineFormData({...inlineFormData, nome: e.target.value})}
-                    placeholder="Nome Completo"
-                    className="block w-full px-4 py-3 border border-slate-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] bg-slate-50/30 transition-all font-bold text-[var(--dd-primary)]"
-                  />
-                </div>
-                {/* E-mail */}
-                <div className="space-y-2 lg:col-span-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">E-MAIL (OPCIONAL)</label>
-                  <input
-                    type="email"
-                    value={inlineFormData.email}
-                    onChange={(e) => setInlineFormData({...inlineFormData, email: e.target.value})}
-                    placeholder="E-mail de acesso"
-                    className="block w-full px-4 py-3 border border-slate-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] bg-slate-50/30 transition-all font-bold text-[var(--dd-primary)]"
-                  />
-                  <p className="text-[10px] text-slate-400 font-medium ml-1">
-                    Ao preencher, a conta é criada com uma senha temporária, exibida uma única vez.
-                  </p>
-                </div>
-                {/* Departamento */}
-                <div className="space-y-2 lg:col-span-1">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">DEPARTAMENTO</label>
-                  <select
-                    value={inlineFormData.departamento}
-                    onChange={(e) => setInlineFormData({...inlineFormData, departamento: e.target.value})}
-                    className="block w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] bg-slate-50/30 transition-all font-bold text-[var(--dd-primary)] appearance-none"
-                  >
-                    {DEPARTAMENTOS.map(d => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                </div>
+          <div className="dd-card space-y-5 p-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+              <div className="space-y-1.5 lg:col-span-2">
+                <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Nome completo</label>
+                <input
+                  type="text"
+                  value={inlineFormData.nome}
+                  onChange={(e) => setInlineFormData({ ...inlineFormData, nome: e.target.value })}
+                  placeholder="Nome completo do docente"
+                  className="dd-input h-10 text-sm"
+                />
               </div>
+              <div className="space-y-1.5 lg:col-span-2">
+                <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">E-mail (opcional)</label>
+                <input
+                  type="email"
+                  value={inlineFormData.email}
+                  onChange={(e) => setInlineFormData({ ...inlineFormData, email: e.target.value })}
+                  placeholder="E-mail de acesso"
+                  className="dd-input h-10 text-sm"
+                />
+                <p className="text-[11px] text-[var(--dd-ink-subtle)]">
+                  Ao preencher, a conta é criada com senha temporária exibida uma única vez.
+                </p>
+              </div>
+              <div className="space-y-1.5 lg:col-span-1">
+                <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Departamento</label>
+                <select
+                  value={inlineFormData.departamento}
+                  onChange={(e) => setInlineFormData({ ...inlineFormData, departamento: e.target.value })}
+                  className="dd-select h-10 text-sm"
+                >
+                  {DEPARTAMENTOS.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+            </div>
 
-              {/* Disciplinas */}
-              <div className="space-y-3">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Disciplinas</label>
-                <div className="flex flex-wrap gap-2 items-center">
-                  {Array.from(new Set([...DISCIPLINAS, ...inlineFormData.disciplinas])).map(disc => {
-                    const isSelected = inlineFormData.disciplinas.includes(disc);
-                    return (
-                      <button
-                        key={disc}
-                        type="button"
-                        onClick={() => toggleDisciplinaInline(disc)}
-                        className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-[9px] font-bold tracking-wider transition-all border ${
-                          isSelected 
-                            ? 'bg-[var(--dd-primary)] border-[var(--dd-primary)] text-white shadow-md' 
-                            : 'bg-white border-slate-100 text-slate-400 hover:border-[var(--dd-primary)]/30'
-                        }`}
-                      >
-                        <div className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-[#eef2ff]'}`} />
-                        {disc}
-                      </button>
-                    );
-                  })}
-                  
-                  {showNovaDisciplinaInline ? (
-                    <div className="flex items-center gap-1">
-                      <input 
-                        type="text" 
-                        value={novaDisciplinaInline}
-                        onChange={(e) => setNovaDisciplinaInline(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomDisciplinaInline(); } }}
-                        placeholder="Nova disciplina..."
-                        className="px-3 py-1.5 w-32 rounded-full text-[10px] font-bold border border-blue-300 focus:outline-none focus:ring-1 focus:ring-blue-600 bg-white"
-                        autoFocus
-                      />
-                      <button onClick={handleAddCustomDisciplinaInline} type="button" className="p-1.5 rounded-full bg-[var(--dd-primary)] text-white hover:bg-blue-800 transition-colors">
-                        <Plus className="w-3 h-3" />
-                      </button>
-                      <button onClick={() => { setShowNovaDisciplinaInline(false); setNovaDisciplinaInline(''); }} type="button" className="p-1.5 rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300 transition-colors">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ) : (
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Disciplinas</label>
+              <div className="flex flex-wrap items-center gap-2">
+                {Array.from(new Set([...DISCIPLINAS, ...inlineFormData.disciplinas])).map(disc => {
+                  const isSelected = inlineFormData.disciplinas.includes(disc);
+                  return (
                     <button
-                      onClick={() => setShowNovaDisciplinaInline(true)}
+                      key={disc}
                       type="button"
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[9px] font-bold tracking-wider transition-all border border-dashed border-slate-300 text-slate-500 hover:text-[var(--dd-primary)] hover:border-[var(--dd-primary)]/50 bg-slate-50 hover:bg-blue-50"
+                      onClick={() => toggleDisciplinaInline(disc)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                        isSelected
+                          ? 'border-[var(--dd-primary)] bg-[var(--dd-primary-solid)] text-[var(--dd-primary-fg)]'
+                          : 'border-[var(--dd-border)] bg-[var(--dd-surface-alt)] text-[var(--dd-ink-muted)] hover:border-[var(--dd-primary)]/40 hover:text-[var(--dd-ink)]'
+                      }`}
                     >
-                      <Plus className="w-3 h-3" />
-                      ADICIONAR
+                      <span className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-current' : 'bg-[var(--dd-primary)]'}`} />
+                      {disc}
                     </button>
-                  )}
-                </div>
-              </div>
+                  );
+                })}
 
-              {/* Botões */}
-              <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
-                <button 
-                  onClick={handleInlineSubmit}
-                  className="flex-1 w-full sm:w-auto bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white py-3.5 px-6 rounded-xl font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[var(--dd-primary)]/20 active:scale-[0.98] min-h-[46px]"
-                >
-                  Cadastrar
-                </button>
-                <button
-                  onClick={handleExportProfessores}
-                  disabled={professoresDaEscola.length === 0}
-                  className="flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-5 py-3 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed min-h-[46px] w-full sm:w-auto"
-                  title="Exportar professores desta unidade para CSV"
-                >
-                  <Download className="w-4 h-4 text-emerald-600" />
-                  Exportar CSV
-                </button>
-                <button
-                  onClick={() => setIsImportModalOpen(true)}
-                  className="flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 px-5 py-3 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-blue-200 min-h-[46px] w-full sm:w-auto"
-                  title="Importar professores em lote via CSV ou TXT"
-                >
-                  <Upload className="w-4 h-4 text-blue-600" />
-                  Importar TXT / Planilha
-                </button>
+                {showNovaDisciplinaInline ? (
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="text"
+                      value={novaDisciplinaInline}
+                      onChange={(e) => setNovaDisciplinaInline(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomDisciplinaInline(); } }}
+                      placeholder="Nova disciplina..."
+                      className="dd-input h-8 w-36 rounded-full px-3 text-xs"
+                      autoFocus
+                    />
+                    <button
+                      onClick={handleAddCustomDisciplinaInline}
+                      type="button"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--dd-primary-solid)] text-[var(--dd-primary-fg)]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      onClick={() => { setShowNovaDisciplinaInline(false); setNovaDisciplinaInline(''); }}
+                      type="button"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--dd-surface-alt)] text-[var(--dd-ink-muted)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setShowNovaDisciplinaInline(true)}
+                    type="button"
+                    className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--dd-border-strong)] bg-[var(--dd-surface)] px-3 py-1 text-xs font-medium text-[var(--dd-ink-muted)] transition-colors hover:border-[var(--dd-primary)] hover:text-[var(--dd-primary)]"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Adicionar disciplina
+                  </button>
+                )}
               </div>
+            </div>
+
+            <div className="flex flex-col items-stretch gap-2.5 border-t border-[var(--dd-border)] pt-4 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={handleInlineSubmit}
+                className="dd-btn-primary h-10 flex-1 px-5 text-sm"
+              >
+                Cadastrar professor
+              </button>
+              <button
+                type="button"
+                onClick={handleExportProfessores}
+                disabled={professoresDaEscola.length === 0}
+                className="dd-btn-secondary h-10 gap-2 px-4 text-xs"
+                title="Exportar professores desta unidade para CSV"
+              >
+                <Download className="h-4 w-4 text-[var(--dd-success)]" />
+                Exportar CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(true)}
+                className="dd-btn-secondary h-10 gap-2 px-4 text-xs"
+                title="Importar professores em lote via CSV ou TXT"
+              >
+                <Upload className="h-4 w-4 text-[var(--dd-primary)]" />
+                Importar TXT / Planilha
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Conteúdo */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-8 pt-0">
-        {!selectedEscola ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 tracking-tight">
-            {escolasFiltradas.map((escola) => {
-              const count = getProfessorCount(escola.id);
-              return (
-                <button
-                  key={escola.id}
-                  onClick={() => {
-                    setSelectedEscola(escola);
-                    setBuscaProfessor('');
-                  }}
-                  className="group relative flex flex-col bg-white border border-slate-200 rounded-2xl p-6 text-left hover:border-blue-300 hover:shadow-xl hover:shadow-blue-600/5 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden"
-                >
-                  {/* Logo (Top Right) */}
-                  <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
-                    <div className="w-12 h-12 bg-white rounded-xl p-1 shadow-sm border border-slate-100 flex items-center justify-center overflow-hidden">
-                      <img 
-                        src={getEscolaLogo(escola)} 
-                        alt="Logo" 
-                        className="max-w-full max-h-full object-contain" 
-                        onError={(e) => {
-                          if (!e.currentTarget.src.endsWith('/semed.png')) {
-                            e.currentTarget.src = '/semed.png';
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div className="w-12 h-12 bg-[#eef2ff] text-[var(--dd-primary)] rounded-xl flex items-center justify-center mb-4 group-hover:bg-[var(--dd-primary)] group-hover:text-white transition-colors duration-300">
-                    <Building2 className="w-6 h-6" />
-                  </div>
-                  <h3 className="font-bold text-slate-800 text-lg leading-snug mb-2 group-hover:text-[var(--dd-primary)] transition-colors pr-10">{escola.nome}</h3>
-                  <div className="mt-auto flex items-center justify-between">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total</span>
-                      <span className="text-2xl font-black text-slate-700 tabular-nums">{count.toString().padStart(2, '0')}</span>
-                    </div>
-                    <div className="p-2 bg-slate-50 text-slate-400 rounded-lg group-hover:bg-[#eef2ff] group-hover:text-[var(--dd-primary)] transition-colors">
-                      <ChevronRight className="w-5 h-5" />
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+      <div>
+        {loading ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="dd-card space-y-4 p-5">
+                <Skeleton className="h-12 w-12 rounded-full" />
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-8 w-full rounded-xl" />
+              </div>
+            ))}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6 pb-8">
-            {professoresDaEscola.length > 0 ? (
-              professoresDaEscola.map((professor) => (
-                <div 
-                  key={professor.id} 
-                  className="group bg-white border border-slate-100 rounded-2xl p-6 shadow-sm hover:shadow-xl hover:border-blue-100 transition-all duration-300 flex flex-col"
-                >
-                  {/* Top: Avatar and Info */}
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="w-14 h-14 bg-[#eef2ff] text-[var(--dd-primary)] rounded-full flex items-center justify-center font-bold text-xl border-4 border-white shadow-sm ring-1 ring-blue-50 relative shrink-0">
-                      {professor.nome.split(' ').slice(0, 2).map((n: string) => n[0]).join('')}
-                      {professor.usuario_id ? (
-                        <span className="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 border-2 border-white rounded-full flex items-center justify-center text-white shadow-sm" title="Conta de acesso ativa">
-                          <KeyRound className="w-2.5 h-2.5" />
-                        </span>
-                      ) : (
-                        <span className="absolute -bottom-1 -right-1 w-5 h-5 bg-amber-400 border-2 border-white rounded-full flex items-center justify-center text-white shadow-sm" title="Acesso pendente">
-                          <span className="text-[10px] leading-none font-bold">!</span>
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-black text-slate-800 text-base uppercase tracking-tight truncate leading-tight">{professor.nome}</h4>
-                      {professor.cpf && (
-                        <p className="text-[11px] font-mono text-slate-500 mt-1">
-                          {formatCpfObscured(professor.cpf)}
-                        </p>
-                      )}
-                      <div className="flex items-center gap-2 mt-1">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{professor.departamento || 'GERAL'}</p>
-                        <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full uppercase ${
-                          professor.usuario_id 
-                            ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/60' 
-                            : 'bg-amber-50 text-amber-600 border border-amber-200/60'
-                        }`}>
-                          {professor.usuario_id ? 'Acesso Ativo' : 'Sem Acesso'}
-                        </span>
+        ) : !selectedEscola ? (
+          escolasFiltradas.length === 0 ? (
+            <EmptyPanel
+              icon={Building2}
+              title="Nenhuma escola encontrada"
+              description="Ajuste o filtro ou cadastre uma escola para consultar docentes."
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {escolasFiltradas.map((escola) => {
+                const count = getProfessorCount(escola.id);
+                return (
+                  <button
+                    type="button"
+                    key={escola.id}
+                    onClick={() => {
+                      setSelectedEscola(escola);
+                      setBuscaProfessor('');
+                    }}
+                    className="dd-card dd-card-interactive group flex flex-col justify-between p-5 text-left"
+                  >
+                    <div className="mb-4 flex items-start justify-between gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] transition-colors duration-200 group-hover:bg-[var(--dd-primary-solid)] group-hover:text-[var(--dd-primary-fg)]">
+                        <Building2 className="h-5 w-5" />
+                      </div>
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1">
+                        <img
+                          src={getEscolaLogo(escola)}
+                          alt={`Logo ${escola.nome}`}
+                          className="max-h-full max-w-full object-contain"
+                          onError={(e) => {
+                            if (!e.currentTarget.src.endsWith('/semed.png')) {
+                              e.currentTarget.src = '/semed.png';
+                            }
+                          }}
+                        />
                       </div>
                     </div>
+
+                    <h4 className="mb-4 text-base font-semibold leading-snug text-[var(--dd-ink)] transition-colors group-hover:text-[var(--dd-primary)]">
+                      {escola.nome}
+                    </h4>
+
+                    <div className="mt-auto flex items-center justify-between border-t border-[var(--dd-border)] pt-3">
+                      <div>
+                        <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Professores</span>
+                        <span className="text-xl font-bold dd-tabular text-[var(--dd-ink)]">{count.toString().padStart(2, '0')}</span>
+                      </div>
+                      <div className="rounded-lg bg-[var(--dd-surface-alt)] p-2 text-[var(--dd-ink-muted)] transition-colors group-hover:bg-[var(--dd-primary-soft)] group-hover:text-[var(--dd-primary)]">
+                        <ChevronRight className="h-4 w-4" />
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )
+        ) : (
+          <div className="grid grid-cols-1 gap-4 pb-6 md:grid-cols-2 xl:grid-cols-3">
+            {professoresDaEscola.length > 0 ? (
+              professoresDaEscola.map((professor) => (
+                <div
+                  key={professor.id}
+                  className="dd-card flex flex-col justify-between p-5"
+                >
+                  <div>
+                    <div className="mb-4 flex items-start gap-3.5">
+                      <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--dd-primary-soft)] text-base font-bold text-[var(--dd-primary)]">
+                        {professor.nome.split(' ').slice(0, 2).map((n: string) => n[0]).join('')}
+                        {professor.usuario_id ? (
+                          <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[var(--dd-surface)] bg-[var(--dd-success)] text-white" title="Conta de acesso ativa">
+                            <KeyRound className="h-2.5 w-2.5" />
+                          </span>
+                        ) : (
+                          <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[var(--dd-surface)] bg-[var(--dd-warning)] text-white" title="Acesso pendente">
+                            <span className="text-[10px] leading-none font-bold">!</span>
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h5 className="truncate text-sm font-semibold leading-snug text-[var(--dd-ink)]" title={professor.nome}>
+                          {professor.nome}
+                        </h5>
+                        {professor.cpf && (
+                          <p className="mt-0.5 font-mono text-xs dd-tabular text-[var(--dd-ink-muted)]">
+                            {formatCpfObscured(professor.cpf)}
+                          </p>
+                        )}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-[var(--dd-ink-subtle)]">
+                            {professor.departamento || 'Geral'}
+                          </span>
+                          <StatusBadge tone={professor.usuario_id ? 'success' : 'warning'}>
+                            {professor.usuario_id ? 'Acesso ativo' : 'Sem acesso'}
+                          </StatusBadge>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mb-4 flex items-center gap-1 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfessorParaAlocar(professor);
+                          setIsAlocacoesModalOpen(true);
+                        }}
+                        className="flex flex-1 justify-center rounded-lg p-2 text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-surface)] hover:text-[var(--dd-primary)]"
+                        title="Gerenciar Escolas / Alocações"
+                      >
+                        <Building2 className="h-4 w-4" />
+                      </button>
+                      <div className="h-5 w-px bg-[var(--dd-border)]" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfessorParaHorario(professor);
+                          setIsScheduleModalOpen(true);
+                        }}
+                        className="flex flex-1 justify-center rounded-lg p-2 text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-surface)] hover:text-[var(--dd-success)]"
+                        title="Horário"
+                      >
+                        <Calendar className="h-4 w-4" />
+                      </button>
+                      <div className="h-5 w-px bg-[var(--dd-border)]" />
+                      <button
+                        type="button"
+                        onClick={() => handleGerarOuResetarAcesso(professor)}
+                        className={`flex flex-1 justify-center rounded-lg p-2 transition-colors ${
+                          professor.usuario_id
+                            ? 'text-[var(--dd-success)] hover:bg-[var(--dd-success-soft)]'
+                            : 'text-[var(--dd-warning)] hover:bg-[var(--dd-warning-soft)]'
+                        }`}
+                        title={professor.usuario_id ? 'Redefinir senha de acesso' : 'Criar conta de acesso'}
+                      >
+                        <KeyRound className="h-4 w-4" />
+                      </button>
+                      <div className="h-5 w-px bg-[var(--dd-border)]" />
+                      <button
+                        type="button"
+                        onClick={() => handleEditProfessor(professor)}
+                        className="flex flex-1 justify-center rounded-lg p-2 text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-surface)] hover:text-[var(--dd-primary)]"
+                        title="Editar"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <div className="h-5 w-px bg-[var(--dd-border)]" />
+                      <button
+                        type="button"
+                        onClick={() => setProfessorParaExcluir(professor)}
+                        className="flex flex-1 justify-center rounded-lg p-2 text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
+                        title="Excluir"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Actions (Image 1 row style) */}
-                  <div className="bg-slate-50/50 rounded-xl p-2 flex items-center justify-between mb-6 border border-slate-100 shadow-inner">
-                    <button 
-                      onClick={() => {
-                        setProfessorParaAlocar(professor);
-                        setIsAlocacoesModalOpen(true);
-                      }}
-                      className="p-2 text-slate-400 hover:text-blue-600 bg-white rounded-lg shadow-sm border border-slate-100 flex-1 flex justify-center transition-colors"
-                      title="Gerenciar Escolas / Alocações"
-                    >
-                      <Building2 className="w-4 h-4" />
-                    </button>
-                    <div className="w-px h-6 bg-slate-200 mx-1" />
-                    <button 
-                      onClick={() => {
-                        setProfessorParaHorario(professor);
-                        setIsScheduleModalOpen(true);
-                      }}
-                      className="p-2 text-slate-400 hover:text-emerald-600 bg-white rounded-lg shadow-sm border border-slate-100 flex-1 flex justify-center transition-colors"
-                      title="Horário"
-                    >
-                      <Calendar className="w-4 h-4" />
-                    </button>
-                    <div className="w-px h-6 bg-slate-200 mx-1" />
-                    <button 
-                      onClick={() => handleGerarOuResetarAcesso(professor)}
-                      className={`p-2 rounded-lg shadow-sm border border-slate-100 flex-1 flex justify-center transition-colors ${
-                        professor.usuario_id 
-                          ? 'text-emerald-600 hover:text-emerald-700 bg-emerald-50/80 hover:bg-emerald-100' 
-                          : 'text-amber-600 hover:text-amber-700 bg-amber-50/80 hover:bg-amber-100'
-                      }`}
-                      title={professor.usuario_id ? "Redefinir senha de acesso" : "Criar conta de acesso"}
-                    >
-                      <KeyRound className="w-4 h-4" />
-                    </button>
-                    <div className="w-px h-6 bg-slate-200 mx-1" />
-                    <button 
-                      onClick={() => handleEditProfessor(professor)}
-                      className="p-2 text-slate-400 hover:text-blue-600 bg-white rounded-lg shadow-sm border border-slate-100 flex-1 flex justify-center transition-colors"
-                      title="Editar"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <div className="w-px h-6 bg-slate-200 mx-1" />
-                    <button 
-                      onClick={() => setProfessorParaExcluir(professor)}
-                      className="p-2 text-slate-400 hover:text-red-500 bg-white rounded-lg shadow-sm border border-slate-100 flex-1 flex justify-center transition-colors"
-                      title="Excluir"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* Bottom: Disciplinas and Aulas */}
-                  <div className="mt-auto flex items-center justify-between gap-4">
-                    <div className="flex flex-wrap gap-1">
+                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--dd-border)] pt-3">
+                    <div className="flex flex-wrap gap-1.5">
                       {professor.disciplinas?.slice(0, 2).map((d: string) => (
-                        <span key={d} className="px-2 py-0.5 bg-[#eef2ff] text-[var(--dd-primary)] rounded text-[8px] font-bold uppercase tracking-tighter">
-                          {d.slice(0, 4)}
+                        <span
+                          key={d}
+                          className="rounded-md bg-[var(--dd-primary-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--dd-primary)]"
+                        >
+                          {d.slice(0, 6)}
                         </span>
                       ))}
                       {(professor.disciplinas && professor.disciplinas.length > 2) && (
-                        <span className="text-[8px] font-bold text-slate-400">+{professor.disciplinas.length - 2}</span>
+                        <span className="text-xs font-medium text-[var(--dd-ink-subtle)]">
+                          +{professor.disciplinas.length - 2}
+                        </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-1 text-slate-400 shrink-0">
-                      <Clock className="w-3 h-3" />
-                      <span className="text-[10px] font-black uppercase tracking-widest tabular-nums">
-                        {professor.professor_horarios?.filter((h: { escola_id?: string }) => h.escola_id === selectedEscola.id).length || 0} AULAS
+                    <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium dd-tabular text-[var(--dd-ink-muted)]">
+                      <Clock className="h-3.5 w-3.5 text-[var(--dd-ink-subtle)]" />
+                      <span>
+                        {professor.professor_horarios?.filter((h: { escola_id?: string }) => h.escola_id === selectedEscola.id).length || 0} aulas
                       </span>
                     </div>
                   </div>
                 </div>
               ))
             ) : (
-              <div className="col-span-full py-24 text-center bg-white rounded-3xl border border-dashed border-slate-200">
-                <User className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-                <p className="text-slate-500 font-medium italic">Nenhum professor lotado nesta unidade.</p>
+              <div className="col-span-full">
+                <EmptyPanel
+                  icon={User}
+                  title="Nenhum professor lotado"
+                  description="Cadastre um novo docente no formulário acima ou aloque um professor existente nesta escola."
+                />
               </div>
             )}
           </div>
@@ -1120,119 +1153,123 @@ export default function TabProfessores() {
         entityNamePlural="professores"
       />
 
-      {/* Modal de confirmação de credenciais criadas */}
-      {credenciaisCriadas && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-md w-full p-6 space-y-6">
-            <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <KeyRound className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">
-                  Conta de Acesso Criada
-                </h3>
-                <p className="text-xs text-slate-400 font-medium">
-                  Credenciais de acesso do professor
-                </p>
-              </div>
+      <Modal
+        isOpen={!!credenciaisCriadas}
+        onClose={() => {
+          setCredenciaisCriadas(null);
+          setCopiado(false);
+        }}
+        title="Conta de acesso criada"
+        description="Credenciais de acesso do professor"
+        icon={KeyRound}
+        size="md"
+        footer={
+          <div className="flex w-full items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (!credenciaisCriadas) return;
+                const texto = `Acesso DC Digital - Professor\nNome: ${credenciaisCriadas.nome}\nE-mail: ${credenciaisCriadas.email}\nSenha: ${credenciaisCriadas.senha}\nLink de Acesso: ${window.location.origin}`;
+                navigator.clipboard.writeText(texto);
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 2000);
+              }}
+              className="dd-btn-secondary h-10 flex-1 gap-2 px-4 text-xs"
+            >
+              {copiado ? (
+                <>
+                  <Check className="h-4 w-4 text-[var(--dd-success)]" />
+                  <span>Copiado!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4" />
+                  <span>Copiar dados de acesso</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCredenciaisCriadas(null);
+                setCopiado(false);
+              }}
+              className="dd-btn-primary h-10 px-5 text-xs"
+            >
+              Fechar
+            </button>
+          </div>
+        }
+      >
+        {credenciaisCriadas && (
+          <div className="space-y-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-4">
+            <div>
+              <span className="block text-xs font-medium text-[var(--dd-ink-subtle)]">Professor</span>
+              <span className="text-sm font-semibold text-[var(--dd-ink)]">{credenciaisCriadas.nome}</span>
             </div>
-
-            <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-              <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Professor</span>
-                <span className="text-sm font-black text-slate-800">{credenciaisCriadas.nome}</span>
-              </div>
-              <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">E-mail de Login</span>
-                <span className="text-sm font-bold text-[var(--dd-primary)] font-mono">{credenciaisCriadas.email}</span>
-              </div>
-              <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Senha temporária</span>
-                <span className="text-sm font-black text-emerald-700 font-mono bg-emerald-50 px-2.5 py-1 rounded-lg inline-block border border-emerald-200">
-                  {credenciaisCriadas.senha}
-                </span>
-              </div>
+            <div>
+              <span className="block text-xs font-medium text-[var(--dd-ink-subtle)]">E-mail de login</span>
+              <span className="font-mono text-sm font-medium text-[var(--dd-primary)]">{credenciaisCriadas.email}</span>
             </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  const texto = `Acesso DC Digital - Professor\nNome: ${credenciaisCriadas.nome}\nE-mail: ${credenciaisCriadas.email}\nSenha: ${credenciaisCriadas.senha}\nLink de Acesso: ${window.location.origin}`;
-                  navigator.clipboard.writeText(texto);
-                  setCopiado(true);
-                  setTimeout(() => setCopiado(false), 2000);
-                }}
-                className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition-colors"
-              >
-                {copiado ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-600" />
-                    <span>Copiado!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" />
-                    <span>Copiar Dados de Acesso</span>
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCredenciaisCriadas(null);
-                  setCopiado(false);
-                }}
-                className="py-3 px-6 bg-[var(--dd-primary)] hover:bg-blue-900 text-white font-bold rounded-xl text-xs transition-colors shadow-md"
-              >
-                Fechar
-              </button>
+            <div>
+              <span className="block text-xs font-medium text-[var(--dd-ink-subtle)]">Senha temporária</span>
+              <span className="mt-1 inline-block rounded-lg border border-[var(--dd-success)]/30 bg-[var(--dd-success-soft)] px-2.5 py-1 font-mono text-sm font-semibold text-[var(--dd-success)]">
+                {credenciaisCriadas.senha}
+              </span>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
-      {credenciaisLote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
-          <div className="bg-white rounded-3xl border border-slate-100 max-w-lg w-full p-6 space-y-4">
-            <h3 className="text-base font-black text-slate-800">Senhas temporárias da importação</h3>
-            <p className="text-xs text-slate-500">Anote ou copie agora. Cada professor precisará trocar a senha no primeiro acesso.</p>
-            <div className="max-h-64 overflow-auto space-y-2">
-              {credenciaisLote.map((conta) => (
-                <div key={conta.email} className="bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm">
-                  <div className="font-bold text-slate-800">{conta.nome}</div>
-                  <div className="font-mono text-[var(--dd-primary)]">{conta.email}</div>
-                  <div className="font-mono text-emerald-700">{conta.senha}</div>
-                </div>
-              ))}
-            </div>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  const texto = credenciaisLote.map((conta) =>
-                    `${conta.nome};${conta.email};${conta.senha}`
-                  ).join('\n');
-                  navigator.clipboard.writeText(`Nome;E-mail;Senha temporária\n${texto}`);
-                  setCopiado(true);
-                  setTimeout(() => setCopiado(false), 2000);
-                }}
-                className="flex-1 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs"
-              >
-                {copiado ? 'Copiado!' : 'Copiar lista'}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setCredenciaisLote(null); setCopiado(false); }}
-                className="py-3 px-6 bg-[var(--dd-primary)] text-white font-bold rounded-xl text-xs"
-              >
-                Fechar
-              </button>
-            </div>
+      <Modal
+        isOpen={!!credenciaisLote}
+        onClose={() => {
+          setCredenciaisLote(null);
+          setCopiado(false);
+        }}
+        title="Senhas temporárias da importação"
+        description="Anote ou copie agora. Cada professor precisará trocar a senha no primeiro acesso."
+        icon={KeyRound}
+        size="lg"
+        footer={
+          <div className="flex w-full items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (!credenciaisLote) return;
+                const texto = credenciaisLote.map((conta) =>
+                  `${conta.nome};${conta.email};${conta.senha}`
+                ).join('\n');
+                navigator.clipboard.writeText(`Nome;E-mail;Senha temporária\n${texto}`);
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 2000);
+              }}
+              className="dd-btn-secondary h-10 flex-1 gap-2 px-4 text-xs"
+            >
+              {copiado ? 'Copiado!' : 'Copiar lista'}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setCredenciaisLote(null); setCopiado(false); }}
+              className="dd-btn-primary h-10 px-5 text-xs"
+            >
+              Fechar
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        {credenciaisLote && (
+          <div className="max-h-64 space-y-2 overflow-auto">
+            {credenciaisLote.map((conta) => (
+              <div key={conta.email} className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-3 text-sm">
+                <div className="font-semibold text-[var(--dd-ink)]">{conta.nome}</div>
+                <div className="font-mono text-xs text-[var(--dd-primary)]">{conta.email}</div>
+                <div className="font-mono text-xs font-semibold text-[var(--dd-success)]">{conta.senha}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

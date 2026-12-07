@@ -24,6 +24,7 @@ import { useToast } from '../../components/common/Toast';
 import { getEscolaLogo } from '../../utils/escolaUtils';
 import { gerarSenhaTemporaria } from '../../utils/senhaTemporaria';
 import { translateSupabaseError } from '../../utils/supabaseErrors';
+import { EmptyPanel, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
 
 const ALUNO_EMAIL_DOMAIN = 'aluno.dcdigital.local';
 
@@ -578,125 +579,126 @@ export default function TabAlunos() {
     escola_id: string;
     status: string;
   }>[] = [
-    { header: 'Aluno', accessor: (item) => <span className="font-semibold text-slate-800">{item.nome}</span> },
-    { header: 'CPF', accessor: (item) => <span className="font-mono text-xs text-slate-600">{item.cpf || '—'}</span> },
-    { header: 'Nascimento', accessor: (item) => <span className="text-slate-600 text-xs">{item.data_nascimento || '—'}</span> },
+    { header: 'Aluno', accessor: (item) => <span className="font-semibold text-[var(--dd-ink)]">{item.nome}</span> },
+    { header: 'CPF', accessor: (item) => <span className="font-mono text-xs dd-tabular text-[var(--dd-ink-muted)]">{item.cpf || '—'}</span> },
+    { header: 'Nascimento', accessor: (item) => <span className="text-xs dd-tabular text-[var(--dd-ink-muted)]">{item.data_nascimento || '—'}</span> },
     {
       header: 'Turma',
       accessor: (item) => {
         const turma = todasTurmas.find(t => t.id === item.turma_id);
-        return <span className="text-slate-700 font-medium text-xs">{turma?.nome || '—'}</span>;
+        return <span className="text-xs font-medium text-[var(--dd-ink)]">{turma?.nome || '—'}</span>;
       }
     },
-    { header: 'Responsável', accessor: (item) => <span className="text-slate-600 text-xs">{item.nome_responsavel || '—'}</span> },
+    { header: 'Responsável', accessor: (item) => <span className="text-xs text-[var(--dd-ink-muted)]">{item.nome_responsavel || '—'}</span> },
     {
       header: 'Status',
       accessor: (item) => (
-        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${item.status === 'Inativo' ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
+        <StatusBadge tone={item.status === 'Inativo' ? 'danger' : 'success'}>
           {item.status || 'Ativo'}
-        </span>
+        </StatusBadge>
       )
     }
   ];
 
   if (loading) {
     return (
-      <div className="p-12 text-center">
-        <div className="animate-spin w-8 h-8 border-4 border-[var(--dd-primary)] border-t-transparent rounded-full mx-auto mb-4"></div>
-        <p className="text-slate-500 font-medium tracking-tight">Carregando dados dos alunos...</p>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="dd-card space-y-4 p-5">
+            <Skeleton className="h-10 w-10 rounded-xl" />
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-7 w-1/3" />
+          </div>
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-slate-50/50 overflow-hidden">
-      {/* Header Condicional */}
+    <div className="flex flex-col gap-6">
       {!selectedEscola ? (
-        <div className="p-6 flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 gap-4 bg-white shrink-0">
+        <div className="flex flex-col gap-4 border-b border-[var(--dd-border)] pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              Gerenciamento de Alunos
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Selecione uma escola para gerenciar os alunos matriculados.
+            <h3 className="text-base font-semibold text-[var(--dd-ink)]">
+              Gerenciamento de alunos
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+              Selecione uma escola para gerenciar os alunos matriculados e seus vínculos.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative w-full sm:w-56">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="h-4 w-4 text-slate-400" />
-              </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full sm:w-60">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
               <input
                 type="text"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Filtrar escolas..."
-                className="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[var(--dd-primary)] focus:border-[var(--dd-primary)] bg-slate-50/50 transition-all font-bold text-[var(--dd-primary)]"
+                className="dd-input h-9 pl-9 text-sm"
               />
             </div>
             <button
+              type="button"
               onClick={handleExportAlunos}
-              className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-4 py-2 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-emerald-200 shrink-0 h-[38px]"
+              className="dd-btn-secondary h-9 gap-2 px-3.5 text-xs"
               title="Exportar alunos cadastrados para CSV"
             >
-              <Download className="w-4 h-4 text-emerald-600" />
+              <Download className="h-3.5 w-3.5 text-[var(--dd-success)]" />
               Exportar CSV
             </button>
             <button
+              type="button"
               onClick={() => {
                 showWarning('Selecione uma escola para realizar a importação de alunos.');
               }}
-              className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 px-4 py-2 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-blue-200 shrink-0 h-[38px]"
+              className="dd-btn-secondary h-9 gap-2 px-3.5 text-xs"
               title="Importar alunos via CSV ou TXT"
             >
-              <Upload className="w-4 h-4 text-blue-600" />
+              <Upload className="h-3.5 w-3.5 text-[var(--dd-primary)]" />
               Importar TXT / Planilha
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col shrink-0">
-          {/* Banner Azul */}
-          <div className="bg-[var(--dd-primary)] p-8 pt-10 pb-12 relative overflow-hidden">
-            <GraduationCap className="absolute -right-8 -bottom-8 w-48 h-48 text-white/5 pointer-events-none rotate-12" />
-            
-            <div className="relative z-10 flex items-center justify-between">
-              <div className="flex items-center gap-5">
-                <button 
+        <div className="space-y-4">
+          <div className="dd-card p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+                <button
+                  type="button"
                   onClick={() => {
                     setSelectedEscola(null);
                     setBusca('');
                   }}
-                  className={`p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all border border-white/10 ${
+                  className={`dd-btn-secondary h-10 w-10 shrink-0 p-0 ${
                     (user?.role === 'GESTOR' || user?.role === 'SECRETARIO') ? 'hidden' : ''
                   }`}
+                  aria-label="Voltar para a seleção de escolas"
                 >
-                  <ArrowLeft className="w-5 h-5" />
+                  <ArrowLeft className="h-4 w-4" />
                 </button>
-                <div>
-                  <div className="flex items-center gap-3">
-                    <GraduationCap className="w-6 h-6 text-white/80" />
-                    <h1 className="text-2xl font-black text-white tracking-tight">Alunos</h1>
-                  </div>
-                  <p className="text-blue-100/80 text-sm mt-1 font-bold italic">
-                    Gerencie matrículas e informações dos estudantes.
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold text-[var(--dd-ink)]">
+                    Alunos — {selectedEscola.nome}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
+                    Gerencie matrículas, remanejamentos, atestados e acesso ao portal.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-6">
-                <div className="bg-white/10 border border-white/20 backdrop-blur-sm rounded-xl p-2.5 flex flex-col items-center justify-center min-w-[70px] shadow-lg">
-                  <span className="text-[7px] font-black text-blue-100 uppercase tracking-tighter">Total</span>
-                  <span className="text-xl font-black text-white leading-none mt-1">
+              <div className="flex items-center gap-3 self-start sm:self-center">
+                <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3.5 py-2 text-center">
+                  <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Total</span>
+                  <span className="text-lg font-bold dd-tabular text-[var(--dd-ink)]">
                     {alunosDaEscola.length.toString().padStart(2, '0')}
                   </span>
                 </div>
-
-                <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl p-2 border border-white/20 flex items-center justify-center overflow-hidden group hover:bg-white transition-all duration-300 shadow-2xl">
-                  <img 
-                    src={getEscolaLogo(selectedEscola)} 
-                    alt="Logo Escola" 
-                    className="max-w-full max-h-full object-contain filter drop-shadow-md" 
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1">
+                  <img
+                    src={getEscolaLogo(selectedEscola)}
+                    alt={`Logo ${selectedEscola.nome}`}
+                    className="max-h-full max-w-full object-contain"
                     onError={(e) => {
                       if (!e.currentTarget.src.endsWith('/semed.png')) {
                         e.currentTarget.src = '/semed.png';
@@ -708,279 +710,307 @@ export default function TabAlunos() {
             </div>
           </div>
 
-          {/* Barra de Pesquisa e Botão Novo Aluno */}
-          <div className="px-8 -mt-6 relative z-20 mb-6">
-            <div className="bg-white p-5 rounded-2xl shadow-xl shadow-blue-900/5 border border-slate-100 flex flex-col sm:flex-row items-end gap-4">
-              <div className="flex-1 space-y-1.5 w-full">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                  Buscar por nome, CPF ou responsável
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Search className="h-5 w-5 text-slate-400" />
-                  </div>
-                  <input
-                    type="text"
-                    value={busca}
-                    onChange={(e) => setBusca(e.target.value)}
-                    placeholder="Ex: João Silva ou 123.456..."
-                    className="block w-full pl-12 pr-4 py-3.5 border border-slate-200 rounded-xl text-base placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--dd-primary)]/10 focus:border-[var(--dd-primary)] bg-slate-50/30 transition-all font-bold text-[var(--dd-primary)]"
-                  />
-                </div>
+          <div className="dd-card flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="w-full sm:max-w-sm space-y-1">
+              <label htmlFor="busca-alunos-escola" className="block text-xs font-medium text-[var(--dd-ink-muted)]">
+                Buscar por nome, CPF ou responsável
+              </label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+                <input
+                  id="busca-alunos-escola"
+                  type="text"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Ex: João Silva ou 123.456..."
+                  className="dd-input h-10 pl-9 text-sm"
+                />
               </div>
-              
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-                <button
-                  onClick={handleExportAlunos}
-                  disabled={alunosDaEscola.length === 0}
-                  className="flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-5 py-3 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed h-[54px] flex-1 sm:flex-none"
-                  title="Exportar alunos desta escola para CSV"
-                >
-                  <Download className="w-4 h-4 text-emerald-600" />
-                  Exportar CSV
-                </button>
-                <button
-                  onClick={() => setIsImportModalOpen(true)}
-                  className="flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 px-5 py-3 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-95 border border-blue-200 h-[54px] flex-1 sm:flex-none"
-                  title="Importar alunos para esta escola via CSV ou TXT"
-                >
-                  <Upload className="w-4 h-4 text-blue-600" />
-                  Importar TXT / Planilha
-                </button>
+            </div>
 
-                {(user?.role === 'ADMIN' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO') && (
-                  <button 
-                    onClick={() => {
-                      setAlunoParaEditar(null);
-                      setIsNovoAlunoModalOpen(true);
-                    }}
-                    className="bg-[var(--dd-primary)] hover:bg-[var(--dd-primary-hover)] text-white px-8 py-3.5 rounded-xl font-bold transition-all shadow-lg shadow-[var(--dd-primary)]/20 active:scale-95 whitespace-nowrap h-[54px] w-full sm:w-auto"
-                  >
-                    Adicionar
-                  </button>
-                )}
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportAlunos}
+                disabled={alunosDaEscola.length === 0}
+                className="dd-btn-secondary h-10 gap-2 px-3.5 text-xs"
+                title="Exportar alunos desta escola para CSV"
+              >
+                <Download className="h-4 w-4 text-[var(--dd-success)]" />
+                Exportar CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(true)}
+                className="dd-btn-secondary h-10 gap-2 px-3.5 text-xs"
+                title="Importar alunos para esta escola via CSV ou TXT"
+              >
+                <Upload className="h-4 w-4 text-[var(--dd-primary)]" />
+                Importar TXT / Planilha
+              </button>
+
+              {(user?.role === 'ADMIN' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAlunoParaEditar(null);
+                    setIsNovoAlunoModalOpen(true);
+                  }}
+                  className="dd-btn-primary h-10 px-5 text-sm"
+                >
+                  Adicionar aluno
+                </button>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Conteúdo Principal */}
-      <div className="flex-1 overflow-y-auto p-8 pt-0">
+      <div>
         {!selectedEscola ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 tracking-tight">
-            {escolasFiltradas.map((escola) => (
-              <button
-                key={escola.id}
-                onClick={() => {
-                  setSelectedEscola(escola);
-                  setBusca('');
-                }}
-                className="group relative flex flex-col bg-white border border-slate-200 rounded-2xl p-6 text-left hover:border-blue-300 hover:shadow-xl hover:shadow-blue-600/5 transition-all duration-300 transform hover:-translate-y-1 overflow-hidden"
-              >
-                {/* Logo (Top Right) */}
-                <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
-                  <div className="w-12 h-12 bg-white rounded-xl p-1 shadow-sm border border-slate-100 flex items-center justify-center overflow-hidden">
-                    <img 
-                      src={getEscolaLogo(escola)} 
-                      alt="Logo" 
-                      className="max-w-full max-h-full object-contain" 
-                      onError={(e) => {
-                        if (!e.currentTarget.src.endsWith('/semed.png')) {
-                          e.currentTarget.src = '/semed.png';
-                        }
-                      }}
-                    />
+          escolasFiltradas.length === 0 ? (
+            <EmptyPanel
+              icon={Building2}
+              title="Nenhuma escola encontrada"
+              description="Ajuste o filtro ou cadastre uma escola para consultar estudantes."
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {escolasFiltradas.map((escola) => (
+                <button
+                  type="button"
+                  key={escola.id}
+                  onClick={() => {
+                    setSelectedEscola(escola);
+                    setBusca('');
+                  }}
+                  className="dd-card dd-card-interactive group flex flex-col justify-between p-5 text-left"
+                >
+                  <div className="mb-4 flex items-start justify-between gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] transition-colors duration-200 group-hover:bg-[var(--dd-primary-solid)] group-hover:text-[var(--dd-primary-fg)]">
+                      <Building2 className="h-5 w-5" />
+                    </div>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--dd-border)] bg-white p-1">
+                      <img
+                        src={getEscolaLogo(escola)}
+                        alt={`Logo ${escola.nome}`}
+                        className="max-h-full max-w-full object-contain"
+                        onError={(e) => {
+                          if (!e.currentTarget.src.endsWith('/semed.png')) {
+                            e.currentTarget.src = '/semed.png';
+                          }
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
-                
-                <div className="w-12 h-12 bg-[#eef2ff] text-[var(--dd-primary)] rounded-xl flex items-center justify-center mb-4 group-hover:bg-[var(--dd-primary)] group-hover:text-white transition-colors duration-300">
-                  <Building2 className="w-6 h-6" />
-                </div>
-                
-                <h3 className="font-bold text-slate-800 text-lg leading-snug mb-2 group-hover:text-[var(--dd-primary)] transition-colors pr-10">
-                  {escola.nome}
-                </h3>
-                
-                <div className="mt-auto flex items-center justify-between">
-                  <div className="flex flex-col">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total</span>
-                    <span className="text-2xl font-black text-slate-700 tabular-nums">
-                      {(escola.alunosCount || 0).toString().padStart(2, '0')}
-                    </span>
+
+                  <h4 className="mb-4 text-base font-semibold leading-snug text-[var(--dd-ink)] transition-colors group-hover:text-[var(--dd-primary)]">
+                    {escola.nome}
+                  </h4>
+
+                  <div className="mt-auto flex items-center justify-between border-t border-[var(--dd-border)] pt-3">
+                    <div>
+                      <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Alunos</span>
+                      <span className="text-xl font-bold dd-tabular text-[var(--dd-ink)]">
+                        {(escola.alunosCount || 0).toString().padStart(2, '0')}
+                      </span>
+                    </div>
+                    <div className="rounded-lg bg-[var(--dd-surface-alt)] p-2 text-[var(--dd-ink-muted)] transition-colors group-hover:bg-[var(--dd-primary-soft)] group-hover:text-[var(--dd-primary)]">
+                      <ChevronRight className="h-4 w-4" />
+                    </div>
                   </div>
-                  <div className="p-2 bg-slate-50 text-slate-400 rounded-lg group-hover:bg-[#eef2ff] group-hover:text-[var(--dd-primary)] transition-colors">
-                    <ChevronRight className="w-5 h-5" />
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
+                </button>
+              ))}
+            </div>
+          )
         ) : (
-          <div className="space-y-12 pb-12">
+          <div className="space-y-8 pb-8">
             {turnosOrdenados.map((turno) => {
               const turmasDoTurno = turmasPorTurno[turno] || [];
               if (turmasDoTurno.length === 0 && turno !== 'N/A') return null;
-              
+
               return (
-                <div key={turno} className="space-y-6">
-                  {/* Cabeçalho do Turno */}
-                  <div className="flex items-center gap-4 px-2">
-                    <h3 className="text-[10px] font-black text-[var(--dd-primary)] uppercase tracking-[0.2em] bg-[#eef2ff] px-3 py-1.5 rounded-lg border border-blue-100/50">
-                      TURNO: {turno}
-                    </h3>
-                    <div className="flex-1 h-px bg-slate-200/60" />
+                <div key={turno} className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <h4 className="rounded-lg bg-[var(--dd-primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--dd-primary)]">
+                      Turno: {turno}
+                    </h4>
+                    <div className="h-px flex-1 bg-[var(--dd-border)]" />
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 gap-3">
                     {turmasDoTurno.map((turma) => {
                       const alunosDaTurma = alunosAgrupados[turma.id]?.alunos || [];
                       const isExpanded = expandedTurmas.has(turma.id);
 
                       return (
-                        <div key={turma.id} className="space-y-4">
-                          {/* Card da Turma (Acordeão) */}
+                        <div key={turma.id} className="space-y-2.5">
                           <div
                             onClick={() => toggleTurma(turma.id)}
-                            className={`w-full flex items-center justify-between p-4 bg-white border rounded-2xl transition-all hover:shadow-md cursor-pointer ${
-                              isExpanded ? 'border-blue-200 shadow-sm ring-1 ring-blue-50' : 'border-slate-100 hover:border-slate-200'
+                            className={`dd-card flex w-full cursor-pointer items-center justify-between gap-3 p-4 transition-colors ${
+                              isExpanded
+                                ? 'border-[var(--dd-primary)] bg-[var(--dd-surface-elevated)]'
+                                : 'hover:border-[var(--dd-border-strong)]'
                             }`}
                           >
-                            <div className="flex items-center gap-4">
-                              <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-                                isExpanded ? 'bg-[var(--dd-primary)] text-white' : 'bg-slate-50 text-slate-400'
-                              }`}>
-                                <Users className="w-5 h-5" />
+                            <div className="flex min-w-0 items-center gap-3.5">
+                              <div
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                                  isExpanded
+                                    ? 'bg-[var(--dd-primary-solid)] text-[var(--dd-primary-fg)]'
+                                    : 'bg-[var(--dd-surface-alt)] text-[var(--dd-ink-muted)]'
+                                }`}
+                              >
+                                <Users className="h-5 w-5" />
                               </div>
-                              <div className="text-left">
-                                <h4 className="font-black text-[var(--dd-primary)] text-sm uppercase tracking-wider">{turma.nome}</h4>
-                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                                  {turno} • {alunosDaTurma.length.toString().padStart(2, '0')}
+                              <div className="min-w-0 text-left">
+                                <h5 className="truncate text-sm font-semibold text-[var(--dd-ink)]">{turma.nome}</h5>
+                                <p className="mt-0.5 text-xs dd-tabular text-[var(--dd-ink-muted)]">
+                                  {turno} · {alunosDaTurma.length.toString().padStart(2, '0')} {alunosDaTurma.length === 1 ? 'aluno' : 'alunos'}
                                 </p>
                               </div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex shrink-0 items-center gap-2">
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   navigate(`/relatorio-boletins?turmaId=${turma.id}`);
                                 }}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-[var(--dd-primary)] text-xs font-bold rounded-xl border border-blue-200 transition shadow-sm active:scale-95 cursor-pointer"
+                                className="dd-btn-secondary h-8 gap-1.5 px-3 text-xs"
                                 title="Emitir e imprimir boletins desta turma"
                               >
-                                <Printer className="w-3.5 h-3.5 text-blue-600" />
+                                <Printer className="h-3.5 w-3.5 text-[var(--dd-primary)]" />
                                 <span className="hidden sm:inline">Boletins</span>
                               </button>
-                              <div className={`p-2 rounded-lg transition-transform duration-300 ${isExpanded ? 'rotate-180 bg-blue-50 text-blue-600' : 'text-slate-300'}`}>
-                                <ChevronRight className="w-5 h-5" />
+                              <div
+                                className={`rounded-lg p-1.5 transition-transform duration-200 ${
+                                  isExpanded
+                                    ? 'rotate-90 bg-[var(--dd-primary-soft)] text-[var(--dd-primary)]'
+                                    : 'text-[var(--dd-ink-subtle)]'
+                                }`}
+                              >
+                                <ChevronRight className="h-4 w-4" />
                               </div>
                             </div>
                           </div>
 
-                          {/* Lista de Alunos (Expandível) */}
                           {isExpanded && (
-                            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm animate-in slide-in-from-top-2 duration-200">
+                            <div className="dd-table-wrap">
                               <div className="overflow-x-auto">
-                                <table className="w-full text-left border-collapse">
+                                <table className="dd-table w-full text-left">
                                   <thead>
-                                    <tr className="border-b border-slate-100 bg-slate-50/50">
-                                      <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest w-16">Nº</th>
-                                      <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Nome</th>
-                                      <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Responsável</th>
-                                      <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Telefone</th>
-                                      <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Status</th>
-                                      <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Ações</th>
+                                    <tr>
+                                      <th className="w-14">Nº</th>
+                                      <th>Nome</th>
+                                      <th>Responsável</th>
+                                      <th>Telefone</th>
+                                      <th className="text-center">Status</th>
+                                      <th className="text-right">Ações</th>
                                     </tr>
                                   </thead>
-                                  <tbody className="divide-y divide-slate-50">
+                                  <tbody>
                                     {alunosDaTurma.length > 0 ? (
                                       alunosDaTurma.map((aluno: AlunoRow, index: number) => (
-                                        <tr key={aluno.id} className="hover:bg-slate-50/50 transition-colors group">
-                                          <td className="px-6 py-4 text-xs font-black text-slate-300 tabular-nums">
+                                        <tr key={aluno.id}>
+                                          <td className="text-xs font-semibold dd-tabular text-[var(--dd-ink-subtle)]">
                                             {(index + 1).toString().padStart(2, '0')}
                                           </td>
-                                          <td className="px-6 py-4">
+                                          <td>
                                             <div className="flex items-center gap-3">
-                                              <div className="w-8 h-8 bg-[#eef2ff] text-[var(--dd-primary)] rounded-full flex items-center justify-center font-bold text-xs border border-blue-100 shrink-0">
+                                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--dd-primary-soft)] text-xs font-semibold text-[var(--dd-primary)]">
                                                 {aluno.nome.charAt(0)}
                                               </div>
-                                              <div className="flex flex-col min-w-0">
-                                                <span className="font-bold text-slate-700 text-sm truncate max-w-[250px]" title={aluno.nome}>
+                                              <div className="min-w-0">
+                                                <span className="block max-w-[240px] truncate text-sm font-medium text-[var(--dd-ink)]" title={aluno.nome}>
                                                   {aluno.nome}
                                                 </span>
-                                                <span className="text-[10px] font-bold text-slate-400 tabular-nums uppercase tracking-tight">
+                                                <span className="block text-[11px] dd-tabular text-[var(--dd-ink-subtle)]">
                                                   {/* FIX H4: mascarar CPF na listagem (LGPD) */}
-                                                  MATRÍCULA: {aluno.cpf ? formatCpfObscured(aluno.cpf) : 'CPF Pendente'}
+                                                  Matrícula: {aluno.cpf ? formatCpfObscured(aluno.cpf) : 'CPF pendente'}
                                                 </span>
                                               </div>
                                             </div>
                                           </td>
-                                          <td className="px-6 py-4">
-                                            <span className="text-xs text-slate-500 font-medium truncate max-w-[150px] block" title={aluno.nome_responsavel}>
-                                              {aluno.nome_responsavel || '---'}
+                                          <td>
+                                            <span className="block max-w-[160px] truncate text-xs text-[var(--dd-ink-muted)]" title={aluno.nome_responsavel}>
+                                              {aluno.nome_responsavel || '—'}
                                             </span>
                                           </td>
-                                          <td className="px-6 py-4">
-                                            <span className="text-xs text-slate-500 font-medium tabular-nums">
-                                              {aluno.telefone || '---'}
+                                          <td>
+                                            <span className="text-xs dd-tabular text-[var(--dd-ink-muted)]">
+                                              {aluno.telefone || '—'}
                                             </span>
                                           </td>
-                                          <td className="px-6 py-4 text-center">
-                                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${
-                                              aluno.status === 'Ativo' 
-                                                ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
-                                                : 'bg-slate-50 text-slate-400 border border-slate-100'
-                                            }`}>
-                                              {aluno.status}
-                                            </span>
+                                          <td className="text-center">
+                                            <StatusBadge tone={aluno.status === 'Ativo' ? 'success' : 'neutral'}>
+                                              {aluno.status || 'Ativo'}
+                                            </StatusBadge>
                                           </td>
-                                          <td className="px-6 py-4 text-right">
+                                          <td className="text-right">
                                             <div className="flex items-center justify-end gap-1">
                                               {podeLancarAtestado && (
                                                 <button
+                                                  type="button"
                                                   onClick={() => setAlunoParaAtestado(aluno)}
-                                                  className="p-2 text-slate-400 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors"
+                                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-warning-soft)] hover:text-[var(--dd-warning)]"
                                                   title="Lançar atestado médico"
                                                 >
-                                                  <FileHeart className="w-4 h-4" />
+                                                  <FileHeart className="h-4 w-4" />
                                                 </button>
                                               )}
                                               {podeGerirHistorico && (
                                                 <button
+                                                  type="button"
                                                   onClick={() => setAlunoParaHistorico(aluno)}
-                                                  className="p-2 text-slate-400 hover:text-[var(--dd-primary)] hover:bg-violet-50 rounded-lg transition-colors"
+                                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
                                                   title="Histórico escolar"
                                                 >
-                                                  <ScrollText className="w-4 h-4" />
+                                                  <ScrollText className="h-4 w-4" />
                                                 </button>
                                               )}
                                               {user?.role && (BOLETIM_ROLES as readonly string[]).includes(user.role) && (
-                                                <button 
+                                                <button
+                                                  type="button"
                                                   onClick={() => navigate(`/relatorio-boletins?turmaId=${aluno.turma_id}&alunoId=${aluno.id}`)}
-                                                  className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
                                                   title="Imprimir Boletim Escolar"
                                                 >
-                                                  <Printer className="w-4 h-4" />
+                                                  <Printer className="h-4 w-4" />
                                                 </button>
                                               )}
-                                              <button onClick={() => handleResetSenhaAluno(aluno)} className="p-2 text-slate-400 hover:text-violet-700 hover:bg-violet-50 rounded-lg transition-colors" title="Redefinir senha do portal"><KeyRound className="w-4 h-4" /></button>
-                                              <button onClick={() => setAlunoParaRemanejar(aluno)} className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-2 text-xs font-bold text-amber-700 hover:bg-amber-100 transition-colors" title="Remanejar aluno">
-                                                <ArrowRightLeft className="w-4 h-4" /><span className="hidden xl:inline">Remanejar</span>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleResetSenhaAluno(aluno)}
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
+                                                title="Redefinir senha do portal"
+                                              >
+                                                <KeyRound className="h-4 w-4" />
                                               </button>
-                                              <button 
+                                              <button
+                                                type="button"
+                                                onClick={() => setAlunoParaRemanejar(aluno)}
+                                                className="inline-flex h-8 items-center gap-1 rounded-lg bg-[var(--dd-warning-soft)] px-2 text-xs font-medium text-[var(--dd-warning)] transition-opacity hover:opacity-85"
+                                                title="Remanejar aluno"
+                                              >
+                                                <ArrowRightLeft className="h-3.5 w-3.5" />
+                                                <span className="hidden xl:inline">Remanejar</span>
+                                              </button>
+                                              <button
+                                                type="button"
                                                 onClick={() => handleEditAluno(aluno)}
-                                                className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
                                                 title="Editar"
                                               >
-                                                <Edit2 className="w-4 h-4" />
+                                                <Edit2 className="h-4 w-4" />
                                               </button>
-                                              <button 
+                                              <button
+                                                type="button"
                                                 onClick={() => setAlunoParaExcluir(aluno)}
-                                                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
                                                 title="Excluir"
                                               >
-                                                <Trash2 className="w-4 h-4" />
+                                                <Trash2 className="h-4 w-4" />
                                               </button>
                                             </div>
                                           </td>
@@ -988,7 +1018,7 @@ export default function TabAlunos() {
                                       ))
                                     ) : (
                                       <tr>
-                                        <td colSpan={6} className="px-6 py-8 text-center text-slate-400 italic text-sm">
+                                        <td colSpan={6} className="px-6 py-8 text-center text-sm text-[var(--dd-ink-muted)]">
                                           Nenhum aluno matriculado nesta turma.
                                         </td>
                                       </tr>
@@ -1006,96 +1036,107 @@ export default function TabAlunos() {
               );
             })}
 
-            {/* Seção Alunos Sem Turma (Opcional) */}
             {alunosAgrupados['sem-turma'] && (
-              <div className="space-y-6 mt-12">
-                <div className="flex items-center gap-4 px-2">
-                  <h3 className="text-[10px] font-black text-red-500 uppercase tracking-[0.2em] bg-red-50 px-3 py-1.5 rounded-lg border border-red-100/50">
-                    Pendentes: sem vínculo
-                  </h3>
-                  <div className="flex-1 h-px bg-red-100" />
+              <div className="mt-8 space-y-4">
+                <div className="flex items-center gap-3">
+                  <h4 className="rounded-lg bg-[var(--dd-danger-soft)] px-3 py-1 text-xs font-semibold text-[var(--dd-danger)]">
+                    Pendentes: sem vínculo de turma
+                  </h4>
+                  <div className="h-px flex-1 bg-[var(--dd-border)]" />
                 </div>
-                <div className="bg-white border border-red-100 rounded-2xl overflow-hidden shadow-sm">
+                <div className="dd-table-wrap border-[var(--dd-danger)]/40">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="dd-table w-full text-left">
                       <thead>
-                        <tr className="border-b border-red-50 bg-red-50/30">
-                          <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest w-16">Nº</th>
-                          <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Nome</th>
-                          <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Responsável</th>
-                          <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Telefone</th>
-                          <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Status</th>
-                          <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Ações</th>
+                        <tr>
+                          <th className="w-14">Nº</th>
+                          <th>Nome</th>
+                          <th>Responsável</th>
+                          <th>Telefone</th>
+                          <th className="text-center">Status</th>
+                          <th className="text-right">Ações</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-50">
+                      <tbody>
                         {alunosAgrupados['sem-turma'].alunos.map((aluno: AlunoRow, index: number) => (
-                          <tr key={aluno.id} className="hover:bg-red-50/30 transition-colors group">
-                            <td className="px-6 py-4 text-xs font-black text-slate-300 tabular-nums">
+                          <tr key={aluno.id}>
+                            <td className="text-xs font-semibold dd-tabular text-[var(--dd-ink-subtle)]">
                               {(index + 1).toString().padStart(2, '0')}
                             </td>
-                            <td className="px-6 py-4">
+                            <td>
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-red-50 text-red-400 rounded-full flex items-center justify-center font-bold text-xs border border-red-100 shrink-0">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--dd-danger-soft)] text-xs font-semibold text-[var(--dd-danger)]">
                                   {aluno.nome.charAt(0)}
                                 </div>
-                                <div className="flex flex-col min-w-0">
-                                  <span className="font-bold text-slate-700 text-sm truncate max-w-[250px]" title={aluno.nome}>
+                                <div className="min-w-0">
+                                  <span className="block max-w-[240px] truncate text-sm font-medium text-[var(--dd-ink)]" title={aluno.nome}>
                                     {aluno.nome}
                                   </span>
-                                  <span className="text-[10px] font-bold text-red-400 uppercase tracking-tight">
-                                    ⚠  SEM TURMA ATRIBUÍDA
+                                  <span className="block text-[11px] font-medium text-[var(--dd-danger)]">
+                                    Sem turma atribuída
                                   </span>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-6 py-4">
-                              <span className="text-xs text-slate-500 font-medium truncate max-w-[150px] block" title={aluno.nome_responsavel}>
-                                {aluno.nome_responsavel || '---'}
+                            <td>
+                              <span className="block max-w-[160px] truncate text-xs text-[var(--dd-ink-muted)]" title={aluno.nome_responsavel}>
+                                {aluno.nome_responsavel || '—'}
                               </span>
                             </td>
-                            <td className="px-6 py-4">
-                              <span className="text-xs text-slate-500 font-medium tabular-nums">
-                                {aluno.telefone || '---'}
+                            <td>
+                              <span className="text-xs dd-tabular text-[var(--dd-ink-muted)]">
+                                {aluno.telefone || '—'}
                               </span>
                             </td>
-                            <td className="px-6 py-4 text-center">
-                              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${
-                                aluno.status === 'Ativo' 
-                                  ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
-                                  : 'bg-slate-50 text-slate-400 border border-slate-100'
-                              }`}>
-                                {aluno.status}
-                              </span>
+                            <td className="text-center">
+                              <StatusBadge tone={aluno.status === 'Ativo' ? 'success' : 'neutral'}>
+                                {aluno.status || 'Ativo'}
+                              </StatusBadge>
                             </td>
-                            <td className="px-6 py-4 text-right">
+                            <td className="text-right">
                               <div className="flex items-center justify-end gap-1">
-                                              {podeGerirHistorico && (
-                                                <button
-                                                  onClick={() => setAlunoParaHistorico(aluno)}
-                                                  className="p-2 text-slate-400 hover:text-[var(--dd-primary)] hover:bg-violet-50 rounded-lg transition-colors"
-                                                  title="Histórico escolar"
-                                                >
-                                                  <ScrollText className="w-4 h-4" />
-                                                </button>
-                                              )}
-                                              <button onClick={() => handleResetSenhaAluno(aluno)} className="p-2 text-slate-400 hover:text-violet-700 hover:bg-violet-50 rounded-lg transition-colors" title="Redefinir senha do portal"><KeyRound className="w-4 h-4" /></button>
-                                              <button onClick={() => setAlunoParaRemanejar(aluno)} className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-2 text-xs font-bold text-amber-700 hover:bg-amber-100 transition-colors" title="Remanejar aluno">
-                                                <ArrowRightLeft className="w-4 h-4" /><span className="hidden xl:inline">Remanejar</span>
-                                              </button>
-                                <button 
+                                {podeGerirHistorico && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setAlunoParaHistorico(aluno)}
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
+                                    title="Histórico escolar"
+                                  >
+                                    <ScrollText className="h-4 w-4" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleResetSenhaAluno(aluno)}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
+                                  title="Redefinir senha do portal"
+                                >
+                                  <KeyRound className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setAlunoParaRemanejar(aluno)}
+                                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-[var(--dd-warning-soft)] px-2 text-xs font-medium text-[var(--dd-warning)] transition-opacity hover:opacity-85"
+                                  title="Remanejar aluno"
+                                >
+                                  <ArrowRightLeft className="h-3.5 w-3.5" />
+                                  <span className="hidden xl:inline">Remanejar</span>
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => handleEditAluno(aluno)}
-                                  className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
                                   title="Editar e atribuir turma"
                                 >
-                                  <Edit2 className="w-4 h-4" />
+                                  <Edit2 className="h-4 w-4" />
                                 </button>
-                                <button 
+                                <button
+                                  type="button"
                                   onClick={() => setAlunoParaExcluir(aluno)}
-                                  className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
                                   title="Excluir"
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 className="h-4 w-4" />
                                 </button>
                               </div>
                             </td>
