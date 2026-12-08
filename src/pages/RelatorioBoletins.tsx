@@ -623,8 +623,16 @@ export default function RelatorioBoletins() {
       {/* Regras CSS de Impressão e Captura PDF */}
       <style dangerouslySetInnerHTML={{ __html: `
         .boletim-lote-captura .boletim-doc {
+          display: flex !important;
+          flex-direction: column !important;
+          min-height: 295mm !important;
+          box-sizing: border-box !important;
           width: 210mm !important;
           max-width: 210mm !important;
+        }
+        .boletim-lote-captura .boletim-doc .aluno-doc-assinaturas {
+          margin-top: auto !important;
+          padding-top: 20px;
         }
         @media print {
           @page {
@@ -662,7 +670,9 @@ export default function RelatorioBoletins() {
             page-break-after: always !important;
           }
           .boletim-page {
-            display: block !important;
+            display: flex !important;
+            flex-direction: column !important;
+            min-height: 273mm !important;
             page-break-after: always !important;
             break-after: page !important;
             page-break-inside: avoid !important;

@@ -541,7 +541,22 @@
 .boletim-doc .aluno-doc-assinaturas-linhas { margin-top: 48px; }
 
 @media print {
-  .boletim-doc { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; width: 100% !important; }
+  .boletim-doc {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 273mm !important;
+    box-sizing: border-box !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+  .boletim-doc .aluno-doc-assinaturas {
+    margin-top: auto !important;
+    padding-top: 20px;
+  }
   body.printing-boletins-page .portal-sidebar,
   body.printing-boletins-page .portal-topbar,
   body.printing-boletins-page .portal-school-topbar,

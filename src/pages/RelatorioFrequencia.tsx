@@ -508,7 +508,7 @@ export default function RelatorioFrequencia() {
       <div id="printable-relatorio" aria-hidden="true" style={{ display: 'none' }}>
         <style>{`
           ${PRINT_RELATORIO_MEDIA_CSS}
-          #printable-relatorio .doc-container { padding: 10px; font-family: Arial, sans-serif; color: black; }
+          #printable-relatorio .doc-container { padding: 0; font-family: Arial, sans-serif; color: black; }
           #printable-relatorio table { width: 100%; border-collapse: collapse; table-layout: fixed; }
           #printable-relatorio th, #printable-relatorio td { border: 1px solid black; padding: 4px; text-align: left; font-size: 8px; font-family: Arial, sans-serif; }
           #printable-relatorio .header-grid { width: 100%; border: 1px solid black; border-collapse: collapse; }
@@ -545,21 +545,15 @@ export default function RelatorioFrequencia() {
           #printable-relatorio .status-circle { width: 11px; height: 11px; border: 1px solid #777; border-radius: 50%; margin: 0 auto; line-height: 10px; font-size: 6.5px; font-weight: bold; }
           #printable-relatorio .status-P { background: #e6fffa; color: #234e52; border-color: #38b2ac; }
           #printable-relatorio .status-F { background: #fff5f5; color: #742a2a; border-color: #e53e3e; }
-          #printable-relatorio .signatures { margin-top: 40px; display: flex; justify-content: space-around; page-break-inside: avoid; padding-bottom: 20px; }
+          #printable-relatorio .signatures { margin-top: 0; padding-top: 16px; padding-bottom: 6px; display: flex; justify-content: space-around; break-inside: avoid; page-break-inside: avoid; }
           #printable-relatorio .sig-line { border-top: 1px solid black; width: 250px; text-align: center; padding-top: 4px; font-size: 8px; font-weight: bold; margin-top: 25px; }
-          #printable-relatorio .print-footer {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 16px;
-            padding: 5px 0;
-            font-size: 7px;
-            font-style: italic;
-            border-top: 0.5px solid #eee;
-            page-break-inside: avoid;
-          }
         `}</style>
 
         <div className="doc-container">
+          <table className="print-layout-table">
+            <tbody>
+              <tr>
+                <td className="print-layout-cell">
           <div className="doc-header flex border border-black overflow-hidden">
             {/* Logo Box */}
             <div className="w-[20%] border-r border-black p-4 flex flex-col items-center justify-center text-center">
@@ -686,21 +680,33 @@ export default function RelatorioFrequencia() {
               ))}
             </tbody>
           </table>
-
-          <div className="signatures">
-            <div>
-              <div className="sig-line">SECRETÁRIO(A)</div>
-              {nomeSecretarioRelatorio(selectedTurmaObj, user) && (
-                <div className="text-[7px] text-center mt-0.5">{nomeSecretarioRelatorio(selectedTurmaObj, user)}</div>
-              )}
-            </div>
-            <div>
-              <div className="sig-line">DIRETOR(A)</div>
-              {nomeDiretorRelatorio(selectedTurmaObj, user) && (
-                <div className="text-[7px] text-center mt-0.5">{nomeDiretorRelatorio(selectedTurmaObj, user)}</div>
-              )}
-            </div>
-          </div>
+                </td>
+              </tr>
+              <tr>
+                <td className="print-signatures-cell">
+                  <div className="signatures">
+                    <div>
+                      <div className="sig-line">SECRETÁRIO(A)</div>
+                      {nomeSecretarioRelatorio(selectedTurmaObj, user) && (
+                        <div className="text-[7px] text-center mt-0.5">{nomeSecretarioRelatorio(selectedTurmaObj, user)}</div>
+                      )}
+                    </div>
+                    <div>
+                      <div className="sig-line">DIRETOR(A)</div>
+                      {nomeDiretorRelatorio(selectedTurmaObj, user) && (
+                        <div className="text-[7px] text-center mt-0.5">{nomeDiretorRelatorio(selectedTurmaObj, user)}</div>
+                      )}
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot className="print-layout-tfoot">
+              <tr>
+                <td className="print-footer-space">&nbsp;</td>
+              </tr>
+            </tfoot>
+          </table>
 
           <div className="print-footer">
             <div>Gerado pelo Sistema DDigital em {new Date().toLocaleString('pt-BR')}</div>

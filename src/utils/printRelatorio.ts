@@ -254,5 +254,52 @@ export const PRINT_RELATORIO_MEDIA_CSS = `
     #printable-relatorio thead {
       display: table-header-group;
     }
+    #printable-relatorio table.print-layout-table {
+      width: 100% !important;
+      height: 186mm !important;
+      border: none !important;
+      border-collapse: collapse !important;
+      table-layout: auto !important;
+      margin: 0 !important;
+    }
+    #printable-relatorio table.print-layout-table > tbody > tr > td.print-layout-cell,
+    #printable-relatorio table.print-layout-table > tbody > tr > td.print-signatures-cell,
+    #printable-relatorio table.print-layout-table > tfoot > tr > td.print-footer-space {
+      border: none !important;
+      padding: 0 !important;
+      background: transparent !important;
+    }
+    #printable-relatorio table.print-layout-table > tbody > tr > td.print-layout-cell {
+      vertical-align: top !important;
+    }
+    #printable-relatorio table.print-layout-table > tbody > tr > td.print-signatures-cell {
+      vertical-align: bottom !important;
+      height: 1px !important;
+    }
+    #printable-relatorio tfoot.print-layout-tfoot {
+      display: table-footer-group !important;
+    }
+    #printable-relatorio table.print-layout-table > tfoot > tr > td.print-footer-space {
+      height: 9mm !important;
+    }
+    #printable-relatorio .print-footer {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      height: 7mm !important;
+      display: flex !important;
+      align-items: flex-end !important;
+      justify-content: space-between !important;
+      margin: 0 !important;
+      padding: 4px 0 0 !important;
+      font-family: Arial, sans-serif !important;
+      font-size: 7px !important;
+      font-style: italic !important;
+      color: #64748b !important;
+      background: white !important;
+      border-top: 0.5px solid #cbd5e1 !important;
+      box-sizing: border-box !important;
+    }
   }
 `;

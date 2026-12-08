@@ -301,11 +301,15 @@ export default function RelatorioMedias() {
             #printable-relatorio .content-table { margin-top: 15px; border: 1px solid black; width: 100%; border-collapse: collapse; }
             #printable-relatorio .content-table th { background: #eee; text-align: center; font-weight: bold; padding: 6px; border: 1px solid black; font-size: 8px; }
             #printable-relatorio .content-table td { border: 1px solid black; padding: 4px; font-size: 8px; }
-            #printable-relatorio .signatures { margin-top: 40px; display: flex; justify-content: space-around; page-break-inside: avoid; padding-bottom: 20px; }
+            #printable-relatorio .signatures { margin-top: 0; padding-top: 16px; padding-bottom: 6px; display: flex; justify-content: space-around; break-inside: avoid; page-break-inside: avoid; }
             #printable-relatorio .sig-line { border-top: 1px solid black; width: 250px; text-align: center; padding-top: 4px; font-size: 8px; font-weight: bold; margin-top: 25px; }
           `}} />
 
-          <div className="p-4 bg-white text-black h-auto">
+          <table className="print-layout-table">
+            <tbody>
+              <tr>
+                <td className="print-layout-cell">
+                  <div className="bg-white text-black">
             {/* Cabeçalho Oficial */}
             <div className="doc-header flex border border-black overflow-hidden">
               {/* Lado Esquerdo: SEMED */}
@@ -430,22 +434,38 @@ export default function RelatorioMedias() {
                 })}
               </tbody>
             </table>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td className="print-signatures-cell">
+                  <div className="signatures">
+                    <div className="sig-line">
+                      {nomeSecretarioRelatorio(selectedTurmaObj, user) || 'SECRETÁRIO(A)'}<br />
+                      <span className="text-[7px] text-gray-500 font-normal uppercase">
+                        {nomeSecretarioRelatorio(selectedTurmaObj, user) ? 'Secretário(a)' : 'Assinatura'}
+                      </span>
+                    </div>
+                    <div className="sig-line">
+                      {nomeDiretorRelatorio(selectedTurmaObj, user) || 'DIRETOR(A)'}<br />
+                      <span className="text-[7px] text-gray-500 font-normal uppercase">
+                        {nomeDiretorRelatorio(selectedTurmaObj, user) ? 'Diretor(a)' : 'Assinatura'}
+                      </span>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot className="print-layout-tfoot">
+              <tr>
+                <td className="print-footer-space">&nbsp;</td>
+              </tr>
+            </tfoot>
+          </table>
 
-            {/* Signatures Area */}
-            <div className="signatures">
-              <div className="sig-line">
-                {nomeSecretarioRelatorio(selectedTurmaObj, user) || 'SECRETÁRIO(A)'}<br />
-                <span className="text-[7px] text-gray-500 font-normal uppercase">
-                  {nomeSecretarioRelatorio(selectedTurmaObj, user) ? 'Secretário(a)' : 'Assinatura'}
-                </span>
-              </div>
-              <div className="sig-line">
-                {nomeDiretorRelatorio(selectedTurmaObj, user) || 'DIRETOR(A)'}<br />
-                <span className="text-[7px] text-gray-500 font-normal uppercase">
-                  {nomeDiretorRelatorio(selectedTurmaObj, user) ? 'Diretor(a)' : 'Assinatura'}
-                </span>
-              </div>
-            </div>
+          <div className="print-footer">
+            <div>Gerado pelo Sistema DDigital em {new Date().toLocaleString('pt-BR')}</div>
+            <div>Relatório de Médias do Componente - SEMED - Lábrea/AM</div>
           </div>
         </div>
       )}

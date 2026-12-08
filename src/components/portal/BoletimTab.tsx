@@ -207,8 +207,16 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
           z-index: -1;
         }
         .boletim-captura #boletim-view {
+          display: flex !important;
+          flex-direction: column !important;
+          min-height: 295mm !important;
+          box-sizing: border-box !important;
           width: 210mm !important;
           max-width: 210mm !important;
+        }
+        .boletim-captura #boletim-view .aluno-doc-assinaturas {
+          margin-top: auto !important;
+          padding-top: 20px;
         }
         @media print {
           @page {
@@ -237,7 +245,9 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
             padding: 0 !important;
             margin: 0 !important;
             box-shadow: none !important;
-            display: block !important;
+            display: flex !important;
+            flex-direction: column !important;
+            min-height: 273mm !important;
           }
           .no-print, .boletim-mobile-view { display: none !important; }
         }
