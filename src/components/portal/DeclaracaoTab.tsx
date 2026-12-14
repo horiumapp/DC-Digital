@@ -295,7 +295,7 @@ export default function DeclaracaoTab({
       </div>
 
       {documento && docMeta && (
-        <div id="aluno-declaracao-print" className="aluno-declaracao-doc">
+        <div id="aluno-declaracao-print" className={`aluno-declaracao-doc is-${documento}`}>
           <div className="aluno-horario-doc-header">
             <div className="aluno-horario-doc-brand">
               <img

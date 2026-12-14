@@ -120,5 +120,15 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
     expect(declaracaoTabSource.indexOf('<small>SECRETÁRIO(A)</small>')).toBeLessThan(
       declaracaoTabSource.indexOf('<small>DIRETOR(A)</small>'),
     );
+    expect(declaracaoTabSource).toContain('aluno-declaracao-doc is-${documento}');
+  });
+
+  it('compacta a Guia de Transferência para caber em uma única página A4', () => {
+    expect(screenCss).toMatch(
+      /\.aluno-declaracao-doc\.is-transferencia\s+\.dec-corpo\s*\{[^}]*min-height:\s*0/i,
+    );
+    expect(screenCss).toMatch(
+      /\.aluno-declaracao-doc\.is-transferencia\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-bottom:\s*24px/i,
+    );
   });
 });
