@@ -57,12 +57,12 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
     expect(screenCss).toContain('.aluno-horario-doc-foot');
   });
 
-  it('fixa o rodapé do Horário Escolar no final da página A4 e preserva a borda direita da última coluna', () => {
+  it('fixa o rodapé do Horário Escolar e do Histórico Escolar no final da página A4 e preserva a borda direita da última coluna', () => {
     expect(screenCss).toMatch(
-      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*295mm/i,
+      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\],\s*\.aluno-historico-doc\[data-pdf-capture=['"]true['"]\]\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*295mm/i,
     );
     expect(screenCss).toMatch(
-      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto[^}]*margin-bottom:\s*112px/i,
+      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas,\s*\.aluno-historico-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto[^}]*margin-bottom:\s*112px/i,
     );
     expect(screenCss).toMatch(
       /\.aluno-horario-doc-grid\s+\.aluno-horario-grid\s+td:last-child\s*\{[^}]*border-right:\s*1px\s+solid\s+#000/i,
@@ -91,5 +91,18 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
 
     expect(boletimDocSource).not.toContain('aluno-doc-cidade-data');
     expect(boletimDocSource).not.toContain('Lábrea-AM');
+  });
+
+  it('remove cidade/data redundante, sufixo Escolar e ordena Secretário(a) à esquerda e Diretor(a) à direita no Histórico Escolar', () => {
+    const historicoTabPath = path.resolve(process.cwd(), 'src/components/portal/HistoricoTab.tsx');
+    const historicoTabSource = fs.readFileSync(historicoTabPath, 'utf8');
+
+    expect(historicoTabSource).not.toContain('aluno-doc-cidade-data');
+    expect(historicoTabSource).not.toContain('Lábrea-AM');
+    expect(historicoTabSource).not.toContain('SECRETÁRIO(A) ESCOLAR');
+    expect(historicoTabSource).toContain('<small>SECRETÁRIO(A)</small>');
+    expect(historicoTabSource.indexOf('<small>SECRETÁRIO(A)</small>')).toBeLessThan(
+      historicoTabSource.indexOf('<small>DIRETOR(A)</small>'),
+    );
   });
 });
