@@ -80,6 +80,9 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
     expect(horarioTabSource).not.toContain('Lábrea-AM');
     expect(horarioTabSource).not.toContain('SECRETÁRIO(A) ESCOLAR');
     expect(horarioTabSource).toContain('<small>SECRETÁRIO(A)</small>');
+    expect(horarioTabSource.indexOf('<small>SECRETÁRIO(A)</small>')).toBeLessThan(
+      horarioTabSource.indexOf('<small>DIRETOR(A)</small>'),
+    );
   });
 
   it('remove cidade/data redundante das assinaturas do BoletimDocumento', () => {
