@@ -62,10 +62,20 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
       /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*295mm/i,
     );
     expect(screenCss).toMatch(
-      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto/i,
+      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto[^}]*margin-bottom:\s*56px/i,
     );
     expect(screenCss).toMatch(
       /\.aluno-horario-doc-grid\s+\.aluno-horario-grid\s+td:last-child\s*\{[^}]*border-right:\s*1px\s+solid\s+#000/i,
     );
+  });
+
+  it('remove cidade/data redundante e o sufixo Escolar nas assinaturas do Horário Escolar', () => {
+    const horarioTabPath = path.resolve(process.cwd(), 'src/components/portal/HorarioTab.tsx');
+    const horarioTabSource = fs.readFileSync(horarioTabPath, 'utf8');
+
+    expect(horarioTabSource).not.toContain('aluno-doc-cidade-data');
+    expect(horarioTabSource).not.toContain('Lábrea-AM');
+    expect(horarioTabSource).not.toContain('SECRETÁRIO(A) ESCOLAR');
+    expect(horarioTabSource).toContain('<small>SECRETÁRIO(A)</small>');
   });
 });
