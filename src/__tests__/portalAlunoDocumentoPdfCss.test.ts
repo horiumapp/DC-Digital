@@ -81,4 +81,12 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
     expect(horarioTabSource).not.toContain('SECRETÁRIO(A) ESCOLAR');
     expect(horarioTabSource).toContain('<small>SECRETÁRIO(A)</small>');
   });
+
+  it('remove cidade/data redundante das assinaturas do BoletimDocumento', () => {
+    const boletimDocPath = path.resolve(process.cwd(), 'src/components/boletim/BoletimDocumento.tsx');
+    const boletimDocSource = fs.readFileSync(boletimDocPath, 'utf8');
+
+    expect(boletimDocSource).not.toContain('aluno-doc-cidade-data');
+    expect(boletimDocSource).not.toContain('Lábrea-AM');
+  });
 });

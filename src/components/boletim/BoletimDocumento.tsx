@@ -302,9 +302,6 @@ export default function BoletimDocumento({
       </div>
 
       <div className="aluno-doc-assinaturas">
-        <p className="aluno-doc-cidade-data">
-          Lábrea-AM, {new Date().toLocaleDateString('pt-BR')}
-        </p>
         <div className="aluno-doc-assinaturas-linhas">
           <div>
             <span className="dec-assinatura-linha" />
