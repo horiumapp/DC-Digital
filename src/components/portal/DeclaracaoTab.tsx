@@ -153,7 +153,6 @@ export default function DeclaracaoTab({
   const emitidoEm = new Date();
   const dataEmissao = emitidoEm.toLocaleDateString('pt-BR');
   const horaEmissao = emitidoEm.toLocaleTimeString('pt-BR');
-  const cidadeData = `Lábrea-AM, ${dataEmissao}`;
   const etapaCurso = useMemo(
     () => detectarEtapaCurso(aluno.ensino_modalidade, aluno.turma_nome),
     [aluno.ensino_modalidade, aluno.turma_nome],
@@ -433,17 +432,16 @@ export default function DeclaracaoTab({
           </div>
 
           <div className="aluno-doc-assinaturas">
-            <p className="aluno-doc-cidade-data">{cidadeData}</p>
             <div className="aluno-doc-assinaturas-linhas">
+              <div>
+                <span className="dec-assinatura-linha" />
+                <small>SECRETÁRIO(A)</small>
+                <em>{secretarioExibicao || '—'}</em>
+              </div>
               <div>
                 <span className="dec-assinatura-linha" />
                 <small>DIRETOR(A)</small>
                 <em>{diretorExibicao || '—'}</em>
-              </div>
-              <div>
-                <span className="dec-assinatura-linha" />
-                <small>SECRETÁRIO(A) ESCOLAR</small>
-                <em>{secretarioExibicao || '—'}</em>
               </div>
             </div>
           </div>

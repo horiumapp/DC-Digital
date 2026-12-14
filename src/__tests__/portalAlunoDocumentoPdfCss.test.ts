@@ -108,4 +108,17 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
       historicoTabSource.indexOf('<small>DIRETOR(A)</small>'),
     );
   });
+
+  it('remove cidade/data redundante, sufixo Escolar e ordena Secretário(a) à esquerda e Diretor(a) à direita nas Declarações', () => {
+    const declaracaoTabPath = path.resolve(process.cwd(), 'src/components/portal/DeclaracaoTab.tsx');
+    const declaracaoTabSource = fs.readFileSync(declaracaoTabPath, 'utf8');
+
+    expect(declaracaoTabSource).not.toContain('aluno-doc-cidade-data');
+    expect(declaracaoTabSource).not.toContain('Lábrea-AM');
+    expect(declaracaoTabSource).not.toContain('SECRETÁRIO(A) ESCOLAR');
+    expect(declaracaoTabSource).toContain('<small>SECRETÁRIO(A)</small>');
+    expect(declaracaoTabSource.indexOf('<small>SECRETÁRIO(A)</small>')).toBeLessThan(
+      declaracaoTabSource.indexOf('<small>DIRETOR(A)</small>'),
+    );
+  });
 });
