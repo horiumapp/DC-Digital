@@ -77,6 +77,9 @@ export default function BoletimDocumento({
     nome: alunoData.escola_nome,
   });
   const nomeEscola = (alunoData.escola_nome || '').trim() || 'Escola';
+  const emitidoEm = new Date();
+  const dataEmissao = emitidoEm.toLocaleDateString('pt-BR');
+  const horaEmissao = emitidoEm.toLocaleTimeString('pt-BR');
 
   // Agrupar disciplinas únicas
   const disciplinas = Array.from(new Set([
@@ -315,6 +318,9 @@ export default function BoletimDocumento({
           </div>
         </div>
       </div>
+      <p className="aluno-horario-doc-foot">
+        Documento gerado em {dataEmissao} às {horaEmissao} — DC Digital
+      </p>
     </div>
   );
 }

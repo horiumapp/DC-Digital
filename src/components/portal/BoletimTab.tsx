@@ -217,6 +217,10 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
         .boletim-captura #boletim-view .aluno-doc-assinaturas {
           margin-top: auto !important;
           padding-top: 20px;
+          margin-bottom: 112px;
+        }
+        .boletim-captura #boletim-view .aluno-horario-doc-foot {
+          margin-top: 0;
         }
         @media print {
           @page {

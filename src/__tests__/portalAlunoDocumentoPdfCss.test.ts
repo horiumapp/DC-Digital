@@ -88,12 +88,19 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
     );
   });
 
-  it('remove cidade/data redundante das assinaturas do BoletimDocumento', () => {
+  it('remove cidade/data redundante e configura rodapé e assinaturas do BoletimDocumento', () => {
     const boletimDocPath = path.resolve(process.cwd(), 'src/components/boletim/BoletimDocumento.tsx');
     const boletimDocSource = fs.readFileSync(boletimDocPath, 'utf8');
+    const boletimTabPath = path.resolve(process.cwd(), 'src/components/portal/BoletimTab.tsx');
+    const boletimTabSource = fs.readFileSync(boletimTabPath, 'utf8');
 
     expect(boletimDocSource).not.toContain('aluno-doc-cidade-data');
     expect(boletimDocSource).not.toContain('Lábrea-AM');
+    expect(boletimDocSource).toContain('aluno-horario-doc-foot');
+    expect(boletimDocSource).toContain('Documento gerado em');
+    expect(boletimTabSource).toMatch(
+      /\.boletim-captura\s+#boletim-view\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-bottom:\s*112px/i,
+    );
   });
 
   it('remove cidade/data redundante, sufixo Escolar e ordena Secretário(a) à esquerda e Diretor(a) à direita no Histórico Escolar', () => {
