@@ -2322,7 +2322,7 @@
 .aluno-declaracao-doc.is-transferencia .dec-hist-table { margin: 4px 0 8px; }
 .aluno-declaracao-doc.is-transferencia .dec-hist-table th, .aluno-declaracao-doc.is-transferencia .dec-hist-table td { padding: 3px 6px; font-size: 9px; }
 .aluno-declaracao-doc.is-transferencia .aluno-doc-assinaturas-linhas { margin-top: 12px; }
-.aluno-declaracao-doc.is-transferencia[data-pdf-capture='true'] .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 12px; margin-bottom: 24px; }
+.aluno-declaracao-doc.is-transferencia[data-pdf-capture='true'] .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 12px; margin-bottom: 64px; }
 .aluno-historico-doc-block { margin: 0 0 14px; }
 .aluno-historico-doc-block h3 { margin: 0 0 8px; padding: 6px 8px; border: 1px solid #000; background: #f7f4ff; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #000; }
 .aluno-historico-doc-anos, .aluno-historico-doc-detail { width: 100%; border-collapse: collapse; }
@@ -2445,7 +2445,7 @@
   .aluno-horario-doc .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 24px; margin-bottom: 112px; }
   .aluno-historico-doc .aluno-doc-assinaturas, .aluno-declaracao-doc .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 24px; margin-bottom: 168px; }
   .aluno-horario-doc .aluno-horario-doc-foot, .aluno-historico-doc .aluno-horario-doc-foot, .aluno-declaracao-doc .aluno-horario-doc-foot { margin-top: 0; }
-  .aluno-declaracao-doc.is-transferencia .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 12px; margin-bottom: 24px; }
+  .aluno-declaracao-doc.is-transferencia .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 12px; margin-bottom: 64px; }
   .aluno-horario-doc-title { background: transparent; }
   .aluno-historico-doc-block h3 { background: transparent; }
 }
