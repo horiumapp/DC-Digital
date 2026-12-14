@@ -2295,7 +2295,7 @@
 .aluno-horario-doc-grid .aluno-horario-scroll { overflow: visible; border: 0; border-radius: 0; }
 .aluno-horario-doc-grid .aluno-horario-grid { min-width: 0; width: 100%; border-collapse: collapse; background: #fff; }
 .aluno-horario-doc-grid .aluno-horario-grid thead th { background: #efeaff; color: #000; border: 1px solid #000; position: static; }
-.aluno-horario-doc-grid .aluno-horario-grid tbody th { background: #f7f4ff; color: #000; }
+.aluno-horario-doc-grid .aluno-horario-grid tbody th { background: #f7f4ff; color: #000; text-align: center; padding: 8px 4px; }
 .aluno-horario-doc-grid .aluno-horario-grid tbody th strong { color: #000; }
 .aluno-horario-doc-grid .aluno-horario-grid th, .aluno-horario-doc-grid .aluno-horario-grid td { border: 1px solid #000; padding: 8px 4px; color: #000; }
 .aluno-horario-doc-grid .aluno-horario-grid th:last-child, .aluno-horario-doc-grid .aluno-horario-grid td:last-child { border-right: 1px solid #000; }
@@ -2329,7 +2329,7 @@
 .aluno-horario-grid { width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; background: var(--dd-surface); }
 .aluno-horario-grid th, .aluno-horario-grid td { border-right: 1px solid var(--dd-border); border-bottom: 1px solid var(--dd-border); padding: 0.625rem 0.5rem; text-align: center; vertical-align: middle; }
 .aluno-horario-grid thead th { background: var(--dd-surface-subtle); color: var(--dd-ink-muted); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; position: sticky; top: 0; z-index: 1; }
-.aluno-horario-grid tbody th { background: var(--dd-surface-subtle); min-width: 100px; text-align: left; padding-left: 0.75rem; }
+.aluno-horario-grid tbody th { background: var(--dd-surface-subtle); min-width: 100px; text-align: center; }
 .aluno-horario-grid tbody th strong { display: block; font-size: 0.75rem; color: var(--dd-ink); }
 .aluno-horario-grid th:last-child, .aluno-horario-grid td:last-child { border-right: 0; }
 .aluno-horario-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 72px; min-height: 40px; padding: 0.375rem 0.5rem; border-radius: 0.5rem; font-size: 0.75rem; font-weight: 700; line-height: 1.15; }

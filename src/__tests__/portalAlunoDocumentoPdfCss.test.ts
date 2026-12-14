@@ -67,6 +67,9 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
     expect(screenCss).toMatch(
       /\.aluno-horario-doc-grid\s+\.aluno-horario-grid\s+td:last-child\s*\{[^}]*border-right:\s*1px\s+solid\s+#000/i,
     );
+    expect(screenCss).toMatch(
+      /\.aluno-horario-doc-grid\s+\.aluno-horario-grid\s+tbody\s+th\s*\{[^}]*text-align:\s*center/i,
+    );
   });
 
   it('remove cidade/data redundante e o sufixo Escolar nas assinaturas do Horário Escolar', () => {
