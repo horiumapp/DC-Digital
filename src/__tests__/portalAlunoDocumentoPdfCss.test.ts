@@ -1,0 +1,59 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+function stripMediaPrintBlocks(css: string): string {
+  let result = '';
+  let index = 0;
+
+  while (index < css.length) {
+    const mediaStart = css.indexOf('@media print', index);
+    if (mediaStart === -1) {
+      result += css.slice(index);
+      break;
+    }
+
+    result += css.slice(index, mediaStart);
+
+    const openBrace = css.indexOf('{', mediaStart);
+    if (openBrace === -1) {
+      break;
+    }
+
+    let depth = 1;
+    let cursor = openBrace + 1;
+    while (cursor < css.length && depth > 0) {
+      if (css[cursor] === '{') depth += 1;
+      else if (css[cursor] === '}') depth -= 1;
+      cursor += 1;
+    }
+
+    index = cursor;
+  }
+
+  return result;
+}
+
+describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
+  const portalCssPath = path.resolve(process.cwd(), 'src/portal.css');
+  const fullCss = fs.readFileSync(portalCssPath, 'utf8');
+  const screenCss = stripMediaPrintBlocks(fullCss);
+
+  it('mantém os documentos oficiais ocultos na tela até impressão ou captura', () => {
+    expect(screenCss).toMatch(
+      /\.aluno-declaracao-doc,\s*\.aluno-horario-doc,\s*\.aluno-historico-doc\s*\{[^}]*display:\s*none/i,
+    );
+  });
+
+  it('define os estilos de cabeçalho, identificação, tabelas e rodapé fora de @media print', () => {
+    expect(screenCss).toContain('.aluno-horario-doc-header');
+    expect(screenCss).toMatch(/\.aluno-horario-doc-brand img\s*\{[^}]*width:\s*72px[^}]*height:\s*72px/i);
+    expect(screenCss).toContain('.aluno-horario-doc-title');
+    expect(screenCss).toContain('.aluno-horario-doc-aluno .row');
+    expect(screenCss).toContain('.aluno-historico-doc-block');
+    expect(screenCss).toContain('.aluno-historico-doc-anos');
+    expect(screenCss).toContain('.aluno-historico-doc-detail');
+    expect(screenCss).toContain('.aluno-historico-doc-detail-cell');
+    expect(screenCss).toContain('.aluno-horario-doc-foot');
+  });
+});

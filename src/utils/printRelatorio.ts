@@ -119,6 +119,8 @@ export async function salvarElementoComoPdf(
     width: elemento.style.width,
     zIndex: elemento.style.zIndex,
     background: elemento.style.background,
+    color: elemento.style.color,
+    boxSizing: elemento.style.boxSizing,
     padding: elemento.style.padding,
   };
 
@@ -129,6 +131,8 @@ export async function salvarElementoComoPdf(
   elemento.style.width = '210mm';
   elemento.style.zIndex = '-1';
   elemento.style.background = '#fff';
+  elemento.style.color = '#000';
+  elemento.style.boxSizing = 'border-box';
   elemento.style.padding = '12mm';
   elemento.setAttribute('data-pdf-capture', 'true');
 
@@ -168,6 +172,8 @@ export async function salvarElementoComoPdf(
     elemento.style.width = estiloAnterior.width;
     elemento.style.zIndex = estiloAnterior.zIndex;
     elemento.style.background = estiloAnterior.background;
+    elemento.style.color = estiloAnterior.color;
+    elemento.style.boxSizing = estiloAnterior.boxSizing;
     elemento.style.padding = estiloAnterior.padding;
     elemento.removeAttribute('data-pdf-capture');
   }
