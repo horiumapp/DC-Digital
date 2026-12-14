@@ -62,7 +62,7 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
       /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*295mm/i,
     );
     expect(screenCss).toMatch(
-      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto[^}]*margin-bottom:\s*56px/i,
+      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto[^}]*margin-bottom:\s*112px/i,
     );
     expect(screenCss).toMatch(
       /\.aluno-horario-doc-grid\s+\.aluno-horario-grid\s+td:last-child\s*\{[^}]*border-right:\s*1px\s+solid\s+#000/i,
