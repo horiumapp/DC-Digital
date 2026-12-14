@@ -57,12 +57,12 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
     expect(screenCss).toContain('.aluno-horario-doc-foot');
   });
 
-  it('fixa o rodapé do Horário Escolar e do Histórico Escolar no final da página A4 e preserva a borda direita da última coluna', () => {
+  it('fixa o rodapé do Horário Escolar, do Histórico Escolar e das Declarações no final da página A4 e preserva a borda direita da última coluna', () => {
     expect(screenCss).toMatch(
-      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\],\s*\.aluno-historico-doc\[data-pdf-capture=['"]true['"]\]\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*295mm/i,
+      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\],\s*\.aluno-historico-doc\[data-pdf-capture=['"]true['"]\],\s*\.aluno-declaracao-doc\[data-pdf-capture=['"]true['"]\]\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*295mm/i,
     );
     expect(screenCss).toMatch(
-      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto[^}]*margin-bottom:\s*112px/i,
+      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas,\s*\.aluno-declaracao-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto[^}]*margin-bottom:\s*112px/i,
     );
     expect(screenCss).toMatch(
       /\.aluno-historico-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto[^}]*margin-bottom:\s*168px/i,

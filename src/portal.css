@@ -2305,10 +2305,10 @@
 .aluno-horario-doc-legend strong { margin-right: 6px; }
 .aluno-horario-doc-foot { margin: 18px 0 0; text-align: center; font-size: 9px; color: #505970; }
 .aluno-horario-doc .aluno-doc-assinaturas-linhas, .aluno-historico-doc .aluno-doc-assinaturas-linhas { margin-top: 16px; }
-.aluno-horario-doc[data-pdf-capture='true'], .aluno-historico-doc[data-pdf-capture='true'] { display: flex !important; flex-direction: column !important; min-height: 295mm !important; }
-.aluno-horario-doc[data-pdf-capture='true'] .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 24px; margin-bottom: 112px; }
+.aluno-horario-doc[data-pdf-capture='true'], .aluno-historico-doc[data-pdf-capture='true'], .aluno-declaracao-doc[data-pdf-capture='true'] { display: flex !important; flex-direction: column !important; min-height: 295mm !important; }
+.aluno-horario-doc[data-pdf-capture='true'] .aluno-doc-assinaturas, .aluno-declaracao-doc[data-pdf-capture='true'] .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 24px; margin-bottom: 112px; }
 .aluno-historico-doc[data-pdf-capture='true'] .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 24px; margin-bottom: 168px; }
-.aluno-horario-doc[data-pdf-capture='true'] .aluno-horario-doc-foot, .aluno-historico-doc[data-pdf-capture='true'] .aluno-horario-doc-foot { margin-top: 0; }
+.aluno-horario-doc[data-pdf-capture='true'] .aluno-horario-doc-foot, .aluno-historico-doc[data-pdf-capture='true'] .aluno-horario-doc-foot, .aluno-declaracao-doc[data-pdf-capture='true'] .aluno-horario-doc-foot { margin-top: 0; }
 .aluno-historico-doc-block { margin: 0 0 14px; }
 .aluno-historico-doc-block h3 { margin: 0 0 8px; padding: 6px 8px; border: 1px solid #000; background: #f7f4ff; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #000; }
 .aluno-historico-doc-anos, .aluno-historico-doc-detail { width: 100%; border-collapse: collapse; }
@@ -2427,10 +2427,10 @@
   .aluno-shell, .aluno-stage { background: #fff !important; color: #000; }
   .aluno-card.is-panel { width: 100%; margin: 0; padding: 0; box-shadow: none; border: 0; background: #fff; border-radius: 0; }
   .aluno-horario-doc, .aluno-historico-doc, .aluno-declaracao-doc { display: block !important; color: #000; }
-  .aluno-horario-doc, .aluno-historico-doc { display: flex !important; flex-direction: column !important; min-height: 273mm !important; box-sizing: border-box; }
-  .aluno-horario-doc .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 24px; margin-bottom: 112px; }
+  .aluno-horario-doc, .aluno-historico-doc, .aluno-declaracao-doc { display: flex !important; flex-direction: column !important; min-height: 273mm !important; box-sizing: border-box; }
+  .aluno-horario-doc .aluno-doc-assinaturas, .aluno-declaracao-doc .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 24px; margin-bottom: 112px; }
   .aluno-historico-doc .aluno-doc-assinaturas { margin-top: auto !important; padding-top: 24px; margin-bottom: 168px; }
-  .aluno-horario-doc .aluno-horario-doc-foot, .aluno-historico-doc .aluno-horario-doc-foot { margin-top: 0; }
+  .aluno-horario-doc .aluno-horario-doc-foot, .aluno-historico-doc .aluno-horario-doc-foot, .aluno-declaracao-doc .aluno-horario-doc-foot { margin-top: 0; }
   .aluno-horario-doc-title { background: transparent; }
   .aluno-historico-doc-block h3 { background: transparent; }
 }
