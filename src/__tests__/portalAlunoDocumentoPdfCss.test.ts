@@ -56,4 +56,16 @@ describe('Portal do Aluno - CSS de captura em PDF fora de @media print', () => {
     expect(screenCss).toContain('.aluno-historico-doc-detail-cell');
     expect(screenCss).toContain('.aluno-horario-doc-foot');
   });
+
+  it('fixa o rodapé do Horário Escolar no final da página A4 e preserva a borda direita da última coluna', () => {
+    expect(screenCss).toMatch(
+      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*min-height:\s*295mm/i,
+    );
+    expect(screenCss).toMatch(
+      /\.aluno-horario-doc\[data-pdf-capture=['"]true['"]\]\s+\.aluno-doc-assinaturas\s*\{[^}]*margin-top:\s*auto/i,
+    );
+    expect(screenCss).toMatch(
+      /\.aluno-horario-doc-grid\s+\.aluno-horario-grid\s+td:last-child\s*\{[^}]*border-right:\s*1px\s+solid\s+#000/i,
+    );
+  });
 });

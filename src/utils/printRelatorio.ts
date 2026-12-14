@@ -156,7 +156,7 @@ export async function salvarElementoComoPdf(
     let posicao = 0;
     pdf.addImage(imagem, 'JPEG', 0, posicao, largura, alturaImagem);
     restante -= alturaPagina;
-    while (restante > 0) {
+    while (restante > 1) {
       posicao = restante - alturaImagem;
       pdf.addPage();
       pdf.addImage(imagem, 'JPEG', 0, posicao, largura, alturaImagem);
