@@ -334,7 +334,6 @@ export default function HorarioTab({ aluno }: HorarioTabProps) {
         )}
 
         <div className="aluno-doc-assinaturas">
-          <p className="aluno-doc-cidade-data">Lábrea-AM, {dataEmissao}</p>
           <div className="aluno-doc-assinaturas-linhas">
             <div>
               <span className="dec-assinatura-linha" />
@@ -343,7 +342,7 @@ export default function HorarioTab({ aluno }: HorarioTabProps) {
             </div>
             <div>
               <span className="dec-assinatura-linha" />
-              <small>SECRETÁRIO(A) ESCOLAR</small>
+              <small>SECRETÁRIO(A)</small>
               <em>{secretarioExibicao || '—'}</em>
             </div>
           </div>
