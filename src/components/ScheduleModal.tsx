@@ -7,6 +7,7 @@ import { db } from '../lib/db';
 import { useToast } from './common/Toast';
 import { APP_CONFIG } from '../config/appConfig';
 import { obterPeriodoRecuperacao } from '../utils/recuperacaoPeriodo';
+import { salvarPeriodoRecuperacao } from '../services/academicCalendar';
 import {
   obterDiasDaRecuperacao,
   validarQuantidadeAulasRecuperacao,
@@ -50,10 +51,24 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   const schedule = tipoGrade === 'RECUPERACAO' ? recuperacaoSchedule : regularSchedule;
   const setSchedule = tipoGrade === 'RECUPERACAO' ? setRecuperacaoSchedule : setRegularSchedule;
 
-  const periodoRecuperacao = React.useMemo(() => obterPeriodoRecuperacao(APP_CONFIG.PERIODOS), []);
+  const periodoRecuperacaoInicial = React.useMemo(() => obterPeriodoRecuperacao(APP_CONFIG.PERIODOS), []);
+  const [recDataInicio, setRecDataInicio] = useState(() => periodoRecuperacaoInicial?.dataInicio || `${APP_CONFIG.YEAR}-12-15`);
+  const [recDataFim, setRecDataFim] = useState(() => periodoRecuperacaoInicial?.dataFim || `${APP_CONFIG.YEAR}-12-18`);
+  const [salvandoPeriodoRec, setSalvandoPeriodoRec] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      const atual = obterPeriodoRecuperacao(APP_CONFIG.PERIODOS);
+      if (atual) {
+        setRecDataInicio(atual.dataInicio);
+        setRecDataFim(atual.dataFim);
+      }
+    }
+  }, [isOpen]);
+
   const diasRecuperacao = React.useMemo(
-    () => (periodoRecuperacao ? obterDiasDaRecuperacao(periodoRecuperacao.dataInicio, periodoRecuperacao.dataFim) : []),
-    [periodoRecuperacao],
+    () => obterDiasDaRecuperacao(recDataInicio, recDataFim),
+    [recDataInicio, recDataFim],
   );
   const colunasVisiveis = React.useMemo(
     () =>
@@ -325,6 +340,24 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
     });
   };
 
+  const handleSavePeriodoRec = async () => {
+    if (!recDataInicio || !recDataFim || recDataFim < recDataInicio) {
+      showError('Informe datas válidas de início e término para a Recuperação.');
+      return;
+    }
+    setSalvandoPeriodoRec(true);
+    try {
+      const targetEscolaId = user?.role === 'ADMIN' ? null : (escolaId || user?.escola_id || null);
+      await salvarPeriodoRecuperacao(recDataInicio, recDataFim, targetEscolaId, APP_CONFIG.YEAR);
+      showSuccess(`Período de Recuperação (${recDataInicio.split('-').slice(1).reverse().join('/')} a ${recDataFim.split('-').slice(1).reverse().join('/')}) salvo!`);
+    } catch (err) {
+      console.error('Erro ao salvar período de recuperação:', err);
+      showError('Não foi possível salvar as datas da Recuperação.');
+    } finally {
+      setSalvandoPeriodoRec(false);
+    }
+  };
+
   const handleSave = async () => {
     if (tipoGrade === 'RECUPERACAO' && !validacaoRecuperacao.valido) {
       const detalhes = validacaoRecuperacao.divergencias
@@ -503,11 +536,44 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
               }`}
             >
               Grade de Recuperação
-              {periodoRecuperacao
-                ? ` (${periodoRecuperacao.dataInicio.split('-').slice(1).reverse().join('/')} a ${periodoRecuperacao.dataFim.split('-').slice(1).reverse().join('/')})`
+              {recDataInicio && recDataFim
+                ? ` (${recDataInicio.split('-').slice(1).reverse().join('/')} a ${recDataFim.split('-').slice(1).reverse().join('/')})`
                 : ''}
             </button>
           </div>
+          {tipoGrade === 'RECUPERACAO' && canEdit && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <label className="inline-flex items-center gap-1.5 text-[var(--dd-ink-muted)] font-medium">
+                Início
+                <input
+                  type="date"
+                  aria-label="Início da Recuperação"
+                  value={recDataInicio}
+                  onChange={(e) => setRecDataInicio(e.target.value)}
+                  className="dd-input !min-h-8 !py-1 !px-2 !text-xs !w-auto dd-tabular"
+                />
+              </label>
+              <label className="inline-flex items-center gap-1.5 text-[var(--dd-ink-muted)] font-medium">
+                Término
+                <input
+                  type="date"
+                  aria-label="Término da Recuperação"
+                  value={recDataFim}
+                  onChange={(e) => setRecDataFim(e.target.value)}
+                  className="dd-input !min-h-8 !py-1 !px-2 !text-xs !w-auto dd-tabular"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => void handleSavePeriodoRec()}
+                disabled={salvandoPeriodoRec}
+                className="dd-btn-secondary !min-h-8 !px-2.5 !text-xs"
+              >
+                {salvandoPeriodoRec ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                Salvar datas
+              </button>
+            </div>
+          )}
           {tipoGrade === 'RECUPERACAO' && validacaoRecuperacao.resumo.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               {validacaoRecuperacao.resumo.map((item) => (

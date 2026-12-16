@@ -176,13 +176,19 @@ export default function TabCalendario() {
     }
   };
 
-  // Separação entre Bimestres e outros períodos (Semestrais/Recuperação)
+  // Separação entre Bimestres, Recuperação e outros períodos (Semestrais/Único)
   const bimestres = useMemo(() => {
     return periodos.filter(p => p.periodo.includes('BIMESTRE'));
   }, [periodos]);
 
+  const recuperacaoPeriodo = useMemo(() => {
+    return periodos.find(p => p.periodo.toUpperCase().includes('RECUPERA')) || null;
+  }, [periodos]);
+
   const outrosPeriodos = useMemo(() => {
-    return periodos.filter(p => !p.periodo.includes('BIMESTRE'));
+    return periodos.filter(
+      p => !p.periodo.includes('BIMESTRE') && !p.periodo.toUpperCase().includes('RECUPERA'),
+    );
   }, [periodos]);
 
   // Função para identificar o status do período em relação à data de hoje
@@ -415,6 +421,73 @@ export default function TabCalendario() {
             </div>
           </div>
 
+          {recuperacaoPeriodo && (() => {
+            const diasRec = calculateDays(recuperacaoPeriodo.dataInicio, recuperacaoPeriodo.dataFim);
+            const quartoBim = bimestres.find(b => b.periodo.startsWith('4')) || bimestres[bimestres.length - 1];
+            const isInvalidOrder = recuperacaoPeriodo.dataFim < recuperacaoPeriodo.dataInicio;
+            const overlapsBimestre = Boolean(quartoBim?.dataFim && recuperacaoPeriodo.dataInicio <= quartoBim.dataFim);
+            return (
+              <div className="space-y-3">
+                <h4 className="text-xs font-semibold text-[var(--dd-ink-muted)]">
+                  Recuperação final ({selectedYear})
+                </h4>
+                <div className="dd-card space-y-4 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h5 className="text-base font-semibold text-[var(--dd-ink)]">
+                        {recuperacaoPeriodo.nome}
+                      </h5>
+                      <p className="text-xs text-[var(--dd-ink-muted)]">
+                        Define os dias exibidos na Grade de Recuperação e no Diário de Classe após o 4º Bimestre.
+                      </p>
+                    </div>
+                    <StatusBadge tone="primary">
+                      {diasRec} {diasRec === 1 ? 'dia' : 'dias'}
+                    </StatusBadge>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-muted)]">
+                        Data de início
+                      </label>
+                      <input
+                        type="date"
+                        value={recuperacaoPeriodo.dataInicio}
+                        onChange={(e) => handleDateChange(recuperacaoPeriodo.periodo, 'dataInicio', e.target.value)}
+                        className="dd-input h-9 text-sm dd-tabular"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-muted)]">
+                        Data de término
+                      </label>
+                      <input
+                        type="date"
+                        value={recuperacaoPeriodo.dataFim}
+                        onChange={(e) => handleDateChange(recuperacaoPeriodo.periodo, 'dataFim', e.target.value)}
+                        className="dd-input h-9 text-sm dd-tabular"
+                      />
+                    </div>
+                  </div>
+
+                  {isInvalidOrder && (
+                    <div className="flex items-center gap-1.5 pt-1 text-xs font-medium text-[var(--dd-danger)]">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      Data de término deve ser posterior ou igual à data de início.
+                    </div>
+                  )}
+                  {!isInvalidOrder && overlapsBimestre && (
+                    <div className="flex items-center gap-1.5 pt-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      Recomenda-se iniciar a Recuperação após o término do 4º Bimestre ({quartoBim?.dataFim.split('-').reverse().join('/')}).
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="pt-1">
             <button
               type="button"
@@ -422,7 +495,7 @@ export default function TabCalendario() {
               className="flex items-center gap-2 py-2 text-xs font-semibold text-[var(--dd-ink-muted)] transition-colors hover:text-[var(--dd-ink)]"
             >
               {showOtherPeriods ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              {showOtherPeriods ? 'Ocultar outros períodos' : `Ver outros períodos de ${selectedYear} (Semestres, Período Único e Recuperação)`}
+              {showOtherPeriods ? 'Ocultar outros períodos' : `Ver outros períodos de ${selectedYear} (Semestres e Período Único)`}
             </button>
 
             {showOtherPeriods && (

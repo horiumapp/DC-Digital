@@ -155,4 +155,56 @@ export async function saveAcademicCalendar(
   }
 }
 
+/** Salva apenas as datas de início e término do período de Recuperação para um ano letivo. */
+export async function salvarPeriodoRecuperacao(
+  dataInicio: string,
+  dataFim: string,
+  escolaId?: string | null,
+  ano: number = APP_CONFIG.YEAR,
+): Promise<void> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataInicio) || !/^\d{4}-\d{2}-\d{2}$/.test(dataFim)) {
+    throw new Error('Informe datas válidas de início e término da Recuperação.');
+  }
+  if (dataFim < dataInicio) {
+    throw new Error('A data de término da Recuperação deve ser igual ou posterior à data de início.');
+  }
+
+  let query = supabase
+    .from('periodos_letivos')
+    .select('id')
+    .eq('ano', ano)
+    .eq('periodo', 'RECUPERAÇÃO');
+
+  query = escolaId ? query.eq('escola_id', escolaId) : query.is('escola_id', null);
+
+  const { data: existing, error: selectError } = await query.maybeSingle();
+  if (selectError) throw selectError;
+
+  if (existing?.id) {
+    const { error: updateError } = await supabase
+      .from('periodos_letivos')
+      .update({
+        data_inicio: dataInicio,
+        data_fim: dataFim,
+      })
+      .eq('id', existing.id);
+    if (updateError) throw updateError;
+  } else {
+    const { error: insertError } = await supabase
+      .from('periodos_letivos')
+      .insert({
+        escola_id: escolaId || null,
+        ano,
+        periodo: 'RECUPERAÇÃO',
+        data_inicio: dataInicio,
+        data_fim: dataFim,
+      });
+    if (insertError) throw insertError;
+  }
+
+  if (ano === APP_CONFIG.YEAR) {
+    await loadAcademicCalendar(escolaId || undefined);
+  }
+}
+
 
