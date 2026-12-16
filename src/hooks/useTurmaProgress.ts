@@ -125,6 +125,12 @@ export function useTurmaProgress(
       if (!av.data) return false;
       const dataIso = formatarDataParaISO(av.data);
       if (!dataIso.startsWith(APP_CONFIG.YEAR.toString())) return false;
+      if (periodoSelecionado.id.toUpperCase().includes('RECUPERA')) {
+        return (
+          (dataIso >= periodoSelecionado.dataInicio && dataIso <= periodoSelecionado.dataFim) ||
+          (av.bimestre || '').toUpperCase().includes('RECUPERA')
+        );
+      }
       const bNome = av.bimestre || getBimestrePorData(av.data);
       return bNome === periodoSelecionado.nome;
     });

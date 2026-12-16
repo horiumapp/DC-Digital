@@ -9,6 +9,7 @@ import CalendarWidget from '../components/common/CalendarWidget';
 import type { DayDetails } from '../components/common/CalendarWidget';
 import { useTurmaProgress } from '../hooks/useTurmaProgress';
 import { carregarFeriados, mapaFeriados } from '../services/feriados';
+import { listarAlunosEmRecuperacao, obterPeriodoRecuperacao } from '../utils/recuperacaoPeriodo';
 
 export default function Diario() {
   const [searchParams] = useSearchParams();
@@ -28,6 +29,14 @@ export default function Diario() {
   }, [year]);
 
   const periodosLetivos = APP_CONFIG.PERIODOS.filter(p => p.id.includes('BIMESTRE'));
+  const quartoBimestre = periodosLetivos.find(p => p.id.trim().startsWith('4')) || periodosLetivos[periodosLetivos.length - 1];
+  const periodoRecuperacao = useMemo(() => obterPeriodoRecuperacao(APP_CONFIG.PERIODOS), []);
+
+  const activeTurmaId = turmaAtiva ? String(turmaAtiva.id).split('||')[0] : '';
+  const alunosEmRecuperacao = useMemo(
+    () => listarAlunosEmRecuperacao(alunos, avaliacoes, activeTurmaId, quartoBimestre?.dataFim),
+    [alunos, avaliacoes, activeTurmaId, quartoBimestre?.dataFim],
+  );
 
   const checarFechado = useCallback((periodoId: string) => {
     if (verificarPeriodoFechado) {
@@ -45,8 +54,17 @@ export default function Diario() {
       return new Date(ano, mes - 1, dia) <= hoje;
     });
 
-    return iniciados.length > 0 ? iniciados : [periodosLetivos[0]];
-  }, [periodosLetivos]);
+    const base = iniciados.length > 0 ? [...iniciados] : [periodosLetivos[0]];
+
+    if (periodoRecuperacao && alunosEmRecuperacao.length > 0) {
+      const [anoR, mesR, diaR] = periodoRecuperacao.dataInicio.split('-').map(Number);
+      if (new Date(anoR, mesR - 1, diaR) <= hoje) {
+        base.push(periodoRecuperacao);
+      }
+    }
+
+    return base;
+  }, [periodosLetivos, periodoRecuperacao, alunosEmRecuperacao.length]);
 
   const obterPeriodoAberto = useCallback((visiveis: typeof periodosLetivos) => {
     if (!visiveis || visiveis.length === 0) return periodosLetivos[0];
@@ -89,7 +107,6 @@ export default function Diario() {
   }, []);
 
   // Último preenchimento da turma ativa (frequência ou conteúdo)
-  const activeTurmaId = turmaAtiva ? String(turmaAtiva.id).split('||')[0] : '';
   const lancamentosTurma = useMemo(() => {
     return lancamentos.filter(l => 
       String(l.turmaId).split('||')[0] === activeTurmaId && 
@@ -384,7 +401,9 @@ export default function Diario() {
                       : 'Registros pendentes no período'}
             </strong>
             <p>
-              {periodoSelecionado.nome} · {alunos.length} estudantes na turma
+              {periodoSelecionado?.id === 'RECUPERAÇÃO'
+                ? `${periodoSelecionado.nome} · ${alunosEmRecuperacao.length} estudante(s) em recuperação (< 50,00 pts)`
+                : `${periodoSelecionado.nome} · ${alunos.length} estudantes na turma`}
             </p>
           </div>
         </div>
@@ -431,6 +450,7 @@ export default function Diario() {
               maxMonth={parseInt(periodoSelecionado.dataFim.split('-')[1], 10) - 1}
               periodoStart={periodoSelecionado.dataInicio}
               periodoEnd={periodoSelecionado.dataFim}
+              ocultarDiasForaDoPeriodo={periodoSelecionado?.id === 'RECUPERAÇÃO'}
               feriados={feriados}
               selectedDay={selectedDay}
               onDaySelect={handleDaySelect}

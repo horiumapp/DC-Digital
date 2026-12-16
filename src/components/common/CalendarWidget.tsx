@@ -63,6 +63,7 @@ interface CalendarWidgetProps {
   maxMonth?: number;
   periodoStart?: string;
   periodoEnd?: string;
+  ocultarDiasForaDoPeriodo?: boolean;
   selectedDay: number | null;
   onDaySelect: (day: number | null, details: DayDetails | null) => void;
   feriados?: Record<string, string>;
@@ -78,16 +79,16 @@ const MONTH_NAMES = [
 const WEEK_DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 const WEEK_DAYS_FULL = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'] as const;
 
-const PERIODOS_LETIVOS = APP_CONFIG.PERIODOS.filter(p => p.id.includes('BIMESTRE')).map(p => {
-  const [aiY, aiM, aiD] = p.dataInicio.split('-');
-  const start = new Date(Number(aiY), Number(aiM) - 1, Number(aiD));
-  const [afY, afM, afD] = p.dataFim.split('-');
-  const end = new Date(Number(afY), Number(afM) - 1, Number(afD));
-  return { start, end };
-});
-
 function isDateWithinSchoolYear(date: Date) {
-  return PERIODOS_LETIVOS.some(p => date >= p.start && date <= p.end);
+  return APP_CONFIG.PERIODOS.some((p) => {
+    const idUpper = p.id.toUpperCase();
+    if (!idUpper.includes('BIMESTRE') && !idUpper.includes('RECUPERA')) return false;
+    const [aiY, aiM, aiD] = p.dataInicio.split('-').map(Number);
+    const [afY, afM, afD] = p.dataFim.split('-').map(Number);
+    const start = new Date(aiY, aiM - 1, aiD);
+    const end = new Date(afY, afM - 1, afD);
+    return date >= start && date <= end;
+  });
 }
 
 function getStoredViewMode(): 'grid' | 'agenda' {
@@ -113,6 +114,7 @@ export default function CalendarWidget({
   maxMonth = 11,
   periodoStart,
   periodoEnd,
+  ocultarDiasForaDoPeriodo = false,
   selectedDay,
   onDaySelect,
   feriados = {},
@@ -190,6 +192,24 @@ export default function CalendarWidget({
   };
 
   const calendarDays = getDaysArray();
+  const visibleCalendarDays = useMemo(() => {
+    if (!ocultarDiasForaDoPeriodo || !periodoStart || !periodoEnd) {
+      return calendarDays;
+    }
+    const isDayStrInPeriod = (day: number | null) => {
+      if (day === null) return false;
+      const dayStr = `${year}-${(currentMonth + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+      return dayStr >= periodoStart && dayStr <= periodoEnd;
+    };
+    const filtered: (number | null)[] = [];
+    for (let i = 0; i < calendarDays.length; i += 7) {
+      const week = calendarDays.slice(i, i + 7);
+      if (week.some(isDayStrInPeriod)) {
+        filtered.push(...week.map((d) => (isDayStrInPeriod(d) ? d : null)));
+      }
+    }
+    return filtered;
+  }, [calendarDays, ocultarDiasForaDoPeriodo, periodoStart, periodoEnd, year, currentMonth]);
 
   // Helper para verificar dia de aula
   const getDayDetails = useCallback((day: number, monthOverride?: number): DayDetails => {
@@ -342,7 +362,7 @@ export default function CalendarWidget({
     <div className="portal-calendar-summary" aria-label="Resumo do mês"><span><b>{scheduledDays.filter(d=>!d.feriadoNome).length}</b> dias com aula</span><span className="is-complete"><b>{monthCompleted}</b> concluídos</span><span><b>{monthPending}</b> a registrar</span></div>
     <div className="portal-calendar-filters" aria-label="Filtrar aulas">{([{id:'all',label:'Todas as aulas'},{id:'pending',label:'A registrar'},{id:'full',label:'Concluídas'},{id:'evaluation',label:'Avaliações'}] as const).map(item=><button key={item.id} aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label}{item.id==='all'&&<span>{scheduledDays.filter(d=>!d.feriadoNome).length}</span>}</button>)}</div>
     {viewMode==='grid' ? <div className="portal-calendar-month"><div className="portal-weekdays">{WEEK_DAYS.map(d=><span key={d}>{d}</span>)}</div><div className="portal-calendar-grid">
-      {calendarDays.map((day,index)=>{
+      {visibleCalendarDays.map((day,index)=>{
         if(day===null) return <div className="portal-calendar-blank" key={'blank-'+index}/>;
         const details=getDayDetails(day);const hasEvent=details.isWithinSelectedPeriod && (!!details.feriadoNome || (details.isPastOrToday && details.temposValidos.length>0)); const visible=matchesFilter(details);
         const content=<><span className="portal-day-number">{day}{details.isToday&&<small>hoje</small>}</span>{hasEvent&&visible&&eventPills(details)}</>;
