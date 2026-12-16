@@ -29,6 +29,13 @@ function parseNota(valor: string | number | null | undefined): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
+function notaFoiLancada(valor: string | number | null | undefined): boolean {
+  if (valor === null || valor === undefined) return false;
+  const trimmed = String(valor).trim();
+  if (!trimmed) return false;
+  return !Number.isNaN(parseFloat(trimmed.replace(',', '.')));
+}
+
 /**
  * Constrói o período de Recuperação iniciando no dia seguinte ao término do 4º Bimestre.
  */
@@ -133,6 +140,11 @@ export function listarAlunosEmRecuperacao(
     (av) => !isAvaliacaoRecuperacaoOu2Ch(av),
   );
   if (!temAvaliacaoPrincipal) return [];
+
+  const temNotaLancada = alunos.some((aluno) =>
+    avaliacoesBimestrais.some((av) => notaFoiLancada(aluno.notas?.[av.id] ?? aluno.notas?.[String(av.id)])),
+  );
+  if (!temNotaLancada) return [];
 
   return alunos.filter((aluno) => calcularTotalAnualAluno(aluno, avaliacoesBimestrais) < 50);
 }

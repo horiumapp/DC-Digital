@@ -599,6 +599,11 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
               {validacaoRecuperacao.resumo.map((item) => (
                 <span
                   key={`${item.turmaId}-${item.componente}`}
+                  title={
+                    item.atual === 0
+                      ? 'Turma sem aulas na grade de Recuperação (opcional caso não haja alunos em recuperação)'
+                      : undefined
+                  }
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold border ${
                     item.ok
                       ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'

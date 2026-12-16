@@ -93,6 +93,14 @@ describe('Diario - Período de Recuperação', () => {
     ];
 
     expect(listarAlunosEmRecuperacao(alunos, [], 'turma-1', '2026-12-14')).toEqual([]);
+    expect(
+      listarAlunosEmRecuperacao(
+        [{ id: 'a0', nome: 'Sem Notas', matricula: '0', freq: 'P', part: 'S', notas: {} }],
+        avaliacoesBimestrais,
+        'turma-1',
+        '2026-12-14',
+      ),
+    ).toEqual([]);
 
     const emRec = listarAlunosEmRecuperacao(alunos, avaliacoesBimestrais, 'turma-1', '2026-12-14');
     expect(emRec.map((a) => a.id)).toEqual(['a1']);
@@ -200,5 +208,47 @@ describe('Diario - Período de Recuperação', () => {
     expect(screen.queryByText('14')).toBeNull();
     expect(screen.getByRole('button', { name: /15 de Dezembro/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /16 de Dezembro/i })).toBeDefined();
+  });
+
+  it('não exibe Recuperação quando nem todos os 4 bimestres foram fechados, mesmo após 15/12 e com aluno abaixo de 50,00', () => {
+    vi.setSystemTime(new Date(2026, 11, 16, 12, 0, 0));
+    mockUseTurma.mockReturnValue({
+      turmaAtiva: turmaMock,
+      lancamentos: [],
+      avaliacoes: avaliacoesBimestrais,
+      alunos: [
+        { id: 'a1', nome: 'Abaixo', matricula: '1', freq: 'P', part: 'S', notas: { av1: '10', av2: '10', av3: '10', av4: '10' } },
+      ],
+      horarioTurma: [{ dia_semana: 2, tempo_ordem: 1 }],
+      fechamentos: { '1. BIMESTRE': true, '2. BIMESTRE': true, '3. BIMESTRE': true, '4. BIMESTRE': false },
+      verificarPeriodoFechado: (id: string) => id !== '4. BIMESTRE',
+      loading: false,
+    });
+
+    render(<Diario />);
+    const select = screen.getByRole('combobox') as HTMLSelectElement;
+    const values = Array.from(select.options).map((o) => o.value);
+    expect(values).not.toContain('RECUPERAÇÃO');
+  });
+
+  it('não exibe Recuperação quando todas as notas estão em branco, mesmo com os 4 bimestres fechados', () => {
+    vi.setSystemTime(new Date(2026, 11, 16, 12, 0, 0));
+    mockUseTurma.mockReturnValue({
+      turmaAtiva: turmaMock,
+      lancamentos: [],
+      avaliacoes: avaliacoesBimestrais,
+      alunos: [
+        { id: 'a1', nome: 'Sem notas', matricula: '1', freq: 'P', part: 'S', notas: {} },
+      ],
+      horarioTurma: [{ dia_semana: 2, tempo_ordem: 1 }],
+      fechamentos: { '1. BIMESTRE': true, '2. BIMESTRE': true, '3. BIMESTRE': true, '4. BIMESTRE': true },
+      verificarPeriodoFechado: (id: string) => id !== 'RECUPERAÇÃO',
+      loading: false,
+    });
+
+    render(<Diario />);
+    const select = screen.getByRole('combobox') as HTMLSelectElement;
+    const values = Array.from(select.options).map((o) => o.value);
+    expect(values).not.toContain('RECUPERAÇÃO');
   });
 });

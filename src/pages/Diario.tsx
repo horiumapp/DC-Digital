@@ -56,8 +56,9 @@ export default function Diario() {
     });
 
     const base = iniciados.length > 0 ? [...iniciados] : [periodosLetivos[0]];
+    const todosBimestresFechados = periodosLetivos.length > 0 && periodosLetivos.every((p) => checarFechado(p.id));
 
-    if (periodoRecuperacao && alunosEmRecuperacao.length > 0) {
+    if (periodoRecuperacao && todosBimestresFechados && alunosEmRecuperacao.length > 0) {
       const [anoR, mesR, diaR] = periodoRecuperacao.dataInicio.split('-').map(Number);
       if (new Date(anoR, mesR - 1, diaR) <= hoje) {
         base.push(periodoRecuperacao);
@@ -65,7 +66,7 @@ export default function Diario() {
     }
 
     return base;
-  }, [periodosLetivos, periodoRecuperacao, alunosEmRecuperacao.length]);
+  }, [periodosLetivos, periodoRecuperacao, alunosEmRecuperacao.length, checarFechado]);
 
   const obterPeriodoAberto = useCallback((visiveis: typeof periodosLetivos) => {
     if (!visiveis || visiveis.length === 0) return periodosLetivos[0];
