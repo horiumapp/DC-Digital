@@ -1,6 +1,6 @@
 import type { PeriodoLetivo } from '../config/appConfig';
 import type { Aluno, Avaliacao } from '../contexts/TurmaContext';
-import { formatarDataParaISO, getBimestreNumero } from './dateUtils';
+import { formatarDataParaISO, getBimestreNumero, getPeriodoInfoPorData } from './dateUtils';
 import { parentIdVinculado } from './parentId';
 
 function addDaysIso(isoDate: string, days: number): string {
@@ -147,4 +147,53 @@ export function listarAlunosEmRecuperacao(
   if (!temNotaLancada) return [];
 
   return alunos.filter((aluno) => calcularTotalAnualAluno(aluno, avaliacoesBimestrais) < 50);
+}
+
+/**
+ * Calcula a nota da Recuperação Final para um aluno a partir das avaliações lançadas no período.
+ */
+export function calcularNotaRecuperacaoFinal(
+  alunoId: string,
+  avaliacoes: Avaliacao[],
+  getNota: (alunoId: string, avaliacaoId: string) => string | number | null | undefined,
+): { nota: number | null; maximo: number } {
+  const avsRecuperacao = (avaliacoes || []).filter(
+    (av) =>
+      (av.bimestre || '').toUpperCase().includes('RECUPERA') ||
+      getPeriodoInfoPorData(av.data || '')?.id === 'RECUPERAÇÃO',
+  );
+  const principalAvs = avsRecuperacao.filter((av) => !isAvaliacaoRecuperacaoOu2Ch(av));
+  if (principalAvs.length === 0) return { nota: null, maximo: 10 };
+
+  const maximo = principalAvs.reduce((acc, av) => {
+    const val = Number(av.valorMaximo);
+    return acc + (Number.isFinite(val) && val > 0 ? val : 10);
+  }, 0);
+
+  const temNota = avsRecuperacao.some((av) => notaFoiLancada(getNota(alunoId, String(av.id))));
+  if (!temNota) return { nota: null, maximo };
+
+  let soma = 0;
+  for (const av of principalAvs) {
+    const rp = avsRecuperacao.find(
+      (item) =>
+        String(item.parent_id) === String(av.id) &&
+        ((item.tipo || '').toUpperCase().includes('RP') ||
+          (item.tipo || '').toLowerCase().includes('recupera')),
+    );
+    const ch = avsRecuperacao.find(
+      (item) =>
+        String(item.parent_id) === String(av.id) &&
+        ((item.tipo || '').toUpperCase().includes('2CH') ||
+          (item.tipo || '').toUpperCase().includes('CH') ||
+          (item.tipo || '').toLowerCase().includes('chamada')),
+    );
+
+    const valAv = parseNota(getNota(alunoId, String(av.id)));
+    const valCh = ch ? parseNota(getNota(alunoId, String(ch.id))) : 0;
+    const valRp = rp ? parseNota(getNota(alunoId, String(rp.id))) : 0;
+    soma += Math.max(valAv, valCh, valRp);
+  }
+
+  return { nota: Math.min(soma, maximo), maximo };
 }

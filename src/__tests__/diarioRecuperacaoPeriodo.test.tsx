@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import Diario from '../pages/Diario';
 import CalendarWidget from '../components/common/CalendarWidget';
-import { listarAlunosEmRecuperacao } from '../utils/recuperacaoPeriodo';
+import { calcularNotaRecuperacaoFinal, listarAlunosEmRecuperacao } from '../utils/recuperacaoPeriodo';
 import type { Aluno, Avaliacao } from '../contexts/TurmaContext';
 
 const mockUseTurma = vi.fn();
@@ -250,5 +250,22 @@ describe('Diario - Período de Recuperação', () => {
     const select = screen.getByRole('combobox') as HTMLSelectElement;
     const values = Array.from(select.options).map((o) => o.value);
     expect(values).not.toContain('RECUPERAÇÃO');
+  });
+
+  it('calcularNotaRecuperacaoFinal calcula a nota da recuperação final (AV01 e RP01) e retorna null para quem não fez', () => {
+    const avsRec: Avaliacao[] = [
+      { id: '44', turmaId: 'turma-1', tipo: 'AV01', data: '2026-12-16', instrumento: 'Prova', objetos: [], bimestre: 'Recuperação Final', valorMaximo: 10 },
+      { id: '45', turmaId: 'turma-1', tipo: 'RP01', data: '2026-12-16', instrumento: 'RP', objetos: [], bimestre: 'Recuperação Final', valorMaximo: 10, parent_id: '44' },
+    ];
+    const notasMap: Record<string, Record<string, string>> = {
+      gabriel: { '44': '5' },
+      livia: { '44': '4', '45': '3' },
+      isabela: {},
+    };
+    const getNota = (alunoId: string, avId: string) => notasMap[alunoId]?.[avId] ?? null;
+
+    expect(calcularNotaRecuperacaoFinal('gabriel', avsRec, getNota)).toEqual({ nota: 5, maximo: 10 });
+    expect(calcularNotaRecuperacaoFinal('livia', avsRec, getNota)).toEqual({ nota: 4, maximo: 10 });
+    expect(calcularNotaRecuperacaoFinal('isabela', avsRec, getNota)).toEqual({ nota: null, maximo: 10 });
   });
 });

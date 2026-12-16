@@ -17,6 +17,7 @@ import { useToast } from '../components/common/Toast';
 import { classeElipseNota, corNota, limitePontosBimestre } from '../utils/corNota';
 import { getEscolaLogo, LOGO_PADRAO_SEMED } from '../utils/escolaUtils';
 import { imprimirRelatorio, PRINT_RELATORIO_MEDIA_CSS } from '../utils/printRelatorio';
+import { calcularNotaRecuperacaoFinal } from '../utils/recuperacaoPeriodo';
 import { StatusBadge, TableSkeleton } from '../components/ui/UIPrimitives';
 
 export default function RelatorioMedias() {
@@ -241,6 +242,7 @@ export default function RelatorioMedias() {
                         const m2 = calcularSomaBimestre(aluno.id, '2. BIMESTRE');
                         const m3 = calcularSomaBimestre(aluno.id, '3. BIMESTRE');
                         const m4 = calcularSomaBimestre(aluno.id, '4. BIMESTRE');
+                        const recup = calcularNotaRecuperacaoFinal(aluno.id, avaliacoes, getNota);
 
                         const validMedias = [m1, m2, m3, m4].filter(m => m !== null) as number[];
                         const somaFinal = validMedias.length > 0 ? validMedias.reduce((a, b) => a + b, 0) : null;
@@ -270,7 +272,7 @@ export default function RelatorioMedias() {
                             <td className="text-center">{renderMediaPill(m2, limitePontosBimestre(2))}</td>
                             <td className="text-center">{renderMediaPill(m3, limitePontosBimestre(3))}</td>
                             <td className="text-center">{renderMediaPill(m4, limitePontosBimestre(4))}</td>
-                            <td className="text-center">{renderMediaPill(null, 0)}</td>
+                            <td className="text-center">{renderMediaPill(recup.nota, recup.maximo)}</td>
                             <td className="bg-[var(--dd-primary-soft)]/50 text-center font-bold">
                               {renderMediaPill(somaFinal, 100)}
                             </td>
@@ -411,6 +413,7 @@ export default function RelatorioMedias() {
                   const m2 = calcularSomaBimestre(aluno.id, '2. BIMESTRE');
                   const m3 = calcularSomaBimestre(aluno.id, '3. BIMESTRE');
                   const m4 = calcularSomaBimestre(aluno.id, '4. BIMESTRE');
+                  const recup = calcularNotaRecuperacaoFinal(aluno.id, avaliacoes, getNota);
                   
                   const validMedias = [m1, m2, m3, m4].filter(m => m !== null) as number[];
                   const somaFinal = validMedias.length > 0 ? validMedias.reduce((a, b) => a + b, 0) : null;
@@ -425,7 +428,9 @@ export default function RelatorioMedias() {
                       <td style={{ textAlign: 'center', color: m2 !== null ? corNota(m2, limitePontosBimestre(2)) : undefined }}>{m2 !== null ? m2.toFixed(1).replace('.', ',') : '-'}</td>
                       <td style={{ textAlign: 'center', color: m3 !== null ? corNota(m3, limitePontosBimestre(3)) : undefined }}>{m3 !== null ? m3.toFixed(1).replace('.', ',') : '-'}</td>
                       <td style={{ textAlign: 'center', color: m4 !== null ? corNota(m4, limitePontosBimestre(4)) : undefined }}>{m4 !== null ? m4.toFixed(1).replace('.', ',') : '-'}</td>
-                      <td style={{ textAlign: 'center' }}>-</td>
+                      <td style={{ textAlign: 'center', color: recup.nota !== null ? corNota(recup.nota, recup.maximo) : undefined }}>
+                        {recup.nota !== null ? recup.nota.toFixed(1).replace('.', ',') : '-'}
+                      </td>
                       <td style={{ textAlign: 'center', fontWeight: 'bold', color: somaFinal !== null ? corNota(somaFinal, 100) : undefined }}>
                         {somaFinal !== null ? somaFinal.toFixed(1).replace('.', ',') : '-'}
                       </td>
