@@ -1,7 +1,7 @@
 import React from 'react';
 import { Eye, Pencil, Trash2, List, Check, Calendar as CalendarIcon, Plus, Clock } from 'lucide-react';
 import { Avaliacao, Aluno } from '../../../contexts/TurmaContext';
-import { formatarDataParaISO, formatarDataParaExibicao, getBimestreNumero } from '../../../utils/dateUtils';
+import { formatarDataParaISO, formatarDataParaExibicao, getBimestreNumero, getPeriodoInfoPorData } from '../../../utils/dateUtils';
 import { isAvaliacaoPendente, parentIdVinculado } from '../../../utils/avaliacaoUtils';
 import { EmptyPanel, StatusBadge } from '../../ui/UIPrimitives';
 
@@ -39,9 +39,15 @@ const AvaliacoesList = React.memo(function AvaliacoesList({
   disabled,
 }: AvaliacoesListProps) {
   const avsBim = React.useMemo(() => {
+    const isRec = currentBimestre.toUpperCase().includes('RECUPERA');
     const targetNum = getBimestreNumero(currentBimestre);
     return avaliacoes.filter((av) => {
       if (parentIdVinculado(av.parent_id)) return false;
+      const avRec =
+        (av.bimestre || '').toUpperCase().includes('RECUPERA') ||
+        getPeriodoInfoPorData(av.data)?.id === 'RECUPERAÇÃO';
+      if (isRec) return avRec;
+      if (avRec) return false;
       const avNum = getBimestreNumero(av.bimestre || '') ?? getBimestreNumero(av.data);
       return avNum === targetNum;
     });

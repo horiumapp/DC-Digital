@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
-import { useTurma, Avaliacao, ObjetoAvaliacao } from '../../contexts/TurmaContext';
+import { useTurma, Aluno, Avaliacao, ObjetoAvaliacao } from '../../contexts/TurmaContext';
 import { APP_CONFIG } from '../../config/appConfig';
 import { useCaptcha } from '../../hooks/useCaptcha';
-import { getBimestrePorData, getBimestreNumero, formatarDataParaISO, formatarDataParaExibicao } from '../../utils/dateUtils';
+import { getBimestrePorData, getBimestreNumero, getPeriodoInfoPorData, formatarDataParaISO, formatarDataParaExibicao } from '../../utils/dateUtils';
 import { isAvaliacaoPendente, getMensagemPendenciaAvaliacao, getInfoPontosBimestre, parentIdVinculado } from '../../utils/avaliacaoUtils';
 import { useToast } from '../common/Toast';
+import { AlertBanner } from '../ui/UIPrimitives';
 
 // Sub-componentes
 import AvaliacoesList from './avaliacoes/AvaliacoesList';
@@ -43,28 +44,40 @@ interface CurriculoUnidade {
 interface AvaliacoesTabProps {
   selectedDate?: string;
   disabled?: boolean;
+  alunosFiltrados?: Aluno[];
+  isRecuperacao?: boolean;
 }
 
-export default function AvaliacoesTab({ selectedDate: dataContexto = '', disabled }: AvaliacoesTabProps) {
+export default function AvaliacoesTab({ selectedDate: dataContexto = '', disabled, alunosFiltrados, isRecuperacao }: AvaliacoesTabProps) {
   const { 
     turmaAtiva, alunos, avaliacoes, conteudos, loading, 
     salvarAvaliacao, removerAvaliacao, salvarNotas, 
     carregarFaltasDaData, faltasPorData, atestadosPorData
   } = useTurma();
   const { showWarning, showError } = useToast();
+  const alunosBase = alunosFiltrados ?? alunos;
 
   const currentBimestre = React.useMemo(() => {
     return (dataContexto ? getBimestrePorData(dataContexto) : '') || '1º Bimestre';
   }, [dataContexto]);
 
+  const isPeriodoRecuperacao = Boolean(
+    isRecuperacao || currentBimestre.toUpperCase().includes('RECUPERA'),
+  );
+
   const avaliacoesDoBimestre = React.useMemo(() => {
     const targetNum = getBimestreNumero(currentBimestre);
     return avaliacoes.filter(av => {
       if (parentIdVinculado(av.parent_id)) return false;
+      const avRec =
+        (av.bimestre || '').toUpperCase().includes('RECUPERA') ||
+        getPeriodoInfoPorData(av.data)?.id === 'RECUPERAÇÃO';
+      if (isPeriodoRecuperacao) return avRec;
+      if (avRec) return false;
       const avNum = getBimestreNumero(av.bimestre || '') ?? getBimestreNumero(av.data);
       return avNum === targetNum;
     });
-  }, [avaliacoes, currentBimestre]);
+  }, [avaliacoes, currentBimestre, isPeriodoRecuperacao]);
 
   const [avaliacaoViewMode, setAvaliacaoViewMode] = useState<'list' | 'details' | 'edit' | 'grades' | 'second_call'>('list');
   const [selectedAvaliacao, setSelectedAvaliacao] = useState<Avaliacao | null>(null);
@@ -86,7 +99,9 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
   const notasRetiradasRef = React.useRef(new Set<string>());
 
   const PERIODOS_LABELS: Record<string, string> = {};
-  APP_CONFIG.PERIODOS.filter(p => p.id.includes('BIMESTRE')).forEach(b => {
+  APP_CONFIG.PERIODOS.filter(
+    (p) => p.id.includes('BIMESTRE') || p.id.toUpperCase().includes('RECUPERA'),
+  ).forEach(b => {
     // Formata a exibição como: "1. BIMESTRE 05/02/2026 - 23/04/2026"
     // A data oficial é uma string AAAA-MM-DD; new Date() a leria em UTC e recuaria um dia no Brasil.
     const start = formatarDataParaExibicao(b.dataInicio);
@@ -253,7 +268,7 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
       if (selectedAvaliacao.tipo?.includes('2CH')) {
         const parentDataIso = parentAv ? formatarDataParaISO(parentAv.data) : '';
         const faltasPai = parentDataIso ? (faltasPorData[parentDataIso] || new Set()) : new Set();
-        return alunos.filter(aluno => {
+        return alunosBase.filter(aluno => {
           const jaTemNota2CH = aluno.notas?.[selectedAvaliacao.id] !== undefined && String(aluno.notas[selectedAvaliacao.id]).trim() !== '';
           const faltouNaOrigem = faltasPai.has(aluno.id);
           const notaPai = aluno.notas?.[parentId];
@@ -265,15 +280,15 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
       // Lógica de RP: alunos com nota abaixo de 50% do valor máximo da avaliação
       const parentMax = parentAv?.valorMaximo ? Number(parentAv.valorMaximo) : (selectedAvaliacao.valorMaximo ? Number(selectedAvaliacao.valorMaximo) : 10);
       const mediaCorte = parentMax / 2;
-      return alunos.filter(aluno => {
+      return alunosBase.filter(aluno => {
         const notaPaiStr = aluno.notas?.[parentId];
         if (notaPaiStr === undefined || notaPaiStr === null || String(notaPaiStr).trim() === '') return false;
         const notaPai = parseFloat(notaPaiStr.replace(',', '.'));
         return !isNaN(notaPai) && notaPai < mediaCorte;
       });
     }
-    return alunos;
-  }, [selectedAvaliacao, alunos, avaliacoes, faltasPorData]);
+    return alunosBase;
+  }, [selectedAvaliacao, alunosBase, avaliacoes, faltasPorData]);
 
   // Carregar notas ao entrar em modo editor
    
@@ -295,7 +310,7 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
     if (avaliacaoViewMode !== 'grades' || !selectedAvaliacao || selectedAvaliacao.tipo?.includes('2CH')) return;
     const ausentes = faltasPorData[formatarDataParaISO(selectedAvaliacao.data || '')];
     if (!ausentes || ausentes.size === 0) return;
-    const removidos = alunos
+    const removidos = alunosBase
       .filter(aluno => ausentes.has(aluno.id))
       .filter(aluno => {
         const chave = `${selectedAvaliacao.id}:${aluno.id}`;
@@ -318,7 +333,7 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
         removidos.forEach(id => notasRetiradasRef.current.delete(`${selectedAvaliacao.id}:${id}`));
         showError('Não foi possível retirar a nota de quem está com atestado ou falta nesta data.');
       });
-  }, [avaliacaoViewMode, selectedAvaliacao, faltasPorData, alunos, salvarNotas, showError]);
+  }, [avaliacaoViewMode, selectedAvaliacao, faltasPorData, alunosBase, salvarNotas, showError]);
    
 
   // Handlers para sincronização de período letivo e data
@@ -363,27 +378,20 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
 
   // Avaliação com notas/RP/2CH pendentes no bimestre ativo (se houver)
   const avaliacaoPendente = React.useMemo(() => {
-    if (!avaliacoes || avaliacoes.length === 0 || !alunos || alunos.length === 0) {
+    if (!avaliacoes || avaliacoes.length === 0 || !alunosBase || alunosBase.length === 0) {
       return null;
     }
 
-    const targetNum = getBimestreNumero(currentBimestre);
-    const avsPrincipaisDoBimestre = avaliacoes.filter(av => {
-      if (parentIdVinculado(av.parent_id)) return false;
-      const avNum = getBimestreNumero(av.bimestre || '') ?? getBimestreNumero(av.data);
-      return avNum === targetNum;
-    });
+    if (avaliacoesDoBimestre.length === 0) return null;
 
-    if (avsPrincipaisDoBimestre.length === 0) return null;
-
-    for (const av of avsPrincipaisDoBimestre) {
-      if (isAvaliacaoPendente(av, avaliacoes, alunos, faltasPorData)) {
+    for (const av of avaliacoesDoBimestre) {
+      if (isAvaliacaoPendente(av, avaliacoes, alunosBase, faltasPorData)) {
         return av;
       }
     }
 
     return null;
-  }, [avaliacoes, alunos, faltasPorData, currentBimestre]);
+  }, [avaliacoes, avaliacoesDoBimestre, alunosBase, faltasPorData]);
 
   // Handlers
   const resetForm = () => {
@@ -407,7 +415,7 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
     const isCreatingChildEvaluation = selectedAvaliacao && !!parentIdVinculado(selectedAvaliacao.parent_id);
 
     if (!isEditingExisting && !isCreatingChildEvaluation && avaliacaoPendente) {
-      showWarning(getMensagemPendenciaAvaliacao(avaliacaoPendente, avaliacoes, alunos, faltasPorData));
+      showWarning(getMensagemPendenciaAvaliacao(avaliacaoPendente, avaliacoes, alunosBase, faltasPorData));
       return;
     }
 
@@ -579,14 +587,21 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
   }
 
   return (
-    <div className="animate-in fade-in slide-in-from-top-4 duration-300">
+    <div className="animate-in fade-in slide-in-from-top-4 duration-300 space-y-4">
+      {isPeriodoRecuperacao && (
+        <AlertBanner tone="info" role="status">
+          {alunosBase.length > 0
+            ? `Período de Recuperação: apenas ${alunosBase.length} ${alunosBase.length === 1 ? 'aluno com total abaixo de 50,00 pontos' : 'alunos com total abaixo de 50,00 pontos'} nos 4 bimestres ${alunosBase.length === 1 ? 'aparece' : 'aparecem'} nas avaliações e lançamento de notas.`
+            : 'Período de Recuperação: nenhum aluno desta turma ficou com total abaixo de 50,00 pontos nos 4 bimestres.'}
+        </AlertBanner>
+      )}
 
       {avaliacaoViewMode === 'list' && (
         <AvaliacoesList 
           avaliacoes={avaliacoes}
           todasAvaliacoes={avaliacoes}
           currentBimestre={currentBimestre}
-          alunos={alunos}
+          alunos={alunosBase}
           faltasPorData={faltasPorData}
           onViewDetails={(av) => { setSelectedAvaliacao(av); setAvaliacaoViewMode('details'); }}
           onEdit={(av) => { 
@@ -607,7 +622,7 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
           onAddRP={(av) => {
             const dataIso = formatarDataParaISO(av.data);
             const faltasNoDia = faltasPorData[dataIso] || new Set();
-            const alunosPresentes = alunos.filter(a => !faltasNoDia.has(a.id));
+            const alunosPresentes = alunosBase.filter(a => !faltasNoDia.has(a.id));
             const temNotasPendentes = alunosPresentes.length > 0 && alunosPresentes.some(a => {
               const nota = a.notas?.[av.id] ?? a.notas?.[String(av.id)];
               return nota === undefined || nota === null || String(nota).trim() === '';
@@ -647,7 +662,7 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
             setSelectedAvaliacao(av);
             carregarFaltasDaData(av.data);
             const rows: Record<string, { selected: boolean; date: string; grade: string }> = {};
-            alunos.forEach(a => {
+            alunosBase.forEach(a => {
               rows[a.id] = { selected: !a.notas?.[av.id], date: av.data, grade: '' };
             });
             setSecondCallRows(rows);
@@ -656,7 +671,7 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
           }}
           onAddAvaliacao={() => { 
             if (avaliacaoPendente) {
-              showWarning(getMensagemPendenciaAvaliacao(avaliacaoPendente, avaliacoes, alunos, faltasPorData));
+              showWarning(getMensagemPendenciaAvaliacao(avaliacaoPendente, avaliacoes, alunosBase, faltasPorData));
               return;
             }
             const periodoConfig = APP_CONFIG.PERIODOS.find(p => p.nome === currentBimestre || p.id === currentBimestre);
@@ -763,7 +778,7 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
       {avaliacaoViewMode === 'second_call' && (
         <SegundaChamadaEditor 
           selectedAvaliacao={selectedAvaliacao}
-          alunos={alunos.filter(a => faltasPorData[formatarDataParaISO(selectedAvaliacao?.data || '')]?.has(a.id))}
+          alunos={alunosBase.filter(a => faltasPorData[formatarDataParaISO(selectedAvaliacao?.data || '')]?.has(a.id))}
           secondCallRows={secondCallRows}
           isSaving={isSaving}
           generatedCaptcha={generatedCaptcha}

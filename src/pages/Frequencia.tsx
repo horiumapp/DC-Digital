@@ -5,6 +5,7 @@ import { useTurma } from '../contexts/TurmaContext';
 import { APP_CONFIG } from '../config/appConfig';
 import { getDayOfWeek, formatarDataParaExibicao, getPeriodoInfoPorData } from '../utils/dateUtils';
 import { filtrarHorarioParaPeriodo } from '../utils/horarioRecuperacao';
+import { listarAlunosEmRecuperacao } from '../utils/recuperacaoPeriodo';
 import { carregarFeriados, nomeFeriado } from '../services/feriados';
 import {
   buildFrequenciaUltimaAulaUrl,
@@ -29,7 +30,7 @@ function TabLoading() {
 }
 
 export default function Frequencia() {
-  const { turmaAtiva, horarioTurma, lancamentos, verificarPeriodoFechado, loading } = useTurma();
+  const { turmaAtiva, horarioTurma, lancamentos, alunos, avaliacoes, verificarPeriodoFechado, loading } = useTurma();
   const { showWarning } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -100,6 +101,18 @@ export default function Frequencia() {
   // Obter tempos válidos para o dia selecionado
   const dow = getDayOfWeek(selectedDate);
   const isDataRecuperacao = getPeriodoInfoPorData(selectedDate)?.id === 'RECUPERAÇÃO';
+  const quartoBimestre = React.useMemo(() => {
+    const bimestres = APP_CONFIG.PERIODOS.filter((p) => p.id.includes('BIMESTRE'));
+    return bimestres.find((p) => p.id.trim().startsWith('4')) || bimestres[bimestres.length - 1];
+  }, []);
+  const activeTurmaId = turmaAtiva ? String(turmaAtiva.id).split('||')[0] : '';
+  const alunosEmRecuperacao = React.useMemo(
+    () =>
+      isDataRecuperacao
+        ? listarAlunosEmRecuperacao(alunos, avaliacoes, activeTurmaId, quartoBimestre?.dataFim)
+        : alunos,
+    [isDataRecuperacao, alunos, avaliacoes, activeTurmaId, quartoBimestre?.dataFim],
+  );
   const temposValidosDoDia = React.useMemo(() => {
     if (!turmaAtiva || !horarioTurma) return [];
     return filtrarHorarioParaPeriodo(horarioTurma, isDataRecuperacao)
@@ -308,6 +321,8 @@ export default function Frequencia() {
                   setTempoAula={setTempoAula}
                   disponiveisTempos={temposParaMostrar}
                   disabled={somenteLeitura}
+                  alunosFiltrados={isDataRecuperacao ? alunosEmRecuperacao : undefined}
+                  isRecuperacao={isDataRecuperacao}
                   onDiaSemPendencia={() => abrirAbaConteudo({ aposFrequenciaSalva: true, tempoRecemSalvo: tempoAula })}
                 />
               )}
@@ -332,7 +347,12 @@ export default function Frequencia() {
                 />
               )}
               {activeTab === 'avaliacoes' && (
-                <AvaliacoesTab selectedDate={selectedDate} disabled={somenteLeitura} />
+                <AvaliacoesTab
+                  selectedDate={selectedDate}
+                  disabled={somenteLeitura}
+                  alunosFiltrados={isDataRecuperacao ? alunosEmRecuperacao : undefined}
+                  isRecuperacao={isDataRecuperacao}
+                />
               )}
             </Suspense>
           </div>

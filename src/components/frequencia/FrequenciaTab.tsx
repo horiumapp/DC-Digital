@@ -16,6 +16,8 @@ interface FrequenciaTabProps {
   setTempoAula: (v: string) => void;
   disponiveisTempos: string[];
   disabled?: boolean;
+  alunosFiltrados?: Aluno[];
+  isRecuperacao?: boolean;
   onDiaSemPendencia?: () => void;
 }
 
@@ -25,6 +27,8 @@ export default function FrequenciaTab({
   setTempoAula,
   disponiveisTempos,
   disabled,
+  alunosFiltrados,
+  isRecuperacao,
   onDiaSemPendencia,
 }: FrequenciaTabProps) {
   const { 
@@ -36,6 +40,7 @@ export default function FrequenciaTab({
     lancamentos 
   } = useTurma();
   const { showError: showToastError } = useToast();
+  const alunosBase = alunosFiltrados ?? alunos;
   
   const [studentData, setStudentData] = useState<Aluno[]>([]);
   const [isLaunching, setIsLaunching] = useState(false);
@@ -68,8 +73,8 @@ export default function FrequenciaTab({
 
   // Sincronizar estado local com os alunos
   useEffect(() => {
-    setStudentData(alunos.map(a => ({ ...a })));
-  }, [alunos]);
+    setStudentData(alunosBase.map(a => ({ ...a })));
+  }, [alunosBase]);
 
   const dataLegivel = formatarDataParaExibicao(selectedDate);
 
@@ -213,6 +218,14 @@ export default function FrequenciaTab({
           )}
         </div>
       </div>
+
+      {isRecuperacao && (
+        <AlertBanner tone="info" role="status">
+          {studentData.length > 0
+            ? `Período de Recuperação: exibindo apenas ${studentData.length} ${studentData.length === 1 ? 'aluno com total abaixo de 50,00 pontos' : 'alunos com total abaixo de 50,00 pontos'} nos 4 bimestres.`
+            : 'Período de Recuperação: nenhum aluno desta turma ficou com total abaixo de 50,00 pontos nos 4 bimestres.'}
+        </AlertBanner>
+      )}
 
       {!isLaunching && isLancado && (
         <div className="border border-[var(--dd-border)] rounded-xl overflow-hidden bg-[var(--dd-surface)]">
@@ -439,7 +452,11 @@ export default function FrequenciaTab({
           {/* Registration Count Info */}
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
             <span>Mostrando {visibleStudents.length} de {studentData.length} alunos</span>
-            <span>Total da turma: {studentData.length} matriculados</span>
+            <span>
+              {isRecuperacao
+                ? `Total em recuperação: ${studentData.length} ${studentData.length === 1 ? 'aluno' : 'alunos'}`
+                : `Total da turma: ${studentData.length} matriculados`}
+            </span>
           </div>
 
           {/* Captcha & Save Action Bar */}
