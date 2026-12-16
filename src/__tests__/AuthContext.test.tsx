@@ -76,6 +76,7 @@ vi.mock('../services/sessionGuard', () => ({
   getLocalSessaoAtivaId: vi.fn(() => 'test-session-id'),
   getServerSessaoAtivaId: vi.fn(async () => ({ value: 'test-session-id', error: false })),
   isLocalSessionStillActive: vi.fn(async () => true),
+  waitForPendingSessionClaim: vi.fn(async () => {}),
 }));
 
 // ---------- Mock LoadingFallback ----------

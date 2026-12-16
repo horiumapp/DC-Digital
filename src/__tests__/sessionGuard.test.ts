@@ -69,4 +69,23 @@ describe('sessionGuard', () => {
     expect(sessionsMatch('abc', 'xyz')).toBe(false);
     expect(sessionsMatch(null, 'abc')).toBe(false);
   });
+
+  it('beginSessionClaim e waitForPendingSessionClaim aguardam o término do claim de login', async () => {
+    const { beginSessionClaim, waitForPendingSessionClaim } = await import('../services/sessionGuard');
+
+    await waitForPendingSessionClaim();
+
+    let resolved = false;
+    const finish = beginSessionClaim();
+    const waitPromise = waitForPendingSessionClaim().then(() => {
+      resolved = true;
+    });
+
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    finish();
+    await waitPromise;
+    expect(resolved).toBe(true);
+  });
 });

@@ -72,3 +72,30 @@ export function sessionsMatch(localId: string | null, serverId: string | null | 
   if (serverId == null) return true;
   return localId === serverId;
 }
+
+let pendingClaimPromise: Promise<void> | null = null;
+
+/** Sinaliza que um login ativo está registrando o novo carimbo de sessão. */
+export function beginSessionClaim(): () => void {
+  let resolveFn!: () => void;
+  const current = new Promise<void>((resolve) => {
+    resolveFn = resolve;
+  });
+  pendingClaimPromise = current;
+  let finished = false;
+  return () => {
+    if (finished) return;
+    finished = true;
+    if (pendingClaimPromise === current) {
+      pendingClaimPromise = null;
+    }
+    resolveFn();
+  };
+}
+
+/** Aguarda o término do claim de sessão iniciado no fluxo de login, se houver. */
+export async function waitForPendingSessionClaim(): Promise<void> {
+  if (pendingClaimPromise) {
+    await pendingClaimPromise;
+  }
+}

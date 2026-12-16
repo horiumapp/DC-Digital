@@ -11,7 +11,7 @@ import PrivacyLinksFooter from '../components/PrivacyLinksFooter';
 import { logSecurityEvent } from '../services/securityLogService';
 import { validarCPF } from '../utils/cpfUtils';
 import { ADMIN_ROLES, SEMEC_ROLE } from '../constants/authConstants';
-import { claimActiveSession } from '../services/sessionGuard';
+import { beginSessionClaim, claimActiveSession } from '../services/sessionGuard';
 
 const ALUNO_EMAIL_DOMAIN = 'aluno.dcdigital.local';
 
@@ -123,6 +123,7 @@ export default function Login() {
       email = ((formData.get('email') as string) || '').trim().toLowerCase();
     }
 
+    const finishSessionClaim = beginSessionClaim();
     try {
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email,
@@ -151,6 +152,8 @@ export default function Login() {
         setError('Não foi possível validar sua sessão ativa. Tente entrar novamente.');
         return;
       }
+
+      finishSessionClaim();
       
       if (signInData?.user) {
         void logSecurityEvent({
@@ -203,6 +206,7 @@ export default function Login() {
         }
       }
     } finally {
+      finishSessionClaim();
       setIsLoading(false);
     }
   };

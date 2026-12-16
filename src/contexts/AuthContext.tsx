@@ -20,6 +20,7 @@ import {
   getLocalSessaoAtivaId,
   getServerSessaoAtivaId,
   isLocalSessionStillActive,
+  waitForPendingSessionClaim,
 } from '../services/sessionGuard';
 
 export type UserRole = 'ADMIN' | 'GESTOR' | 'GESTOR_SEMEC' | 'SECRETARIO' | 'PROFESSOR' | 'ALUNO';
@@ -208,12 +209,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role = userDataResult.data.cargo as UserRole;
       }
 
-      // Atualiza calendário e feriados em segundo plano (ambos já hidratam do cache local/padrão de forma síncrona).
-      void Promise.allSettled([
-        loadAcademicCalendar(escolaId),
-        carregarFeriados(APP_CONFIG.YEAR),
-      ]);
-
       // FIX #1: Se não temos role (nem do JWT, nem do servidor), negar acesso
       // Isso impede escalação via cache IndexedDB manipulado
       if (!role) {
@@ -301,6 +296,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (!isolationOk || isCancelled()) return;
 
+      if (isReallyOnline) {
+        await waitForPendingSessionClaim();
+        if (isCancelled()) return;
+      }
+
       // Sem carimbo local ao carregar online: só faz claim se o servidor ainda não tiver sessão ativa;
       // se outro dispositivo já possui carimbo ativo, não rouba a sessão — desconecta localmente.
       if (isReallyOnline && !getLocalSessaoAtivaId()) {
@@ -324,6 +324,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       setUser(userObj);
+
+      // Atualiza calendário e feriados em segundo plano apenas após validar a sessão ativa.
+      void Promise.allSettled([
+        loadAcademicCalendar(escolaId),
+        carregarFeriados(APP_CONFIG.YEAR),
+      ]);
 
       // 3. Salvar/Atualizar no cache em segundo plano (reutiliza resultado do passo 1)
       const alocacoes = (cached && cached.id === authUser.id) ? cached.alocacoes : undefined;
@@ -490,6 +496,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       sessionWatchBusyRef.current = true;
       try {
+        await waitForPendingSessionClaim();
         const stillActive = await isLocalSessionStillActive();
         if (stillActive === false) {
           showToastWarningRef.current(
