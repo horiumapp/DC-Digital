@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, Lock } from 'lucide-react';
 import { useTurma } from '../contexts/TurmaContext';
 import { APP_CONFIG } from '../config/appConfig';
-import { getDayOfWeek, formatarDataParaExibicao } from '../utils/dateUtils';
+import { getDayOfWeek, formatarDataParaExibicao, getPeriodoInfoPorData } from '../utils/dateUtils';
+import { filtrarHorarioParaPeriodo } from '../utils/horarioRecuperacao';
 import { carregarFeriados, nomeFeriado } from '../services/feriados';
 import {
   buildFrequenciaUltimaAulaUrl,
@@ -98,13 +99,14 @@ export default function Frequencia() {
   
   // Obter tempos válidos para o dia selecionado
   const dow = getDayOfWeek(selectedDate);
+  const isDataRecuperacao = getPeriodoInfoPorData(selectedDate)?.id === 'RECUPERAÇÃO';
   const temposValidosDoDia = React.useMemo(() => {
     if (!turmaAtiva || !horarioTurma) return [];
-    return horarioTurma
+    return filtrarHorarioParaPeriodo(horarioTurma, isDataRecuperacao)
       .filter(h => Number(h.dia_semana) === dow)
       .sort((a, b) => a.tempo_ordem - b.tempo_ordem)
       .map(h => `${h.tempo_ordem}º TEMPO`);
-  }, [horarioTurma, dow, turmaAtiva]);
+  }, [horarioTurma, dow, turmaAtiva, isDataRecuperacao]);
 
   // Se não houver aula no dia, mostramos pelo menos o 1º tempo como fallback para não quebrar a UI
   const temposParaMostrar = React.useMemo(() => {

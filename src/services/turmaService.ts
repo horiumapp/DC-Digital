@@ -119,9 +119,14 @@ export const TurmaService = {
   fetchHorario: async (turmaId: string | number, disciplina: string): Promise<Horario[]> => {
     const tid = getTid(turmaId);
     // Buscar todos os horários desta turma
-    const { data, error } = await readAllRows(supabase
+    const { data, error } = await readAllRows<{
+      dia_semana: number;
+      tempo_ordem: number;
+      componente?: string | null;
+      tipo_grade?: string | null;
+    }>(supabase
       .from('professor_horarios')
-      .select('dia_semana, tempo_ordem, componente')
+      .select('dia_semana, tempo_ordem, componente, tipo_grade')
       .eq('turma_id', tid).order('id'));
     if (error) throw error;
     // Filtrar no cliente: incluir quando componente bate com a disciplina OU está vazio/null
@@ -129,7 +134,11 @@ export const TurmaService = {
       const comp = (d.componente || '').trim();
       return comp === '' || comp.toLowerCase() === disciplina.toLowerCase();
     });
-    return filtered.map(d => ({ dia_semana: d.dia_semana, tempo_ordem: d.tempo_ordem }));
+    return filtered.map(d => ({
+      dia_semana: d.dia_semana,
+      tempo_ordem: d.tempo_ordem,
+      tipo_grade: d.tipo_grade === 'RECUPERACAO' ? 'RECUPERACAO' : 'REGULAR',
+    }));
   },
 
   fetchLancamentos: async (turmaId: string | number, disciplina: string): Promise<Lancamento[]> => {

@@ -153,6 +153,7 @@ export interface LocalHorario {
   dia_semana: number;
   tempo_ordem: number;
   componente: string;
+  tipo_grade?: 'REGULAR' | 'RECUPERACAO';
   syncStatus: SyncStatus;
   updatedAt: string;
 }

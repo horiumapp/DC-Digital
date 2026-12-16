@@ -176,6 +176,7 @@ export async function fetchHorario(turmaId: string | number, disciplina: string)
       dia_semana: h.dia_semana,
       tempo_ordem: h.tempo_ordem,
       componente: disciplina,
+      tipo_grade: h.tipo_grade || 'REGULAR',
     })), disciplina).catch(() => {});
     return result;
   } catch {
@@ -186,7 +187,11 @@ export async function fetchHorario(turmaId: string | number, disciplina: string)
       const comp = (h.componente || '').trim();
       return comp === '' || comp.toLowerCase() === disciplina.toLowerCase();
     });
-    return filtered.map(h => ({ dia_semana: h.dia_semana, tempo_ordem: h.tempo_ordem }));
+    return filtered.map(h => ({
+      dia_semana: h.dia_semana,
+      tempo_ordem: h.tempo_ordem,
+      tipo_grade: h.tipo_grade === 'RECUPERACAO' ? 'RECUPERACAO' : 'REGULAR',
+    }));
   }
 }
 

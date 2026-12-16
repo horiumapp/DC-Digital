@@ -5,6 +5,13 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { db } from '../lib/db';
 import { useToast } from './common/Toast';
+import { APP_CONFIG } from '../config/appConfig';
+import { obterPeriodoRecuperacao } from '../utils/recuperacaoPeriodo';
+import {
+  obterDiasDaRecuperacao,
+  validarQuantidadeAulasRecuperacao,
+  type TipoGradeHorario,
+} from '../utils/horarioRecuperacao';
 
 export interface ScheduleTurmaItem {
   id?: string;
@@ -32,11 +39,33 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   const { showError, showSuccess } = useToast();
   const [loading, setLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [schedule, setSchedule] = useState<Record<string, ScheduleTurmaItem>>({});
+  const [tipoGrade, setTipoGrade] = useState<TipoGradeHorario>('REGULAR');
+  const [regularSchedule, setRegularSchedule] = useState<Record<string, ScheduleTurmaItem>>({});
+  const [recuperacaoSchedule, setRecuperacaoSchedule] = useState<Record<string, ScheduleTurmaItem>>({});
   const [turmas, setTurmas] = useState<ScheduleTurmaItem[]>([]);
   const [professorDisciplinas, setProfessorDisciplinas] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const { user } = useAuth();
+
+  const schedule = tipoGrade === 'RECUPERACAO' ? recuperacaoSchedule : regularSchedule;
+  const setSchedule = tipoGrade === 'RECUPERACAO' ? setRecuperacaoSchedule : setRegularSchedule;
+
+  const periodoRecuperacao = React.useMemo(() => obterPeriodoRecuperacao(APP_CONFIG.PERIODOS), []);
+  const diasRecuperacao = React.useMemo(
+    () => (periodoRecuperacao ? obterDiasDaRecuperacao(periodoRecuperacao.dataInicio, periodoRecuperacao.dataFim) : []),
+    [periodoRecuperacao],
+  );
+  const colunasVisiveis = React.useMemo(
+    () =>
+      tipoGrade === 'RECUPERACAO'
+        ? diasRecuperacao.map((d) => ({ diaSemana: d.diaSemana, label: `${d.nomeDia} (${d.dataCurta})` }))
+        : DIAS.map((dia, idx) => ({ diaSemana: idx + 1, label: dia })),
+    [tipoGrade, diasRecuperacao],
+  );
+  const validacaoRecuperacao = React.useMemo(
+    () => validarQuantidadeAulasRecuperacao(regularSchedule, recuperacaoSchedule, professorDisciplinas[0] || ''),
+    [regularSchedule, recuperacaoSchedule, professorDisciplinas],
+  );
 
   const toggleOrientation = useCallback(async () => {
     try {
@@ -122,25 +151,31 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
       });
       setProfessorDisciplinas([...new Set(allDisciplinas)]);
 
-      // 3. Buscar Horários atuais de TODOS os perfis vinculados
+      // 3. Buscar Horários atuais de TODOS os perfis vinculados (Regular + Recuperação)
       const { data: scheduleData } = await supabase
         .from('professor_horarios')
-        .select('dia_semana, tempo_ordem, componente, turmas(id, nome, turno, escola_id)')
+        .select('dia_semana, tempo_ordem, componente, tipo_grade, turmas(id, nome, turno, escola_id)')
         .in('professor_id', targetProfIds)
         .eq('escola_id', targetEscolaId);
 
-      const mappedSchedule: Record<string, ScheduleTurmaItem> = {};
+      const mappedRegular: Record<string, ScheduleTurmaItem> = {};
+      const mappedRecuperacao: Record<string, ScheduleTurmaItem> = {};
       if (scheduleData) {
         scheduleData.forEach(item => {
           const key = `${item.dia_semana}-${item.tempo_ordem}`;
-          // Se houver conflito entre perfis duplicados, o último ganha
-          mappedSchedule[key] = {
+          const entry: ScheduleTurmaItem = {
             ...item.turmas,
             componente_horario: item.componente
           };
+          if (item.tipo_grade === 'RECUPERACAO') {
+            mappedRecuperacao[key] = entry;
+          } else {
+            mappedRegular[key] = entry;
+          }
         });
       }
-      setSchedule(mappedSchedule);
+      setRegularSchedule(mappedRegular);
+      setRecuperacaoSchedule(mappedRecuperacao);
     } catch (err) {
       console.warn('[ScheduleModal] Usando fallback local para horários:', err);
       
@@ -158,20 +193,27 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
         const filteredHorarios = localHorarios.filter(h => schoolTurmaIds.has(h.turma_id));
         
         // 3. Mapear horários
-        const mappedSchedule: Record<string, ScheduleTurmaItem> = {};
+        const mappedRegular: Record<string, ScheduleTurmaItem> = {};
+        const mappedRecuperacao: Record<string, ScheduleTurmaItem> = {};
         filteredHorarios.forEach(item => {
           const key = `${item.dia_semana}-${item.tempo_ordem}`;
           const matchingTurma = localTurmas.find(t => t.id === item.turma_id);
           if (matchingTurma) {
-            mappedSchedule[key] = {
+            const entry: ScheduleTurmaItem = {
               id: matchingTurma.id,
               nome: matchingTurma.nome,
               turno: matchingTurma.turno,
               componente_horario: item.componente
             };
+            if (item.tipo_grade === 'RECUPERACAO') {
+              mappedRecuperacao[key] = entry;
+            } else {
+              mappedRegular[key] = entry;
+            }
           }
         });
-        setSchedule(mappedSchedule);
+        setRegularSchedule(mappedRegular);
+        setRecuperacaoSchedule(mappedRecuperacao);
         
         // 4. Disciplinas do professor com base nos horários carregados
         const uniqueComps = [...new Set(filteredHorarios.map(h => h.componente).filter(Boolean))];
@@ -256,8 +298,8 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   }, [isOpen, professorId, escolaId, user, fetchData, fetchProfessorContext]);
    
 
-  const handleTurmaSelect = (diaIndex: number, tempoOrdem: number, turmaId: string) => {
-    const key = `${diaIndex + 1}-${tempoOrdem}`;
+  const handleTurmaSelect = (diaSemana: number, tempoOrdem: number, turmaId: string) => {
+    const key = `${diaSemana}-${tempoOrdem}`;
     const selectedTurma = turmas.find(t => t.id === turmaId);
     
     setSchedule(prev => {
@@ -272,8 +314,8 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
     });
   };
 
-  const handleComponenteSelect = (diaIndex: number, tempoOrdem: number, componente: string) => {
-    const key = `${diaIndex + 1}-${tempoOrdem}`;
+  const handleComponenteSelect = (diaSemana: number, tempoOrdem: number, componente: string) => {
+    const key = `${diaSemana}-${tempoOrdem}`;
     setSchedule(prev => {
       if (!prev[key]) return prev;
       return {
@@ -284,6 +326,18 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   };
 
   const handleSave = async () => {
+    if (tipoGrade === 'RECUPERACAO' && !validacaoRecuperacao.valido) {
+      const detalhes = validacaoRecuperacao.divergencias
+        .map((d) =>
+          d.esperado === 0
+            ? `${d.turmaNome} (${d.componente}) não possui aulas na grade regular`
+            : `${d.turmaNome} (${d.componente}): ${d.atual}/${d.esperado} aula(s)`,
+        )
+        .join('; ');
+      showError(`A grade de Recuperação deve ter a mesma quantidade de aulas da grade regular: ${detalhes}.`);
+      return;
+    }
+
     // Determinar IDs novamente para segurança no salvamento
     let targetProfId = professorId;
     let targetEscolaId = escolaId;
@@ -318,7 +372,8 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
       const { error: rpcError } = await supabase.rpc('replace_professor_horarios', {
         p_professor_id: targetProfId,
         p_escola_id: targetEscolaId,
-        p_horarios: inserts
+        p_horarios: inserts,
+        p_tipo_grade: tipoGrade,
       });
 
       if (rpcError) throw rpcError;
@@ -418,6 +473,59 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
           </div>
         </div>
 
+        {/* Seletor de Grade: Regular vs Recuperação */}
+        <div className="px-4 sm:px-5 py-2.5 border-b border-[var(--dd-border)] bg-[var(--dd-surface-subtle)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="inline-flex rounded-xl bg-[var(--dd-surface)] p-1 border border-[var(--dd-border)]">
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditing(false);
+                setTipoGrade('REGULAR');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                tipoGrade === 'REGULAR'
+                  ? 'bg-[var(--dd-primary)] text-white shadow-xs'
+                  : 'text-[var(--dd-ink-secondary)] hover:text-[var(--dd-ink)]'
+              }`}
+            >
+              Grade Regular
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditing(false);
+                setTipoGrade('RECUPERACAO');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                tipoGrade === 'RECUPERACAO'
+                  ? 'bg-[var(--dd-primary)] text-white shadow-xs'
+                  : 'text-[var(--dd-ink-secondary)] hover:text-[var(--dd-ink)]'
+              }`}
+            >
+              Grade de Recuperação
+              {periodoRecuperacao
+                ? ` (${periodoRecuperacao.dataInicio.split('-').slice(1).reverse().join('/')} a ${periodoRecuperacao.dataFim.split('-').slice(1).reverse().join('/')})`
+                : ''}
+            </button>
+          </div>
+          {tipoGrade === 'RECUPERACAO' && validacaoRecuperacao.resumo.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              {validacaoRecuperacao.resumo.map((item) => (
+                <span
+                  key={`${item.turmaId}-${item.componente}`}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold border ${
+                    item.ok
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                      : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                  }`}
+                >
+                  {item.turmaNome} · {item.componente}: {item.atual}/{item.esperado}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Mobile Orientation Hint Banner */}
         <div className="md:hidden bg-[var(--dd-primary-soft)] border-b border-[var(--dd-border)] px-3.5 py-2 flex items-center justify-between text-xs text-[var(--dd-primary)] font-medium shrink-0">
           <div className="flex items-center gap-1.5">
@@ -447,12 +555,12 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
                   <th className="w-14 sm:w-16 border-b border-r border-[var(--dd-border)] p-2.5 sm:p-3.5 text-center font-semibold text-[var(--dd-ink-muted)] text-xs">
                     Tempo
                   </th>
-                  {DIAS.map((dia) => (
+                  {colunasVisiveis.map((col) => (
                     <th
-                      key={dia}
+                      key={col.diaSemana}
                       className="border-b border-r border-[var(--dd-border)] p-2.5 sm:p-3.5 text-left font-semibold text-[var(--dd-ink-secondary)] text-xs last:border-r-0"
                     >
-                      {dia}
+                      {col.label}
                     </th>
                   ))}
                 </tr>
@@ -465,13 +573,13 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
                         {slot.toString().padStart(2, '0')}
                       </span>
                     </td>
-                    {DIAS.map((dia, diaIdx) => {
-                      const key = `${diaIdx + 1}-${slot}`;
+                    {colunasVisiveis.map((col) => {
+                      const key = `${col.diaSemana}-${slot}`;
                       const cellData = schedule[key];
 
                       return (
                         <td
-                          key={dia}
+                          key={col.diaSemana}
                           className={`border-r border-b border-[var(--dd-border)] p-2 align-top last:border-r-0 transition-colors ${
                             isEditing ? 'hover:bg-[var(--dd-primary-soft)]' : ''
                           }`}
@@ -480,7 +588,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
                             <div className="flex flex-col gap-1.5 h-full">
                               <select
                                 value={cellData?.id || ''}
-                                onChange={(e) => handleTurmaSelect(diaIdx, slot, e.target.value)}
+                                onChange={(e) => handleTurmaSelect(col.diaSemana, slot, e.target.value)}
                                 className="dd-select !min-h-8 !py-1 !px-2 !text-xs"
                               >
                                 <option value="">+ Turma</option>
@@ -494,7 +602,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
                               {cellData?.id && (
                                 <select
                                   value={cellData?.componente_horario || ''}
-                                  onChange={(e) => handleComponenteSelect(diaIdx, slot, e.target.value)}
+                                  onChange={(e) => handleComponenteSelect(col.diaSemana, slot, e.target.value)}
                                   className="dd-select !min-h-8 !py-1 !px-2 !text-[11px] bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] border-[var(--dd-primary-border)] font-semibold"
                                 >
                                   <option value="">+ Disciplina</option>

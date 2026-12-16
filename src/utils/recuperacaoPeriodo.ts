@@ -50,7 +50,7 @@ export function obterPeriodoRecuperacao(periodos: PeriodoLetivo[]): PeriodoLetiv
   const dataFim =
     existing?.dataFim && existing.dataFim >= dataInicio
       ? existing.dataFim
-      : addDaysIso(dataInicio, 8);
+      : addDaysIso(dataInicio, 3);
 
   return {
     id: existing?.id || 'RECUPERAÇÃO',

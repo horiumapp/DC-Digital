@@ -42,7 +42,7 @@ export interface ProfessorRow {
   usuario_id?: string;
   alocacoes_count?: number;
   professor_alocacoes?: { id?: string; escola_id: string; turno?: string; escolas?: { nome?: string } | { nome?: string }[] }[];
-  professor_horarios?: { id?: string; escola_id?: string; dia_semana?: number }[];
+  professor_horarios?: { id?: string; escola_id?: string; dia_semana?: number; tipo_grade?: string }[];
 }
 
 export interface EscolaOption {
@@ -137,7 +137,7 @@ export default function TabProfessores() {
     try {
       const query = supabase
         .from('professores')
-        .select('id, nome, email, status, departamento, disciplinas, vinculo, telefone, usuario_id, professor_alocacoes(id, escola_id, turno, escolas(nome)), professor_horarios(id, escola_id)')
+        .select('id, nome, email, status, departamento, disciplinas, vinculo, telefone, usuario_id, professor_alocacoes(id, escola_id, turno, escolas(nome)), professor_horarios(id, escola_id, tipo_grade)')
         .order('nome');
         
       const { data } = await readAllRows<ProfessorRow>(query.order('id'));
@@ -1079,7 +1079,7 @@ export default function TabProfessores() {
                     <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium dd-tabular text-[var(--dd-ink-muted)]">
                       <Clock className="h-3.5 w-3.5 text-[var(--dd-ink-subtle)]" />
                       <span>
-                        {professor.professor_horarios?.filter((h: { escola_id?: string }) => h.escola_id === selectedEscola.id).length || 0} aulas
+                        {professor.professor_horarios?.filter((h: { escola_id?: string; tipo_grade?: string }) => h.escola_id === selectedEscola.id && (h.tipo_grade || 'REGULAR') === 'REGULAR').length || 0} aulas
                       </span>
                     </div>
                   </div>

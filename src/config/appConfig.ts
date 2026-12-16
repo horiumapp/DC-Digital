@@ -31,7 +31,7 @@ export const APP_CONFIG = {
     { id: '1. SEMESTRE', nome: '1º Semestre', label: '1. SEMESTRE', dataInicio: '2026-02-05', dataFim: '2026-07-07' },
     { id: '2. SEMESTRE', nome: '2º Semestre', label: '2. SEMESTRE', dataInicio: '2026-07-16', dataFim: '2026-12-14' },
     { id: 'ÚNICO', nome: 'Período Único', label: 'ÚNICO', dataInicio: '2026-02-05', dataFim: '2026-12-14' },
-    { id: 'RECUPERAÇÃO', nome: 'Recuperação Final', label: 'RECUPERAÇÃO', dataInicio: '2026-12-15', dataFim: '2026-12-23' },
+    { id: 'RECUPERAÇÃO', nome: 'Recuperação Final', label: 'RECUPERAÇÃO', dataInicio: '2026-12-15', dataFim: '2026-12-18' },
   ],
   VERSION: '1.0.0'
 };

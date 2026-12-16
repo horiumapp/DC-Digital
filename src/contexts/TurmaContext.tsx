@@ -90,6 +90,7 @@ export interface Conteudo {
 export interface Horario {
   dia_semana: number;
   tempo_ordem: number;
+  tipo_grade?: 'REGULAR' | 'RECUPERACAO';
 }
 
 interface TurmaContextType {

@@ -10,6 +10,7 @@ import type { DayDetails } from '../components/common/CalendarWidget';
 import { useTurmaProgress } from '../hooks/useTurmaProgress';
 import { carregarFeriados, mapaFeriados } from '../services/feriados';
 import { listarAlunosEmRecuperacao, obterPeriodoRecuperacao } from '../utils/recuperacaoPeriodo';
+import { filtrarHorarioParaPeriodo } from '../utils/horarioRecuperacao';
 
 export default function Diario() {
   const [searchParams] = useSearchParams();
@@ -216,12 +217,16 @@ export default function Diario() {
   ]);
 
   const isAparataFechada = checarFechado(periodoSelecionadoId);
+  const horarioDoPeriodo = useMemo(
+    () => filtrarHorarioParaPeriodo(horarioTurma, periodoSelecionado?.id === 'RECUPERAÇÃO'),
+    [horarioTurma, periodoSelecionado?.id],
+  );
 
   const { pFreq, pObj, pAvaliacoes, pNotas, freqLancadas, conteudoLancados, totalEsperado } = useTurmaProgress(
     turmaAtiva, 
     periodoSelecionado, 
     lancamentos, 
-    horarioTurma, 
+    horarioDoPeriodo, 
     avaliacoes, 
     alunos,
     feriados
@@ -445,7 +450,7 @@ export default function Diario() {
               lancamentos={lancamentos}
               avaliacoes={avaliacoes}
               alunos={alunos}
-              horarioTurma={horarioTurma}
+              horarioTurma={horarioDoPeriodo}
               minMonth={parseInt(periodoSelecionado.dataInicio.split('-')[1], 10) - 1}
               maxMonth={parseInt(periodoSelecionado.dataFim.split('-')[1], 10) - 1}
               periodoStart={periodoSelecionado.dataInicio}
