@@ -41,6 +41,35 @@ describe('horarioRecuperacao', () => {
     expect(validarQuantidadeAulasRecuperacao(regular, {}).valido).toBe(true);
   });
 
+  it('permite omitir turmas sem alunos de recuperação (0 aulas) desde que as turmas lançadas respeitem a quantidade regular', () => {
+    const regular = {
+      '1-1': { id: 't1', nome: '1º Ano A', componente_horario: 'MATEMÁTICA' },
+      '3-2': { id: 't1', nome: '1º Ano A', componente_horario: 'MATEMÁTICA' },
+      '5-1': { id: 't1', nome: '1º Ano A', componente_horario: 'MATEMÁTICA' },
+      '2-1': { id: 't2', nome: '2º Ano A', componente_horario: 'MATEMÁTICA' },
+      '4-1': { id: 't2', nome: '2º Ano A', componente_horario: 'MATEMÁTICA' },
+      '5-3': { id: 't2', nome: '2º Ano A', componente_horario: 'MATEMÁTICA' },
+    };
+
+    const apenasUmaTurmaCompleta = {
+      '2-1': { id: 't1', nome: '1º Ano A', componente_horario: 'MATEMÁTICA' },
+      '3-1': { id: 't1', nome: '1º Ano A', componente_horario: 'MATEMÁTICA' },
+      '3-2': { id: 't1', nome: '1º Ano A', componente_horario: 'MATEMÁTICA' },
+    };
+    const resValido = validarQuantidadeAulasRecuperacao(regular, apenasUmaTurmaCompleta);
+    expect(resValido.valido).toBe(true);
+    expect(resValido.divergencias).toEqual([]);
+
+    const apenasUmaTurmaIncompleta = {
+      '2-1': { id: 't1', nome: '1º Ano A', componente_horario: 'MATEMÁTICA' },
+      '3-1': { id: 't1', nome: '1º Ano A', componente_horario: 'MATEMÁTICA' },
+    };
+    const resInvalido = validarQuantidadeAulasRecuperacao(regular, apenasUmaTurmaIncompleta);
+    expect(resInvalido.valido).toBe(false);
+    expect(resInvalido.divergencias).toHaveLength(1);
+    expect(resInvalido.divergencias[0]).toMatchObject({ turmaId: 't1', esperado: 3, atual: 2 });
+  });
+
   it('seleciona grade de Recuperação quando cadastrada e mantém fallback para Regular quando ausente', () => {
     const horarios = [
       { dia_semana: 1, tempo_ordem: 1, tipo_grade: 'REGULAR' as const },

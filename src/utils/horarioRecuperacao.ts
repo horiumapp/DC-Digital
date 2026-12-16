@@ -119,7 +119,7 @@ export function validarQuantidadeAulasRecuperacao(
 
   const divergencias: ResumoValidacaoRecuperacao[] = [];
   resumo.forEach((item) => {
-    if (!item.ok) {
+    if (item.atual > 0 && !item.ok) {
       divergencias.push(item);
     }
   });

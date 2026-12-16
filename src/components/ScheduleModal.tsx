@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, BookOpen, Building2, Edit2, Check, Loader2, LogIn, RotateCw, Maximize2 } from 'lucide-react';
+import { X, BookOpen, Building2, Edit2, Check, Loader2, LogIn, RotateCw, Maximize2, AlertCircle } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -46,6 +46,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   const [turmas, setTurmas] = useState<ScheduleTurmaItem[]>([]);
   const [professorDisciplinas, setProfessorDisciplinas] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const { user } = useAuth();
 
   const schedule = tipoGrade === 'RECUPERACAO' ? recuperacaoSchedule : regularSchedule;
@@ -108,6 +109,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   }, []);
 
   const handleClose = useCallback(() => {
+    setSaveError(null);
     if (document.fullscreenElement) {
       const orient = window.screen.orientation as unknown as LockableScreenOrientation | undefined;
       if (orient && typeof orient.unlock === 'function') {
@@ -314,6 +316,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
    
 
   const handleTurmaSelect = (diaSemana: number, tempoOrdem: number, turmaId: string) => {
+    setSaveError(null);
     const key = `${diaSemana}-${tempoOrdem}`;
     const selectedTurma = turmas.find(t => t.id === turmaId);
     
@@ -330,6 +333,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   };
 
   const handleComponenteSelect = (diaSemana: number, tempoOrdem: number, componente: string) => {
+    setSaveError(null);
     const key = `${diaSemana}-${tempoOrdem}`;
     setSchedule(prev => {
       if (!prev[key]) return prev;
@@ -341,8 +345,11 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   };
 
   const handleSavePeriodoRec = async () => {
+    setSaveError(null);
     if (!recDataInicio || !recDataFim || recDataFim < recDataInicio) {
-      showError('Informe datas válidas de início e término para a Recuperação.');
+      const msg = 'Informe datas válidas de início e término para a Recuperação.';
+      setSaveError(msg);
+      showError(msg);
       return;
     }
     setSalvandoPeriodoRec(true);
@@ -352,13 +359,16 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
       showSuccess(`Período de Recuperação (${recDataInicio.split('-').slice(1).reverse().join('/')} a ${recDataFim.split('-').slice(1).reverse().join('/')}) salvo!`);
     } catch (err) {
       console.error('Erro ao salvar período de recuperação:', err);
-      showError('Não foi possível salvar as datas da Recuperação.');
+      const msg = 'Não foi possível salvar as datas da Recuperação.';
+      setSaveError(msg);
+      showError(msg);
     } finally {
       setSalvandoPeriodoRec(false);
     }
   };
 
   const handleSave = async () => {
+    setSaveError(null);
     if (tipoGrade === 'RECUPERACAO' && !validacaoRecuperacao.valido) {
       const detalhes = validacaoRecuperacao.divergencias
         .map((d) =>
@@ -367,7 +377,9 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
             : `${d.turmaNome} (${d.componente}): ${d.atual}/${d.esperado} aula(s)`,
         )
         .join('; ');
-      showError(`A grade de Recuperação deve ter a mesma quantidade de aulas da grade regular: ${detalhes}.`);
+      const msg = `A grade de Recuperação deve ter a mesma quantidade de aulas da grade regular: ${detalhes}.`;
+      setSaveError(msg);
+      showError(msg);
       return;
     }
 
@@ -419,13 +431,16 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
       const message = err && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
         ? err.message
         : '';
+      let errorMessage = 'Erro ao salvar horários.';
       if (message.includes('componente inválido') || message.includes('Dia, tempo')) {
-        showError('Escolha a disciplina de cada aula antes de salvar.');
+        errorMessage = 'Escolha a disciplina de cada aula antes de salvar.';
       } else if (message.includes('duplicate key') || message.includes('conflito')) {
-        showError('Esse tempo já está ocupado na grade deste professor nesta escola.');
-      } else {
-        showError('Erro ao salvar horários.');
+        errorMessage = 'Esse tempo já está ocupado na grade deste professor nesta escola.';
+      } else if (message) {
+        errorMessage = `Erro ao salvar horários: ${message}`;
       }
+      setSaveError(errorMessage);
+      showError(errorMessage);
     } finally {
       setSaving(false);
     }
@@ -469,7 +484,10 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setIsEditing(false)}
+                    onClick={() => {
+                      setSaveError(null);
+                      setIsEditing(false);
+                    }}
                     className="dd-btn-secondary !min-h-9 !px-3 !text-xs"
                   >
                     Cancelar
@@ -512,6 +530,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
             <button
               type="button"
               onClick={() => {
+                setSaveError(null);
                 setIsEditing(false);
                 setTipoGrade('REGULAR');
               }}
@@ -526,6 +545,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
             <button
               type="button"
               onClick={() => {
+                setSaveError(null);
                 setIsEditing(false);
                 setTipoGrade('RECUPERACAO');
               }}
@@ -582,7 +602,9 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold border ${
                     item.ok
                       ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                      : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                      : item.atual === 0
+                        ? 'bg-[var(--dd-surface)] text-[var(--dd-ink-muted)] border-[var(--dd-border)]'
+                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
                   }`}
                 >
                   {item.turmaNome} · {item.componente}: {item.atual}/{item.esperado}
@@ -591,6 +613,24 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
             </div>
           )}
         </div>
+
+        {saveError && (
+          <div
+            role="alert"
+            className="mx-4 sm:mx-5 mt-3 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 shrink-0"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <p className="flex-1 font-medium leading-snug">{saveError}</p>
+            <button
+              type="button"
+              onClick={() => setSaveError(null)}
+              className="opacity-70 hover:opacity-100 transition-opacity shrink-0"
+              aria-label="Fechar aviso de erro"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Mobile Orientation Hint Banner */}
         <div className="md:hidden bg-[var(--dd-primary-soft)] border-b border-[var(--dd-border)] px-3.5 py-2 flex items-center justify-between text-xs text-[var(--dd-primary)] font-medium shrink-0">
