@@ -28,8 +28,25 @@ export async function readAllRows<T>(query: {
 }
 
 /** Bound IN filters as well as response pages, keeping URLs below proxy limits. */
-export async function readRowsInBatches<T>(ids: string[], query: (batch: string[]) => {range(from:number,to:number):PromiseLike<{data:T[]|null;error:unknown}>}): Promise<{data:T[];error:null}> {
-  const data:T[]=[];
-  for (let offset=0;offset<ids.length;offset+=40) data.push(...(await readAllRows(query(ids.slice(offset,offset+40)))).data);
-  return {data,error:null};
+export async function readRowsInBatches<T>(
+  ids: string[],
+  query: (batch: string[]) => { range(from: number, to: number): PromiseLike<{ data: T[] | null; error: unknown }> },
+): Promise<{ data: T[]; error: null }> {
+  const batches: string[][] = [];
+  for (let offset = 0; offset < ids.length; offset += 40) {
+    batches.push(ids.slice(offset, offset + 40));
+  }
+  const results: T[][] = new Array(batches.length);
+  const CONCURRENCY = 4;
+  let nextIndex = 0;
+  const worker = async () => {
+    while (nextIndex < batches.length) {
+      const idx = nextIndex++;
+      results[idx] = (await readAllRows(query(batches[idx]))).data;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, batches.length) }, worker));
+  const data: T[] = [];
+  for (const chunk of results) data.push(...chunk);
+  return { data, error: null };
 }

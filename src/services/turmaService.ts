@@ -672,8 +672,8 @@ export const TurmaService = {
 
       const turmaIds = todasTurmas.map(t => t.id);
 
-      // Buscar componentes reais dos horários (com nome do professor) e disciplinas das avaliações em paralelo
-      const [horariosRes, avRowsRes] = await Promise.all([
+      // Buscar componentes reais dos horários (com nome do professor), disciplinas das avaliações e equipe escolar em paralelo
+      const [horariosRes, avRowsRes, equipePorEscola] = await Promise.all([
         readRowsInBatches(turmaIds, batch => supabase
           .from('professor_horarios')
           .select('turma_id, componente, professores(nome)')
@@ -682,6 +682,7 @@ export const TurmaService = {
           .from('avaliacoes')
           .select('turma_id, disciplina')
           .in('turma_id', batch).order('id')),
+        resolverEquipePorEscola(todasTurmas),
       ]);
 
       const componentesPorTurma = new Map<string, Set<string>>();
@@ -760,8 +761,6 @@ export const TurmaService = {
           // Fallback silencioso caso o ambiente/mock não exponha professor_alocacoes
         }
       }
-
-      const equipePorEscola = await resolverEquipePorEscola(todasTurmas);
 
       const finalTurmas: TurmaRelatorioInfo[] = [];
 

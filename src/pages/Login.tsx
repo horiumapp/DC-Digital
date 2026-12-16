@@ -131,14 +131,17 @@ export default function Login() {
 
       if (signInError) throw signInError;
 
-      // Invalida refresh tokens de outros navegadores/dispositivos.
-      const { error: othersError } = await supabase.auth.signOut({ scope: 'others' });
+      // Invalida refresh tokens de outros navegadores/dispositivos em paralelo com o carimbo de sessão.
+      const [{ error: othersError }, firstClaim] = await Promise.all([
+        supabase.auth.signOut({ scope: 'others' }),
+        claimActiveSession(),
+      ]);
       if (othersError) {
         console.warn('[Login] Não foi possível encerrar outras sessões:', othersError.message);
       }
 
       // Carimbo no banco para derrubar clientes que ainda tenham access token válido.
-      let claimedSession = await claimActiveSession();
+      let claimedSession = firstClaim;
       if (!claimedSession) {
         claimedSession = await claimActiveSession();
       }
@@ -150,12 +153,12 @@ export default function Login() {
       }
       
       if (signInData?.user) {
-        await logSecurityEvent({
+        void logSecurityEvent({
           userId: signInData.user.id,
           userEmail: email,
           action: 'LOGIN',
           metadata: { tipo_login: loginMode },
-        });
+        }).catch(() => {});
       }
 
       setFailedAttempts(0);
@@ -176,11 +179,11 @@ export default function Login() {
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       
-      await logSecurityEvent({
+      void logSecurityEvent({
         userEmail: email,
         action: 'LOGIN_FAILED',
         metadata: { tipo_login: loginMode, erro: errMsg },
-      });
+      }).catch(() => {});
 
       const nextAttempts = failedAttempts + 1;
       setFailedAttempts(nextAttempts);

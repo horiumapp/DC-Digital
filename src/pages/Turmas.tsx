@@ -110,6 +110,7 @@ export default function Turmas() {
 
   const fetchTurmasBD = React.useCallback(async () => {
     if (!alocacaoAtiva) return;
+    let liveResolved = false;
     try {
       // Se offline, busca do cache local
       if (!navigator.onLine) {
@@ -128,6 +129,24 @@ export default function Turmas() {
         return;
       }
 
+      // Stale-while-revalidate: hidrata do cache enquanto busca atualização do servidor
+      void getCachedTurmas(alocacaoAtiva.escola_id)
+        .then(cachedT => {
+          if (liveResolved || !isMounted.current) return;
+          const filteredT = cachedT.filter(t => t.turno === alocacaoAtiva.turno);
+          if (filteredT.length > 0) {
+            setTurmasBD(filteredT.map(t => ({
+              id: t.id,
+              nome: t.nome,
+              turno: t.turno,
+              ensino: t.ensino || '',
+              escola_id: t.escola_id || '',
+              escolas: { nome: alocacaoAtiva?.escolas?.nome || '' }
+            })));
+          }
+        })
+        .catch(() => {});
+
       // Se online, faz fetch no Supabase
       const { data, error } = await supabase
         .from('turmas')
@@ -137,17 +156,18 @@ export default function Turmas() {
         .order('nome');
 
       if (error) throw error;
+      liveResolved = true;
       if (data && isMounted.current) {
         setTurmasBD(data);
         
-        // Cachear as turmas localmente
-        await cacheTurmas(data.map(t => ({
+        // Cachear as turmas localmente em segundo plano
+        void cacheTurmas(data.map(t => ({
           id: t.id.toString(),
           nome: t.nome,
           turno: t.turno,
           ensino: t.ensino || '',
           escola_id: t.escola_id
-        })));
+        }))).catch(() => {});
       }
     } catch (err: unknown) {
       if (isMounted.current) {
@@ -179,10 +199,19 @@ export default function Turmas() {
     const user = userRef.current;
     if (!user || !user.email) return;
     
-    // Usuários administrativos e secretaria: carregar as turmas da escola
+    // Usuários administrativos e secretaria: carregar as turmas da escola (cache imediato + atualização online)
     if (user?.role && ['ADMIN', 'GESTOR', 'SECRETARIO'].includes(user.role)) {
+      let liveResolved = false;
+      void OfflineTurmaService.getCachedTurmasRelatorio(user)
+        .then(cachedList => {
+          if (liveResolved || !isMounted.current || cachedList.length === 0) return;
+          setStaffTurmas(cachedList);
+          setLoading(false);
+        })
+        .catch(() => {});
       try {
         const turmasList = await OfflineTurmaService.fetchTurmasRelatorio(user);
+        liveResolved = true;
         if (isMounted.current) {
           setStaffTurmas(turmasList);
           setLoading(false);
@@ -194,6 +223,7 @@ export default function Turmas() {
       return;
     }
 
+    let liveProfResolved = false;
     try {
       const emailLimpo = user.email.trim();
       
@@ -207,6 +237,18 @@ export default function Turmas() {
           }
           return;
         }
+      } else {
+        // Stale-while-revalidate: exibe lotações em cache enquanto atualiza do servidor
+        void getCachedUser(user.id)
+          .then(cached => {
+            if (liveProfResolved || !isMounted.current) return;
+            if (cached && cached.id === user.id && cached.alocacoes && cached.alocacoes.length > 0) {
+              setProfessorDisciplinas(cached.professorDisciplinas || 'POLIVALENTE');
+              publicarLotacoes(cached.alocacoes);
+              setLoading(false);
+            }
+          })
+          .catch(() => {});
       }
 
       // 1. Encontrar o(s) registro(s) do professor vinculado ao usuário logado
@@ -250,6 +292,7 @@ export default function Turmas() {
         if (alocError) throw alocError;
 
         if (alocData && alocData.length > 0 && isMounted.current) {
+          liveProfResolved = true;
           // Remove duplicadas reais (mesma escola & mesmo turno) se houver
           const uniqueAlocs = alocData.filter((v, i, a) => 
             a.findIndex(t => (t.escola_id === v.escola_id && t.turno === v.turno)) === i
@@ -269,15 +312,18 @@ export default function Turmas() {
 
           publicarLotacoes(mappedAlocs);
 
-          // Atualizar o cache local do usuário com as alocações e disciplinas obtidas
-          const cached = await getCachedUser();
-          if (cached && cached.id === user.id) {
-            await cacheUser({
-              ...cached,
-              alocacoes: mappedAlocs,
-              professorDisciplinas: disciplinasStr,
-            });
-          }
+          // Atualizar o cache local do usuário em segundo plano
+          void getCachedUser(user.id)
+            .then(cached => {
+              if (cached && cached.id === user.id) {
+                return cacheUser({
+                  ...cached,
+                  alocacoes: mappedAlocs,
+                  professorDisciplinas: disciplinasStr,
+                });
+              }
+            })
+            .catch(() => {});
         } else if (isMounted.current) {
           console.warn("Nenhuma alocacão encontrada para os professores encontrados.");
           showError("Nenhuma alocação (escola/turno) encontrada para seu usuário.");

@@ -66,6 +66,77 @@ export function setOnlineStatus(online: boolean): void {
 // LEITURAS — Servidor primeiro, fallback local
 // ============================================================
 
+export async function getCachedTurmasRelatorio(user: { id: string; role: string; name?: string; email?: string; escola_id?: string }): Promise<TurmaRelatorioInfo[]> {
+  try {
+    let localTurmas = await db.turmas.toArray();
+    if (user.role === 'SECRETARIO' || user.role === 'GESTOR') {
+      if (!user.escola_id) return [];
+      localTurmas = localTurmas.filter(t => t.escola_id === user.escola_id);
+    }
+    if (localTurmas.length === 0) return [];
+
+    const [localHorarios, localAvs] = await Promise.all([
+      db.horarios.toArray(),
+      db.avaliacoes.toArray(),
+    ]);
+
+    const componentesPorTurma = new Map<string, Set<string>>();
+    localHorarios.forEach(h => {
+      const comp = (h.componente || '').trim();
+      if (comp) {
+        if (!componentesPorTurma.has(h.turma_id)) componentesPorTurma.set(h.turma_id, new Set());
+        componentesPorTurma.get(h.turma_id)!.add(comp);
+      }
+    });
+    localAvs.forEach(a => {
+      const disc = (a.disciplina || '').trim();
+      if (disc && disc.toUpperCase() !== 'GERAL') {
+        if (!componentesPorTurma.has(a.turma_id)) componentesPorTurma.set(a.turma_id, new Set());
+        componentesPorTurma.get(a.turma_id)!.add(disc);
+      }
+    });
+
+    const finalTurmas: TurmaRelatorioInfo[] = [];
+    localTurmas.forEach(t => {
+      let fase = t.nome;
+      let numero = '01';
+
+      const match = t.nome.match(/(.+)\s+([A-Za-z0-9]+)$/);
+      if (match) {
+        fase = match[1].trim();
+        numero = match[2].trim();
+      } else {
+        const matchNum = t.nome.match(/(\d+)$/);
+        if (matchNum) numero = matchNum[1];
+      }
+
+      let comps = Array.from(componentesPorTurma.get(t.id) || []);
+      if (comps.length === 0) comps = ['POLIVALENTE'];
+      comps.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+      comps.forEach(comp => {
+        finalTurmas.push({
+          id: t.id,
+          nome: t.nome,
+          turno: t.turno,
+          componente: comp,
+          ensino: t.ensino || 'Fundamental Anos Iniciais (1° ao 5° ANO)',
+          fase: fase,
+          numero: numero,
+          escolaId: t.escola_id || '',
+          escolaNome: t.escola_nome || 'ESCOLA LOCAL',
+          professorNome: user.role === 'PROFESSOR' ? (user.name || null) : null,
+          diretorNome: user.role === 'GESTOR' ? (user.name || null) : null,
+          secretarioNome: user.role === 'SECRETARIO' ? (user.name || null) : null
+        });
+      });
+    });
+    return finalTurmas;
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchTurmasRelatorio(user: { id: string; role: string; name?: string; email?: string; escola_id?: string }): Promise<TurmaRelatorioInfo[]> {
   try {
     if (!_isOnline) throw new Error('Offline');
@@ -84,77 +155,11 @@ export async function fetchTurmasRelatorio(user: { id: string; role: string; nam
           });
         }
       });
-      await OfflineStorage.cacheTurmas(Array.from(uniqueTurmasMap.values()));
+      void OfflineStorage.cacheTurmas(Array.from(uniqueTurmasMap.values())).catch(() => {});
     }
     return result;
   } catch {
-    // Fallback offline a partir do IndexedDB
-    try {
-      let localTurmas = await db.turmas.toArray();
-      if (user.role === 'SECRETARIO' || user.role === 'GESTOR') {
-        if (!user.escola_id) return [];
-        localTurmas = localTurmas.filter(t => t.escola_id === user.escola_id);
-      }
-      if (localTurmas.length === 0) return [];
-
-      const localHorarios = await db.horarios.toArray();
-      const localAvs = await db.avaliacoes.toArray();
-
-      const componentesPorTurma = new Map<string, Set<string>>();
-      localHorarios.forEach(h => {
-        const comp = (h.componente || '').trim();
-        if (comp) {
-          if (!componentesPorTurma.has(h.turma_id)) componentesPorTurma.set(h.turma_id, new Set());
-          componentesPorTurma.get(h.turma_id)!.add(comp);
-        }
-      });
-      localAvs.forEach(a => {
-        const disc = (a.disciplina || '').trim();
-        if (disc && disc.toUpperCase() !== 'GERAL') {
-          if (!componentesPorTurma.has(a.turma_id)) componentesPorTurma.set(a.turma_id, new Set());
-          componentesPorTurma.get(a.turma_id)!.add(disc);
-        }
-      });
-
-      const finalTurmas: TurmaRelatorioInfo[] = [];
-      localTurmas.forEach(t => {
-        let fase = t.nome;
-        let numero = '01';
-
-        const match = t.nome.match(/(.+)\s+([A-Za-z0-9]+)$/);
-        if (match) {
-          fase = match[1].trim();
-          numero = match[2].trim();
-        } else {
-          const matchNum = t.nome.match(/(\d+)$/);
-          if (matchNum) numero = matchNum[1];
-        }
-
-        let comps = Array.from(componentesPorTurma.get(t.id) || []);
-        if (comps.length === 0) comps = ['POLIVALENTE'];
-        comps.sort((a, b) => a.localeCompare(b, 'pt-BR'));
-
-        comps.forEach(comp => {
-          finalTurmas.push({
-            id: t.id,
-            nome: t.nome,
-            turno: t.turno,
-            componente: comp,
-            ensino: t.ensino || 'Fundamental Anos Iniciais (1° ao 5° ANO)',
-            fase: fase,
-            numero: numero,
-            escolaId: t.escola_id || '',
-            escolaNome: t.escola_nome || 'ESCOLA LOCAL',
-            professorNome: user.role === 'PROFESSOR' ? (user.name || null) : null,
-            diretorNome: user.role === 'GESTOR' ? (user.name || null) : null,
-            secretarioNome: user.role === 'SECRETARIO' ? (user.name || null) : null
-          });
-        });
-      });
-      return finalTurmas;
-    } catch {
-      return [];
-    }
+    return getCachedTurmasRelatorio(user);
   }
 }
 
@@ -164,14 +169,14 @@ export async function fetchHorario(turmaId: string | number, disciplina: string)
   try {
     if (!_isOnline) throw new Error('Offline');
     const result = await TurmaService.fetchHorario(turmaId, disciplina);
-    // Cache local
+    // Cache local em segundo plano
     assertReadOwner(requestOwner);
-    await OfflineStorage.cacheHorarios(tid, result.map(h => ({
+    void OfflineStorage.cacheHorarios(tid, result.map(h => ({
       turma_id: tid,
       dia_semana: h.dia_semana,
       tempo_ordem: h.tempo_ordem,
       componente: disciplina,
-    })), disciplina);
+    })), disciplina).catch(() => {});
     return result;
   } catch {
     // Fallback local
@@ -191,9 +196,9 @@ export async function fetchAlunos(turmaId: string | number): Promise<Aluno[]> {
   try {
     if (!_isOnline) throw new Error('Offline');
     const result = await TurmaService.fetchAlunos(turmaId);
-    // Cache local
+    // Cache local em segundo plano
     assertReadOwner(requestOwner);
-    await OfflineStorage.cacheAlunos(result.map(a => ({
+    void OfflineStorage.cacheAlunos(result.map(a => ({
       id: a.id,
       nome: a.nome,
       matricula: a.matricula,

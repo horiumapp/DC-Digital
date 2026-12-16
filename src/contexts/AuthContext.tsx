@@ -131,12 +131,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // operações assíncronas longas (como pingInternet de 3s) se uma nova
     // requisição chegar antes da primeira completar.
     let activeAbortController: AbortController | null = null;
+    let inFlightSessionKey: string | null = null;
 
     const fetchUserData = async (session: Session | null) => {
       // Cancelar requisição anterior, se existir
       activeAbortController?.abort();
       const controller = new AbortController();
       activeAbortController = controller;
+      const sessionKey = session?.user?.id ?? '__anon__';
+      inFlightSessionKey = sessionKey;
 
       const isCancelled = () => controller.signal.aborted;
 
@@ -205,9 +208,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role = userDataResult.data.cargo as UserRole;
       }
 
-      await loadAcademicCalendar(escolaId);
-      await carregarFeriados(APP_CONFIG.YEAR);
-      if (isCancelled()) return;
+      // Atualiza calendário e feriados em segundo plano (ambos já hidratam do cache local/padrão de forma síncrona).
+      void Promise.allSettled([
+        loadAcademicCalendar(escolaId),
+        carregarFeriados(APP_CONFIG.YEAR),
+      ]);
 
       // FIX #1: Se não temos role (nem do JWT, nem do servidor), negar acesso
       // Isso impede escalação via cache IndexedDB manipulado
@@ -320,29 +325,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setUser(userObj);
 
-      // 3. Salvar/Atualizar no cache (reutiliza resultado do passo 1)
-      try {
-        const alocacoes = (cached && cached.id === authUser.id) ? cached.alocacoes : undefined;
-        const professorDisciplinas = (cached && cached.id === authUser.id) ? cached.professorDisciplinas : undefined;
-
-        await cacheUser({
-          id: userObj.id,
-          name: userObj.name,
-          email: userObj.email,
-          role: userObj.role,
-          title: userObj.title,
-          escola_id: userObj.escola_id,
-          cachedAt: new Date().toISOString(),
-          alocacoes,
-          professorDisciplinas,
-        });
-
-
-      } catch (err) {
+      // 3. Salvar/Atualizar no cache em segundo plano (reutiliza resultado do passo 1)
+      const alocacoes = (cached && cached.id === authUser.id) ? cached.alocacoes : undefined;
+      const professorDisciplinas = (cached && cached.id === authUser.id) ? cached.professorDisciplinas : undefined;
+      void cacheUser({
+        id: userObj.id,
+        name: userObj.name,
+        email: userObj.email,
+        role: userObj.role,
+        title: userObj.title,
+        escola_id: userObj.escola_id,
+        cachedAt: new Date().toISOString(),
+        alocacoes,
+        professorDisciplinas,
+      }).catch((err: unknown) => {
         console.error('[AuthContext] Erro ao salvar usuário no cache / isolar dados:', err);
-      }
+      });
 
       } finally {
+        if (activeAbortController === controller) {
+          inFlightSessionKey = null;
+        }
         // FIX #9 + FIX A6: setLoading(false) SEMPRE executado em finally,
         // independente de abort. A guarda isCancelled() foi removida daqui pois:
         //   - Abortar a operação NÃO deve deixar o loading infinito na UI
@@ -446,6 +449,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         activeAbortController?.abort();
         setUser(null);
         setLoading(false);
+        return;
+      }
+
+      // Evita que INITIAL_SESSION aborte e reinicie o initSession() já em andamento para a mesma sessão.
+      if (event === 'INITIAL_SESSION' && inFlightSessionKey === (session?.user?.id ?? '__anon__')) {
         return;
       }
 

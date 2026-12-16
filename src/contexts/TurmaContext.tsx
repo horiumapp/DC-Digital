@@ -234,9 +234,10 @@ export function TurmaProvider({ children }: { children: ReactNode }) {
             OfflineTurmaService.fetchAlunos(rawId),
             OfflineTurmaService.fetchConteudosPeriodo(rawId, turmaAtiva.componente),
             OfflineTurmaService.fetchFaltasPeriodo(rawId, turmaAtiva.componente, undefined, undefined, ['F', 'FJ', 'Ausente']),
-            OfflineTurmaService.fetchFechamentos(rawId, turmaAtiva.componente)
+            OfflineTurmaService.fetchFechamentos(rawId, turmaAtiva.componente),
+            OfflineTurmaService.fetchAvaliacoes(rawId, turmaAtiva.componente).catch(() => ({ avaliacoes: [], notasData: [] })),
           ]);
-          const [ls, hs, alumnosData, conts, freqs, fechamentosData] = await Promise.race([
+          const [ls, hs, alumnosData, conts, freqs, fechamentosData, avaliacoesRes] = await Promise.race([
             loadPromise.finally(() => {
               if (timeoutId !== undefined) clearTimeout(timeoutId);
             }),
@@ -251,9 +252,22 @@ export function TurmaProvider({ children }: { children: ReactNode }) {
 
           if (signal.aborted) return;
 
+          const { avaliacoes: avsFormatadas, notasData } = avaliacoesRes;
+          const alunosComNotas = notasData.length > 0
+            ? alumnosData.map(aluno => {
+                const notasAluno: Record<string, string> = {};
+                notasData.filter(n => String(n.aluno_id) === String(aluno.id)).forEach(n => {
+                  const valNum = typeof n.valor === 'number' ? n.valor : parseFloat(String(n.valor));
+                  notasAluno[String(n.avaliacao_id)] = !isNaN(valNum) ? valNum.toFixed(2).replace('.', ',') : String(n.valor);
+                });
+                return { ...aluno, notas: { ...(aluno.notas || {}), ...notasAluno } };
+              })
+            : alumnosData;
+
           setLancamentos(ls);
           setHorarioTurma(hs);
-          setAlunos(alumnosData);
+          setAlunos(alunosComNotas);
+          setAvaliacoes(avsFormatadas);
           setConteudos(conts);
           setFechamentos(fechamentosData);
 
@@ -271,8 +285,6 @@ export function TurmaProvider({ children }: { children: ReactNode }) {
           });
           setFaltasPorData(faltasMap);
           setAtestadosPorData(atestadosMap);
-
-          await fetchAvaliacoesInterno(rawId, turmaAtiva.componente, alumnosData, signal);
         } catch (err) {
           if (signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
             return;
