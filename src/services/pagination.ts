@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Read complete PostgREST results; never interpret a capped page as a full dataset.
  *
  * O PostgREST tem um teto próprio (`db-max-rows`, 1000 por padrão no Supabase) e
