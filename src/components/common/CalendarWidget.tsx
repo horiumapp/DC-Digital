@@ -131,11 +131,11 @@ export default function CalendarWidget({
 
   const handleDayClick = (e: React.MouseEvent, day: number, details: DayDetails) => {
     e.preventDefault();
-    if (!details.isPastOrToday && !details.feriadoNome) return;
+    if (!details.isPastOrToday && !details.feriadoNome && !details.temAvaliacao && !details.temRecuperacao) return;
     onDaySelect(day, details);
 
-    // Abre o diário diretamente no primeiro clique se for dia de aula
-    if (details.isDiaDeAula) {
+    // Abre o diário diretamente no primeiro clique se for dia de aula ou tiver avaliação
+    if (details.isDiaDeAula || details.temAvaliacao || details.temRecuperacao) {
       handleOpenFrequencia(details.dayStr);
     }
   };
@@ -306,11 +306,11 @@ export default function CalendarWidget({
 
   // Keyboard nav for grid and agenda
   const handleKeyDown = (e: React.KeyboardEvent, day: number, details: DayDetails) => {
-    if (!details.isPastOrToday && !details.feriadoNome) return;
+    if (!details.isPastOrToday && !details.feriadoNome && !details.temAvaliacao && !details.temRecuperacao) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       onDaySelect(day, details);
-      if (details.isDiaDeAula) {
+      if (details.isDiaDeAula || details.temAvaliacao || details.temRecuperacao) {
         handleOpenFrequencia(details.dayStr);
       }
     } else if (e.key === ' ') {
@@ -345,13 +345,32 @@ export default function CalendarWidget({
   }, [selectedDay, currentMonth, year, getDayDetails, onDaySelect]);
 
   const statusLabel = (details: DayDetails) => details.status === 'full' ? 'Concluído' : details.status === 'partial' ? 'Em andamento' : details.isDiaDeAula ? 'A registrar' : 'Programado';
-  const scheduledDays = Array.from({length:daysInMonth},(_,i)=>({day:i+1,...getDayDetails(i+1)})).filter(d=>d.isWithinSelectedPeriod && (d.feriadoNome || (d.isPastOrToday && d.temposValidos.length>0)));
+  const scheduledDays = Array.from({length:daysInMonth},(_,i)=>({day:i+1,...getDayDetails(i+1)})).filter(d=>d.isWithinSelectedPeriod && (d.feriadoNome || d.temAvaliacao || d.temRecuperacao || (d.isPastOrToday && d.temposValidos.length>0)));
   const matchesFilter = (d:DayDetails) => filter==='all' || (filter==='pending' && d.isDiaDeAula && d.status!=='full') || (filter==='full' && d.status==='full') || (filter==='evaluation' && (d.temAvaliacao || d.temRecuperacao));
   const monthPending=scheduledDays.filter(d=>d.isDiaDeAula&&d.status!=='full').length;
   const monthCompleted=scheduledDays.filter(d=>d.status==='full').length;
+  const monthEvaluations=scheduledDays.filter(d=>d.temAvaliacao||d.temRecuperacao).length;
+  const otherPeriodEvalMonths = useMemo(() => {
+    const activeTurmaId = String(turmaAtiva?.id).split('||')[0];
+    const monthsSet = new Set<number>();
+    avaliacoes.forEach((av) => {
+      if (String(av.turmaId).split('||')[0] !== activeTurmaId) return;
+      const iso = formatarDataParaISO(av.data);
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+      if (periodoStart && iso < periodoStart) return;
+      if (periodoEnd && iso > periodoEnd) return;
+      const [avYearStr, avMonthStr] = iso.split('-');
+      if (Number(avYearStr) !== year) return;
+      const avMonth = Number(avMonthStr) - 1;
+      if (avMonth !== currentMonth && avMonth >= minMonth && avMonth <= maxMonth) {
+        monthsSet.add(avMonth);
+      }
+    });
+    return [...monthsSet].sort((a, b) => a - b);
+  }, [avaliacoes, turmaAtiva, periodoStart, periodoEnd, year, currentMonth, minMonth, maxMonth]);
   const eventPills = (details:DayDetails) => <div className="portal-calendar-events">
     {details.feriadoNome ? <span className="event-holiday">{details.feriadoNome}</span> : <>
-      <span className={'event-lesson status-'+details.status}><span className="event-dot"/>{details.temposValidos.length} {details.temposValidos.length===1?'aula':'aulas'}<small>{statusLabel(details)}</small></span>
+      {details.temposValidos.length > 0 && <span className={'event-lesson status-'+details.status}><span className="event-dot"/>{details.temposValidos.length} {details.temposValidos.length===1?'aula':'aulas'}<small>{statusLabel(details)}</small></span>}
       {details.isDiaDeAula && <span className="event-progress" aria-label={`Frequência: ${details.isFrequenciaFull?'Concluída':'Pendente'}. Conteúdo: ${details.isConteudoFull?'Concluído':'Pendente'}`}><i className={details.isFrequenciaFull?'done':''}/><i className={details.isConteudoFull?'done':''}/><small>Frequência · Conteúdo</small></span>}
       {details.temAvaliacao && <span className="event-evaluation" aria-label={`Avaliação: ${details.avaliacoesLancadas?'Notas lançadas':'Pendente de notas'}`}>Avaliação</span>}
       {details.temRecuperacao && <span className="event-recovery" aria-label={`Recuperação paralela: ${details.recuperacoesLancadas?'Notas lançadas':'Pendente de notas'}`}>Recuperação</span>}
@@ -360,14 +379,40 @@ export default function CalendarWidget({
   return <section className="portal-calendar" aria-label="Calendário de aulas">
     <header className="portal-calendar-toolbar"><div className="portal-calendar-title"><span className="portal-eyebrow">SEU PLANEJAMENTO</span><h2>{MONTH_NAMES[currentMonth]} <span>{year}</span></h2></div><div className="portal-calendar-controls"><button className="portal-button secondary" onClick={handleGoToday} disabled={!isTodayInPeriod}>Hoje</button><div className="portal-month-arrows"><button aria-label="Mês anterior" onClick={handlePrevMonth} disabled={currentMonth<=minMonth}><ChevronLeft size={18}/></button><button aria-label="Próximo mês" onClick={handleNextMonth} disabled={currentMonth>=maxMonth}><ChevronRight size={18}/></button></div><div className="portal-segment"><button aria-pressed={viewMode==='grid'} onClick={()=>handleViewChange('grid')}><CalendarIcon size={16}/><span>Mês</span></button><button aria-pressed={viewMode==='agenda'} onClick={()=>handleViewChange('agenda')}><List size={16}/><span>Agenda</span></button></div></div></header>
     <div className="portal-calendar-summary" aria-label="Resumo do mês"><span><b>{scheduledDays.filter(d=>!d.feriadoNome).length}</b> dias com aula</span><span className="is-complete"><b>{monthCompleted}</b> concluídos</span><span><b>{monthPending}</b> a registrar</span></div>
-    <div className="portal-calendar-filters" aria-label="Filtrar aulas">{([{id:'all',label:'Todas as aulas'},{id:'pending',label:'A registrar'},{id:'full',label:'Concluídas'},{id:'evaluation',label:'Avaliações'}] as const).map(item=><button key={item.id} aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label}{item.id==='all'&&<span>{scheduledDays.filter(d=>!d.feriadoNome).length}</span>}</button>)}</div>
+    <div className="portal-calendar-filters" aria-label="Filtrar aulas">{([{id:'all',label:'Todas as aulas'},{id:'pending',label:'A registrar'},{id:'full',label:'Concluídas'},{id:'evaluation',label:'Avaliações'}] as const).map(item=><button key={item.id} aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label}{item.id==='all'&&<span>{scheduledDays.filter(d=>!d.feriadoNome).length}</span>}{item.id==='evaluation'&&monthEvaluations>0&&<span>{monthEvaluations}</span>}</button>)}</div>
+    {filter==='evaluation' && viewMode==='grid' && monthEvaluations===0 && (
+      <div role="status" className="mx-5 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--dd-ink-secondary)]">
+        <span>
+          {otherPeriodEvalMonths.length > 0
+            ? `Nenhuma avaliação em ${MONTH_NAMES[currentMonth]}. Há avaliações registradas em:`
+            : `Nenhuma avaliação cadastrada em ${MONTH_NAMES[currentMonth]} para este período.`}
+        </span>
+        {otherPeriodEvalMonths.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {otherPeriodEvalMonths.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  onDaySelect(null, null);
+                  onMonthChange(m);
+                }}
+                className="rounded-lg border border-[var(--dd-primary-border)] bg-[var(--dd-primary-soft)] px-2.5 py-1 font-semibold text-[var(--dd-primary)] hover:opacity-90"
+              >
+                Ir para {MONTH_NAMES[m]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
     {viewMode==='grid' ? <div className="portal-calendar-month"><div className="portal-weekdays">{WEEK_DAYS.map(d=><span key={d}>{d}</span>)}</div><div className="portal-calendar-grid">
       {visibleCalendarDays.map((day,index)=>{
         if(day===null) return <div className="portal-calendar-blank" key={'blank-'+index}/>;
-        const details=getDayDetails(day);const hasEvent=details.isWithinSelectedPeriod && (!!details.feriadoNome || (details.isPastOrToday && details.temposValidos.length>0)); const visible=matchesFilter(details);
+        const details=getDayDetails(day);const hasEvent=details.isWithinSelectedPeriod && (!!details.feriadoNome || details.temAvaliacao || details.temRecuperacao || (details.isPastOrToday && details.temposValidos.length>0)); const visible=matchesFilter(details);
         const content=<><span className="portal-day-number">{day}{details.isToday&&<small>hoje</small>}</span>{hasEvent&&visible&&eventPills(details)}</>;
-        const cls='portal-calendar-cell '+(details.isToday?'is-today ':'')+(selectedDay===day && (details.isPastOrToday || details.feriadoNome)?'is-selected ':'')+(!details.isPastOrToday && !details.feriadoNome?'is-future ':'')+(!details.isWithinSelectedPeriod?'is-outside ':'')+(!visible?'is-filtered':'');
-        if(hasEvent) return <div key={day} role="button" tabIndex={0} className={cls} onClick={e=>handleDayClick(e,day,details)} onKeyDown={e=>handleKeyDown(e,day,details)} title={details.isDiaDeAula?'Clique para abrir Frequência e notas':details.feriadoNome||'Aula programada'} aria-label={details.feriadoNome?`${day} de ${MONTH_NAMES[currentMonth]}, feriado: ${details.feriadoNome}`:`${day} de ${MONTH_NAMES[currentMonth]}, ${WEEK_DAYS_FULL[details.dayOfWeek]}, ${statusLabel(details)}`}>{content}</div>;
+        const cls='portal-calendar-cell '+(details.isToday?'is-today ':'')+(selectedDay===day && (details.isPastOrToday || details.feriadoNome || details.temAvaliacao || details.temRecuperacao)?'is-selected ':'')+(!details.isPastOrToday && !details.feriadoNome && !details.temAvaliacao && !details.temRecuperacao?'is-future ':'')+(!details.isWithinSelectedPeriod?'is-outside ':'')+(!visible?'is-filtered':'');
+        if(hasEvent) return <div key={day} role="button" tabIndex={0} className={cls} onClick={e=>handleDayClick(e,day,details)} onKeyDown={e=>handleKeyDown(e,day,details)} title={details.isDiaDeAula || details.temAvaliacao || details.temRecuperacao?'Clique para abrir Frequência e notas':details.feriadoNome||'Aula programada'} aria-label={details.feriadoNome?`${day} de ${MONTH_NAMES[currentMonth]}, feriado: ${details.feriadoNome}`:`${day} de ${MONTH_NAMES[currentMonth]}, ${WEEK_DAYS_FULL[details.dayOfWeek]}, ${statusLabel(details)}`}>{content}</div>;
         return <div key={day} className={cls+' is-rest'}>{content}</div>;
       })}
     </div></div> : <div className="portal-agenda">{scheduledDays.filter(matchesFilter).length ? scheduledDays.filter(matchesFilter).map(item=><div key={item.day} className={'portal-agenda-row status-'+item.status} role="button" tabIndex={0} onClick={e=>handleDayClick(e,item.day,item)} onKeyDown={e=>handleKeyDown(e,item.day,item)} aria-label={`${item.day} de ${MONTH_NAMES[currentMonth]}, ${WEEK_DAYS_FULL[item.dayOfWeek]}`}><div className="portal-agenda-date"><span>{WEEK_DAYS[item.dayOfWeek]}</span><strong>{item.day}</strong></div><div className="portal-agenda-line"><i/></div><div className="portal-agenda-content"><div><h3>{item.feriadoNome || 'Aulas da turma'}</h3><span>{item.feriadoNome?'Feriado':item.temposValidos.join(' · ')}</span></div>{eventPills(item)}</div><ArrowRight size={18}/></div>):<div className="portal-calendar-empty"><CalendarIcon size={30}/><h3>Nenhuma aula neste filtro</h3><p>Escolha outro filtro ou navegue entre os meses do bimestre.</p></div>}</div>}
