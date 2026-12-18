@@ -244,7 +244,7 @@ export default function RelatorioMedias() {
                         const m4 = calcularSomaBimestre(aluno.id, '4. BIMESTRE');
                         const recup = calcularNotaRecuperacaoFinal(aluno.id, avaliacoes, getNota);
 
-                        const validMedias = [m1, m2, m3, m4].filter(m => m !== null) as number[];
+                        const validMedias = [m1, m2, m3, m4, recup.nota].filter(m => m !== null) as number[];
                         const somaFinal = validMedias.length > 0 ? validMedias.reduce((a, b) => a + b, 0) : null;
 
                         const renderMediaPill = (val: number | null, maximo: number) => {
@@ -415,7 +415,7 @@ export default function RelatorioMedias() {
                   const m4 = calcularSomaBimestre(aluno.id, '4. BIMESTRE');
                   const recup = calcularNotaRecuperacaoFinal(aluno.id, avaliacoes, getNota);
                   
-                  const validMedias = [m1, m2, m3, m4].filter(m => m !== null) as number[];
+                  const validMedias = [m1, m2, m3, m4, recup.nota].filter(m => m !== null) as number[];
                   const somaFinal = validMedias.length > 0 ? validMedias.reduce((a, b) => a + b, 0) : null;
                   
                   return (
