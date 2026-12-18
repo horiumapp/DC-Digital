@@ -277,15 +277,26 @@ export default function RelatorioBoletins() {
       }
 
       if (notasLista.length === 0) {
-        const localNotas = await db.notas.where('aluno_id').anyOf(alunoIds.map(String)).toArray();
-        const localAvs = await db.avaliacoes.where('turma_id').equals(turmaId).toArray();
-        const avMap = new Map(localAvs.map(a => [String(a.id), a]));
-        notasLista = localNotas.map(n => ({
-          valor: n.valor,
-          aluno_id: n.aluno_id,
-          avaliacao_id: n.avaliacao_id,
-          avaliacoes: avMap.get(String(n.avaliacao_id))
-        }));
+        try {
+          const localAvs = await db.avaliacoes.where('turma_id').equals(turmaId).toArray();
+          const avIds = localAvs
+            .map(a => a.id)
+            .filter((id): id is string => typeof id === 'string' && id.length > 0);
+          if (avIds.length > 0) {
+            const alunoIdSet = new Set(alunoIds.map(String));
+            const localNotas = (await db.notas.where('avaliacao_id').anyOf(avIds).toArray())
+              .filter(n => alunoIdSet.has(String(n.aluno_id)));
+            const avMap = new Map(localAvs.map(a => [String(a.id), a]));
+            notasLista = localNotas.map(n => ({
+              valor: n.valor,
+              aluno_id: n.aluno_id,
+              avaliacao_id: n.avaliacao_id,
+              avaliacoes: avMap.get(String(n.avaliacao_id))
+            }));
+          }
+        } catch (localErr) {
+          console.warn('Falha no fallback offline de notas para boletins:', localErr);
+        }
       }
 
       // 4. Buscar Frequências de todos os alunos da turma
