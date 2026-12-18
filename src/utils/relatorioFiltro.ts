@@ -41,6 +41,22 @@ export function filtrarTurmasRelatorioPorEscola<T extends { escolaId?: string }>
   return turmas.filter((t) => t.escolaId === escolaId);
 }
 
+export function mesclarEscolasRelatorio(
+  ...listas: Array<Array<{ id: string; nome: string }>>
+): Array<{ id: string; nome: string }> {
+  const mapa = new Map<string, string>();
+  listas.forEach((lista) => {
+    lista.forEach((esc) => {
+      if (esc.id && !mapa.has(esc.id)) {
+        mapa.set(esc.id, esc.nome || 'Escola');
+      }
+    });
+  });
+  return Array.from(mapa.entries())
+    .map(([id, nome]) => ({ id, nome }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
 /**
  * Escola de trabalho do relatório — alinhada ao cabeçalho do portal:
  * lotação ativa do professor → turma aberta → escola do usuário.

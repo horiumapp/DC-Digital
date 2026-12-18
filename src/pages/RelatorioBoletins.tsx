@@ -539,6 +539,7 @@ export default function RelatorioBoletins() {
                 escolas={escolasDisponiveis}
                 value={escolaFiltro}
                 onChange={handleMudarEscola}
+                incluirTodasAtivas={user?.role === 'ADMIN'}
                 disabled={loadingTurmas}
                 className="md:col-span-4"
                 id="filtro-escola-boletins"

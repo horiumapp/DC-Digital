@@ -1,9 +1,13 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Building2, ChevronDown } from 'lucide-react';
+import { fetchEscolasAtivasRelatorio } from '../../services/turmaService';
+import { mesclarEscolasRelatorio } from '../../utils/relatorioFiltro';
 
 interface FiltroEscolaRelatorioProps {
   escolas: Array<{ id: string; nome: string }>;
   value: string;
   onChange: (escolaId: string) => void;
+  incluirTodasAtivas?: boolean;
   disabled?: boolean;
   className?: string;
   id?: string;
@@ -13,10 +17,29 @@ export default function FiltroEscolaRelatorio({
   escolas,
   value,
   onChange,
+  incluirTodasAtivas = false,
   disabled = false,
   className = '',
   id = 'filtro-escola-relatorio',
 }: FiltroEscolaRelatorioProps) {
+  const [escolasAtivas, setEscolasAtivas] = useState<Array<{ id: string; nome: string }>>([]);
+
+  useEffect(() => {
+    if (!incluirTodasAtivas) return;
+    let ativo = true;
+    fetchEscolasAtivasRelatorio().then((lista) => {
+      if (ativo) setEscolasAtivas(lista);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [incluirTodasAtivas]);
+
+  const opcoes = useMemo(
+    () => (incluirTodasAtivas ? mesclarEscolasRelatorio(escolasAtivas, escolas) : escolas),
+    [incluirTodasAtivas, escolasAtivas, escolas],
+  );
+
   return (
     <div className={className}>
       <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">
@@ -35,7 +58,7 @@ export default function FiltroEscolaRelatorio({
           className="dd-select appearance-none h-10 pl-9 pr-9 text-sm font-medium"
         >
           <option value="">Todas as escolas</option>
-          {escolas.map((esc) => (
+          {opcoes.map((esc) => (
             <option key={esc.id} value={esc.id}>
               {esc.nome}
             </option>

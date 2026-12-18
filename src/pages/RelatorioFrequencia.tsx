@@ -344,6 +344,7 @@ export default function RelatorioFrequencia() {
                   escolas={escolasDisponiveis}
                   value={escolaFiltro}
                   onChange={handleMudarEscola}
+                  incluirTodasAtivas={user?.role === 'ADMIN'}
                   disabled={dataLoading}
                   className="md:col-span-4"
                   id="filtro-escola-frequencia"

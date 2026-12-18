@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Building2, ChevronDown, Printer, Users } from 'lucide-react';
+import { ChevronDown, Printer, Users } from 'lucide-react';
+import FiltroEscolaRelatorio from '../components/common/FiltroEscolaRelatorio';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
@@ -333,32 +334,21 @@ export default function RelatorioListaAlunos() {
           ) : (
             <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
               {mostrarFiltroEscola && (
-                <div className="md:col-span-4">
-                  <label htmlFor="filtro-escola" className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">
-                    Escola
-                  </label>
-                  <div className="relative">
-                    <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
-                    <select
-                      id="filtro-escola"
-                      value={escolaFiltro}
-                      onChange={(e) => {
-                        setEscolaFiltro(e.target.value);
-                        setHasSearched(false);
-                        setAlunos([]);
-                        setEscolaInfo(null);
-                        setErroAlunos(null);
-                      }}
-                      className="dd-select appearance-none h-10 pl-9 pr-9 text-sm font-medium"
-                    >
-                      <option value="">Todas as escolas</option>
-                      {escolasDisponiveis.map((esc) => (
-                        <option key={esc.id} value={esc.id}>{esc.nome}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
-                  </div>
-                </div>
+                <FiltroEscolaRelatorio
+                  escolas={escolasDisponiveis}
+                  value={escolaFiltro}
+                  onChange={(novaEscolaId) => {
+                    setEscolaFiltro(novaEscolaId);
+                    setHasSearched(false);
+                    setAlunos([]);
+                    setEscolaInfo(null);
+                    setErroAlunos(null);
+                  }}
+                  incluirTodasAtivas={user?.role === 'ADMIN'}
+                  disabled={loadingTurmas}
+                  className="md:col-span-4"
+                  id="filtro-escola"
+                />
               )}
 
               {turnosDisponiveis.length > 0 && (

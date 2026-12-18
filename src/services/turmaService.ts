@@ -913,3 +913,29 @@ export const TurmaService = {
     }
   }
 };
+
+let cacheEscolasAtivas: { ts: number; data: Array<{ id: string; nome: string }> } | null = null;
+
+export async function fetchEscolasAtivasRelatorio(): Promise<Array<{ id: string; nome: string }>> {
+  if (cacheEscolasAtivas && Date.now() - cacheEscolasAtivas.ts < 60_000) {
+    return cacheEscolasAtivas.data;
+  }
+  try {
+    if (!navigator.onLine) return cacheEscolasAtivas?.data || [];
+    const { data, error } = await supabase
+      .from('escolas')
+      .select('id, nome')
+      .eq('status', 'Ativa')
+      .order('nome');
+    if (error || !Array.isArray(data)) {
+      return cacheEscolasAtivas?.data || [];
+    }
+    const lista = data
+      .filter((e): e is { id: string; nome: string } => Boolean(e?.id && e?.nome))
+      .map((e) => ({ id: String(e.id), nome: String(e.nome).trim() }));
+    cacheEscolasAtivas = { ts: Date.now(), data: lista };
+    return lista;
+  } catch {
+    return cacheEscolasAtivas?.data || [];
+  }
+}

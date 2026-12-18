@@ -214,6 +214,7 @@ export default function RelatorioNotas() {
                 escolas={escolasDisponiveis}
                 value={escolaFiltro}
                 onChange={handleMudarEscola}
+                incluirTodasAtivas={user?.role === 'ADMIN'}
                 disabled={loading}
                 className="md:col-span-4"
                 id="filtro-escola-notas"

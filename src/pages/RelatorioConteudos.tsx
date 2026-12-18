@@ -294,6 +294,7 @@ export default function RelatorioConteudos() {
                 escolas={escolasDisponiveis}
                 value={escolaFiltro}
                 onChange={handleMudarEscola}
+                incluirTodasAtivas={user?.role === 'ADMIN'}
                 disabled={loading}
                 className="md:col-span-5"
                 id="filtro-escola-conteudos"
