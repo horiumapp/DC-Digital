@@ -123,4 +123,23 @@ describe('BoletimTab - Exibição de Secretário(a) e Diretor(a)', () => {
     expect(screen.queryByRole('button', { name: /Imprimir Boletim/i })).toBeNull();
     Object.defineProperty(navigator, 'userAgent', { value: original, configurable: true });
   });
+
+  it('exibe a nota de Recup. Final e soma os 4 bimestres + recuperação no Total Final', () => {
+    render(
+      <BoletimTab
+        alunoData={baseAlunoData}
+        notas={[
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 14.5, valor_maximo: 20, bimestre: '1º Bimestre', avaliacao_id: 1, parent_id: null },
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 10.0, valor_maximo: 20, bimestre: '2º Bimestre', avaliacao_id: 2, parent_id: null },
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 15.0, valor_maximo: 30, bimestre: '3º Bimestre', avaliacao_id: 3, parent_id: null },
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 8.5, valor_maximo: 30, bimestre: '4º Bimestre', avaliacao_id: 4, parent_id: null },
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 5.0, valor_maximo: 10, bimestre: 'Recuperação Final', avaliacao_id: 44, parent_id: null },
+        ]}
+        frequencias={[]}
+      />
+    );
+
+    expect(screen.getAllByText('5.0').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('53.0').length).toBeGreaterThan(0);
+  });
 });
