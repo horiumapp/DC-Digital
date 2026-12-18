@@ -6,13 +6,17 @@ import type { NotaRecord, TurmaRelatorioInfo } from '../services/turmaService';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
 import { Aluno, Avaliacao, useTurma } from '../contexts/TurmaContext';
 import {
+  chaveTurmaRelatorio,
   escolherTurmaRelatorio,
   escolaTrabalhoRelatorio,
+  extrairEscolasRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
+  filtrarTurmasRelatorioPorEscola,
   nomeProfessorRelatorio,
   nomeSecretarioRelatorio,
   nomeDiretorRelatorio,
 } from '../utils/relatorioFiltro';
+import FiltroEscolaRelatorio from '../components/common/FiltroEscolaRelatorio';
 import { useToast } from '../components/common/Toast';
 import { classeElipseNota, corNota, limitePontosBimestre } from '../utils/corNota';
 import { getEscolaLogo, LOGO_PADRAO_SEMED } from '../utils/escolaUtils';
@@ -25,6 +29,7 @@ export default function RelatorioMedias() {
   const { turmaAtiva } = useTurma();
   const { showError } = useToast();
   const [turmas, setTurmas] = useState<TurmaRelatorioInfo[]>([]);
+  const [escolaFiltro, setEscolaFiltro] = useState('');
   const [selectedTurma, setSelectedTurma] = useState('');
   const [loading, setLoading] = useState(true);
   
@@ -59,6 +64,23 @@ export default function RelatorioMedias() {
       setLoading(false);
     }
   }, [user, showError, turmaAtiva]);
+
+  const escolasDisponiveis = React.useMemo(() => extrairEscolasRelatorio(turmas), [turmas]);
+  const mostrarFiltroEscola = user?.role === 'ADMIN' || escolasDisponiveis.length > 1;
+  const turmasVisiveis = React.useMemo(
+    () => filtrarTurmasRelatorioPorEscola(turmas, escolaFiltro),
+    [turmas, escolaFiltro],
+  );
+
+  const handleMudarEscola = (novaEscolaId: string) => {
+    setEscolaFiltro(novaEscolaId);
+    setHasSearched(false);
+    setAlunos([]);
+    setAvaliacoes([]);
+    setNotas([]);
+    const candidatas = filtrarTurmasRelatorioPorEscola(turmas, novaEscolaId);
+    setSelectedTurma(candidatas[0] ? chaveTurmaRelatorio(candidatas[0].id, candidatas[0].componente) : '');
+  };
 
   useEffect(() => {
     if (user?.email) {
@@ -156,7 +178,18 @@ export default function RelatorioMedias() {
           </div>
 
           <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
-            <div className="md:col-span-8">
+            {mostrarFiltroEscola && (
+              <FiltroEscolaRelatorio
+                escolas={escolasDisponiveis}
+                value={escolaFiltro}
+                onChange={handleMudarEscola}
+                disabled={loading}
+                className="md:col-span-4"
+                id="filtro-escola-medias"
+              />
+            )}
+
+            <div className={mostrarFiltroEscola ? 'md:col-span-5' : 'md:col-span-8'}>
               <label className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">Turma</label>
               <div className="relative">
                 <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
@@ -167,10 +200,11 @@ export default function RelatorioMedias() {
                 >
                   {loading ? (
                     <option>Carregando turmas...</option>
-                  ) : turmas.length > 0 ? (
-                    turmas.map(t => (
+                  ) : turmasVisiveis.length > 0 ? (
+                    turmasVisiveis.map(t => (
                       <option key={`${t.id}|${t.componente}`} value={`${t.id}|${t.componente}`}>
                         {t.ensino} - {t.fase} {t.numero} - {t.componente}
+                        {!escolaFiltro && mostrarFiltroEscola && t.escolaNome ? ` (${t.escolaNome})` : ''}
                       </option>
                     ))
                   ) : (
@@ -180,7 +214,7 @@ export default function RelatorioMedias() {
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
               </div>
             </div>
-            <div className="md:col-span-4">
+            <div className={mostrarFiltroEscola ? 'md:col-span-3' : 'md:col-span-4'}>
               <button
                 type="button"
                 onClick={handleExibir}
