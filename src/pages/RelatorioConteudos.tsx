@@ -8,15 +8,19 @@ import { supabase } from '../lib/supabase';
 import { formatarDataParaISO, getBimestrePorData, getDayOfWeek } from '../utils/dateUtils';
 import { APP_CONFIG } from '../config/appConfig';
 import {
+  chaveTurmaRelatorio,
   labelBimestreAtual,
   mesAtualRelatorio,
   escolherTurmaRelatorio,
   escolaTrabalhoRelatorio,
+  extrairEscolasRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
+  filtrarTurmasRelatorioPorEscola,
   nomeProfessorRelatorio,
   nomeSecretarioRelatorio,
   nomeDiretorRelatorio,
 } from '../utils/relatorioFiltro';
+import FiltroEscolaRelatorio from '../components/common/FiltroEscolaRelatorio';
 import { useTurma } from '../contexts/TurmaContext';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
 import * as OfflineStorage from '../services/offlineStorage';
@@ -39,6 +43,7 @@ export default function RelatorioConteudos() {
   const { turmaAtiva } = useTurma();
   const { showError, showWarning } = useToast();
   const [turmas, setTurmas] = useState<TurmaRelatorioInfo[]>([]);
+  const [escolaFiltro, setEscolaFiltro] = useState('');
   const [selectedTurmaId, setSelectedTurmaId] = useState('');
   const [buscaTurma, setBuscaTurma] = useState('');
   const [loading, setLoading] = useState(true);
@@ -251,9 +256,24 @@ export default function RelatorioConteudos() {
     logo_url: selectedTurmaObj?.escolaLogoUrl,
   });
 
-  const filteredTurmas = turmas.filter(t =>
+  const escolasDisponiveis = React.useMemo(() => extrairEscolasRelatorio(turmas), [turmas]);
+  const mostrarFiltroEscola = user?.role === 'ADMIN' || escolasDisponiveis.length > 1;
+  const turmasDaEscola = React.useMemo(
+    () => filtrarTurmasRelatorioPorEscola(turmas, escolaFiltro),
+    [turmas, escolaFiltro],
+  );
+
+  const handleMudarEscola = (novaEscolaId: string) => {
+    setEscolaFiltro(novaEscolaId);
+    setConteudosRelatorio([]);
+    const candidatas = filtrarTurmasRelatorioPorEscola(turmas, novaEscolaId);
+    setSelectedTurmaId(candidatas[0] ? chaveTurmaRelatorio(candidatas[0].id, candidatas[0].componente) : '');
+  };
+
+  const filteredTurmas = turmasDaEscola.filter(t =>
     t.nome.toLowerCase().includes(buscaTurma.toLowerCase()) ||
-    t.componente.toLowerCase().includes(buscaTurma.toLowerCase())
+    t.componente.toLowerCase().includes(buscaTurma.toLowerCase()) ||
+    (t.escolaNome || '').toLowerCase().includes(buscaTurma.toLowerCase())
   );
 
   return (
@@ -268,15 +288,27 @@ export default function RelatorioConteudos() {
         </div>
 
         <div className="space-y-5 p-5">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
-            <input
-              type="text"
-              placeholder="Pesquisar turma ou componente..."
-              value={buscaTurma}
-              onChange={(e) => setBuscaTurma(e.target.value)}
-              className="dd-input h-10 pl-9 text-sm"
-            />
+          <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+            {mostrarFiltroEscola && (
+              <FiltroEscolaRelatorio
+                escolas={escolasDisponiveis}
+                value={escolaFiltro}
+                onChange={handleMudarEscola}
+                disabled={loading}
+                className="md:col-span-5"
+                id="filtro-escola-conteudos"
+              />
+            )}
+            <div className={`relative ${mostrarFiltroEscola ? 'md:col-span-7' : 'md:col-span-12'}`}>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
+              <input
+                type="text"
+                placeholder="Pesquisar turma ou componente..."
+                value={buscaTurma}
+                onChange={(e) => setBuscaTurma(e.target.value)}
+                className="dd-input h-10 pl-9 text-sm"
+              />
+            </div>
           </div>
 
           {loading ? (
@@ -287,6 +319,7 @@ export default function RelatorioConteudos() {
                 <table className="dd-table w-full text-left text-sm">
                   <thead>
                     <tr>
+                      {!escolaFiltro && mostrarFiltroEscola && <th>Escola</th>}
                       <th>Ensino / Projeto</th>
                       <th>Fase / Turma</th>
                       <th>Componente</th>
@@ -296,7 +329,7 @@ export default function RelatorioConteudos() {
                   <tbody>
                     {filteredTurmas.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-[var(--dd-ink-muted)]">
+                        <td colSpan={!escolaFiltro && mostrarFiltroEscola ? 5 : 4} className="px-4 py-8 text-center text-sm text-[var(--dd-ink-muted)]">
                           Nenhuma turma encontrada.
                         </td>
                       </tr>
@@ -310,6 +343,9 @@ export default function RelatorioConteudos() {
                             className={`cursor-pointer ${isSelected ? 'bg-[var(--dd-primary-soft)]' : ''}`}
                             onClick={() => setSelectedTurmaId(rowKey)}
                           >
+                            {!escolaFiltro && mostrarFiltroEscola && (
+                              <td className="text-xs font-medium text-[var(--dd-ink-secondary)]">{t.escolaNome || '—'}</td>
+                            )}
                             <td className="text-[var(--dd-ink-muted)]">{t.ensino}</td>
                             <td className="font-semibold text-[var(--dd-ink)]">{t.fase} {t.numero}</td>
                             <td className="text-xs font-semibold uppercase text-[var(--dd-primary)]">{t.componente}</td>

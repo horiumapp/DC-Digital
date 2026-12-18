@@ -7,15 +7,19 @@ import { supabase } from '../lib/supabase';
 import { formatarDataParaISO, formatarDiaMes } from '../utils/dateUtils';
 import { APP_CONFIG } from '../config/appConfig';
 import {
+  chaveTurmaRelatorio,
   labelBimestreAtual,
   mesAtualRelatorio,
   escolherTurmaRelatorio,
   escolaTrabalhoRelatorio,
+  extrairEscolasRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
+  filtrarTurmasRelatorioPorEscola,
   nomeProfessorRelatorio,
   nomeSecretarioRelatorio,
   nomeDiretorRelatorio,
 } from '../utils/relatorioFiltro';
+import FiltroEscolaRelatorio from '../components/common/FiltroEscolaRelatorio';
 import {
   calcularFrequenciaLdb,
   classificarEtapaFrequencia,
@@ -52,6 +56,7 @@ export default function RelatorioFrequencia() {
   const [momentoRelatorio, setMomentoRelatorio] = useState<MomentoFrequencia>('acompanhamento');
   const [registrandoDecisao, setRegistrandoDecisao] = useState(false);
   const [turmas, setTurmas] = useState<TurmaRelatorioInfo[]>([]);
+  const [escolaFiltro, setEscolaFiltro] = useState('');
   const [selectedTurmaId, setSelectedTurmaId] = useState('');
   const [dataLoading, setDataLoading] = useState(false);
   const [alunosRelatorio, setAlunosRelatorio] = useState<AlunoFrequencia[]>([]);
@@ -268,6 +273,21 @@ export default function RelatorioFrequencia() {
     }, 100);
   };
 
+  const escolasDisponiveis = useMemo(() => extrairEscolasRelatorio(turmas), [turmas]);
+  const mostrarFiltroEscola = user?.role === 'ADMIN' || escolasDisponiveis.length > 1;
+  const turmasVisiveis = useMemo(
+    () => filtrarTurmasRelatorioPorEscola(turmas, escolaFiltro),
+    [turmas, escolaFiltro],
+  );
+
+  const handleMudarEscola = (novaEscolaId: string) => {
+    setEscolaFiltro(novaEscolaId);
+    setAlunosRelatorio([]);
+    setColunasDatas([]);
+    const candidatas = filtrarTurmasRelatorioPorEscola(turmas, novaEscolaId);
+    setSelectedTurmaId(candidatas[0] ? chaveTurmaRelatorio(candidatas[0].id, candidatas[0].componente) : '');
+  };
+
   const selectedTurmaObj = turmas.find(t => `${t.id}|${t.componente}` === selectedTurmaId) || turmas.find(t => t.id === selectedTurmaId);
   const logoEscola = getEscolaLogo({
     nome: selectedTurmaObj?.escolaNome,
@@ -319,7 +339,18 @@ export default function RelatorioFrequencia() {
 
           <div className="p-5">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-              <div className="space-y-1.5 md:col-span-6">
+              {mostrarFiltroEscola && (
+                <FiltroEscolaRelatorio
+                  escolas={escolasDisponiveis}
+                  value={escolaFiltro}
+                  onChange={handleMudarEscola}
+                  disabled={dataLoading}
+                  className="md:col-span-4"
+                  id="filtro-escola-frequencia"
+                />
+              )}
+
+              <div className={`space-y-1.5 ${mostrarFiltroEscola ? 'md:col-span-4' : 'md:col-span-6'}`}>
                 <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Turma</label>
                 <div className="relative">
                   <select
@@ -327,11 +358,16 @@ export default function RelatorioFrequencia() {
                     onChange={(e) => setSelectedTurmaId(e.target.value)}
                     className="dd-select appearance-none h-10 pr-10 text-sm font-medium"
                   >
-                    {turmas.map(t => (
-                      <option key={`${t.id}-${t.componente}`} value={`${t.id}|${t.componente}`}>
-                        {t.ensino} - {t.fase} {t.numero} - {t.componente}
-                      </option>
-                    ))}
+                    {turmasVisiveis.length > 0 ? (
+                      turmasVisiveis.map(t => (
+                        <option key={`${t.id}-${t.componente}`} value={`${t.id}|${t.componente}`}>
+                          {t.ensino} - {t.fase} {t.numero} - {t.componente}
+                          {!escolaFiltro && mostrarFiltroEscola && t.escolaNome ? ` (${t.escolaNome})` : ''}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="">Nenhuma turma encontrada</option>
+                    )}
                   </select>
                   <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
                 </div>
@@ -352,7 +388,7 @@ export default function RelatorioFrequencia() {
                 </div>
               </div>
 
-              <div className="space-y-1.5 md:col-span-4">
+              <div className={`space-y-1.5 ${mostrarFiltroEscola ? 'md:col-span-2' : 'md:col-span-4'}`}>
                 <label className="block text-xs font-medium text-[var(--dd-ink-muted)]">Período</label>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <div className="relative min-w-0 flex-1">

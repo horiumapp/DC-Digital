@@ -22,6 +22,8 @@ import { useToast } from '../components/common/Toast';
 import { useTurma } from '../contexts/TurmaContext';
 import { ADMIN_ROLES } from '../constants/authConstants';
 import { EmptyPanel, Skeleton, StatusBadge } from '../components/ui/UIPrimitives';
+import { extrairEscolasRelatorio, filtrarTurmasRelatorioPorEscola } from '../utils/relatorioFiltro';
+import FiltroEscolaRelatorio from '../components/common/FiltroEscolaRelatorio';
 
 interface TurmaOpcao {
   id: string;
@@ -105,6 +107,7 @@ export default function RelatorioBoletins() {
   const paramAlunoId = searchParams.get('alunoId') || '';
 
   const [turmas, setTurmas] = useState<TurmaOpcao[]>([]);
+  const [escolaFiltro, setEscolaFiltro] = useState('');
   const [selectedTurmaId, setSelectedTurmaId] = useState<string>(paramTurmaId);
   const [selectedAlunoId, setSelectedAlunoId] = useState<string>(paramAlunoId); // '' significa "Todos"
 
@@ -374,6 +377,23 @@ export default function RelatorioBoletins() {
   }, [selectedTurmaId, carregarDadosTurma]);
 
   // Atualizar URL params ao mudar filtros
+  const escolasDisponiveis = useMemo(() => extrairEscolasRelatorio(turmas), [turmas]);
+  const mostrarFiltroEscola = user?.role === 'ADMIN' || escolasDisponiveis.length > 1;
+  const turmasVisiveis = useMemo(
+    () => filtrarTurmasRelatorioPorEscola(turmas, escolaFiltro),
+    [turmas, escolaFiltro],
+  );
+
+  const handleMudarEscola = (novaEscolaId: string) => {
+    setEscolaFiltro(novaEscolaId);
+    setSelectedAlunoId('');
+    setBoletins([]);
+    const candidatas = filtrarTurmasRelatorioPorEscola(turmas, novaEscolaId);
+    const primeiraId = candidatas[0]?.id || '';
+    setSelectedTurmaId(primeiraId);
+    setSearchParams(primeiraId ? { turmaId: primeiraId } : {});
+  };
+
   const handleMudarTurma = (novaTurmaId: string) => {
     setSelectedTurmaId(novaTurmaId);
     setSelectedAlunoId('');
@@ -514,7 +534,18 @@ export default function RelatorioBoletins() {
           </div>
 
           <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
-            <div className="space-y-1.5 md:col-span-6">
+            {mostrarFiltroEscola && (
+              <FiltroEscolaRelatorio
+                escolas={escolasDisponiveis}
+                value={escolaFiltro}
+                onChange={handleMudarEscola}
+                disabled={loadingTurmas}
+                className="md:col-span-4"
+                id="filtro-escola-boletins"
+              />
+            )}
+
+            <div className={`space-y-1.5 ${mostrarFiltroEscola ? 'md:col-span-4' : 'md:col-span-6'}`}>
               <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--dd-ink-muted)]">
                 <Users className="h-4 w-4 text-[var(--dd-primary)]" />
                 Turma da escola
@@ -523,15 +554,15 @@ export default function RelatorioBoletins() {
                 <select
                   value={selectedTurmaId}
                   onChange={(e) => handleMudarTurma(e.target.value)}
-                  disabled={loadingTurmas || turmas.length === 0}
+                  disabled={loadingTurmas || turmasVisiveis.length === 0}
                   className="dd-select appearance-none h-10 pr-10 text-sm font-medium"
                 >
-                  {turmas.length === 0 ? (
+                  {turmasVisiveis.length === 0 ? (
                     <option value="">Nenhuma turma disponível</option>
                   ) : (
-                    turmas.map((t) => (
+                    turmasVisiveis.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.nome} — {t.turno} ({t.escolaNome})
+                        {t.nome} — {t.turno}{!escolaFiltro && mostrarFiltroEscola ? ` (${t.escolaNome})` : ''}
                       </option>
                     ))
                   )}
@@ -540,7 +571,7 @@ export default function RelatorioBoletins() {
               </div>
             </div>
 
-            <div className="space-y-1.5 md:col-span-6">
+            <div className={`space-y-1.5 ${mostrarFiltroEscola ? 'md:col-span-4' : 'md:col-span-6'}`}>
               <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--dd-ink-muted)]">
                 <GraduationCap className="h-4 w-4 text-[var(--dd-success)]" />
                 Estudante / emissão

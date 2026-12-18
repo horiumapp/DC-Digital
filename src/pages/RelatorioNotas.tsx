@@ -3,15 +3,19 @@ import { ChevronDown, Printer, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
 import {
+  chaveTurmaRelatorio,
   labelBimestreAtual,
   escolherTurmaRelatorio,
   avaliacaoNoPeriodo,
   escolaTrabalhoRelatorio,
+  extrairEscolasRelatorio,
   filtrarTurmasRelatorioEscolaAtiva,
+  filtrarTurmasRelatorioPorEscola,
   nomeProfessorRelatorio,
   nomeSecretarioRelatorio,
   nomeDiretorRelatorio,
 } from '../utils/relatorioFiltro';
+import FiltroEscolaRelatorio from '../components/common/FiltroEscolaRelatorio';
 import { Aluno, Avaliacao, useTurma } from '../contexts/TurmaContext';
 import type { NotaRecord, TurmaRelatorioInfo } from '../services/turmaService';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
@@ -39,6 +43,7 @@ export default function RelatorioNotas() {
   const { turmaAtiva } = useTurma();
   const { showError } = useToast();
   const [turmas, setTurmas] = useState<TurmaRelatorioInfo[]>([]);
+  const [escolaFiltro, setEscolaFiltro] = useState('');
   const [selectedTurma, setSelectedTurma] = useState('');
   const [loading, setLoading] = useState(true);
   const [periodo, setPeriodo] = useState(labelBimestreAtual);
@@ -74,6 +79,23 @@ export default function RelatorioNotas() {
       setLoading(false);
     }
   }, [user, showError, turmaAtiva]);
+
+  const escolasDisponiveis = React.useMemo(() => extrairEscolasRelatorio(turmas), [turmas]);
+  const mostrarFiltroEscola = user?.role === 'ADMIN' || escolasDisponiveis.length > 1;
+  const turmasVisiveis = React.useMemo(
+    () => filtrarTurmasRelatorioPorEscola(turmas, escolaFiltro),
+    [turmas, escolaFiltro],
+  );
+
+  const handleMudarEscola = (novaEscolaId: string) => {
+    setEscolaFiltro(novaEscolaId);
+    setHasSearched(false);
+    setAlunos([]);
+    setAvaliacoes([]);
+    setNotas([]);
+    const candidatas = filtrarTurmasRelatorioPorEscola(turmas, novaEscolaId);
+    setSelectedTurma(candidatas[0] ? chaveTurmaRelatorio(candidatas[0].id, candidatas[0].componente) : '');
+  };
 
   useEffect(() => {
     if (user?.email) {
@@ -187,7 +209,18 @@ export default function RelatorioNotas() {
 
         <div className="border-b border-[var(--dd-border)] p-5">
           <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
-            <div className="md:col-span-5">
+            {mostrarFiltroEscola && (
+              <FiltroEscolaRelatorio
+                escolas={escolasDisponiveis}
+                value={escolaFiltro}
+                onChange={handleMudarEscola}
+                disabled={loading}
+                className="md:col-span-4"
+                id="filtro-escola-notas"
+              />
+            )}
+
+            <div className={mostrarFiltroEscola ? 'md:col-span-4' : 'md:col-span-5'}>
               <label className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">Turma</label>
               <div className="relative">
                 <select
@@ -198,10 +231,11 @@ export default function RelatorioNotas() {
                 >
                   {loading ? (
                     <option>Carregando turmas...</option>
-                  ) : turmas.length > 0 ? (
-                    turmas.map((t) => (
+                  ) : turmasVisiveis.length > 0 ? (
+                    turmasVisiveis.map((t) => (
                       <option key={`${t.id}-${t.componente}`} value={`${t.id}|${t.componente}`}>
                         {t.ensino} - {t.fase} {t.numero} - {t.componente}
+                        {!escolaFiltro && mostrarFiltroEscola && t.escolaNome ? ` (${t.escolaNome})` : ''}
                       </option>
                     ))
                   ) : (
@@ -212,7 +246,7 @@ export default function RelatorioNotas() {
               </div>
             </div>
 
-            <div className="md:col-span-5">
+            <div className={mostrarFiltroEscola ? 'md:col-span-2' : 'md:col-span-5'}>
               <label className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">Período</label>
               <div className="relative">
                 <select
