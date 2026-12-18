@@ -197,3 +197,117 @@ export function calcularNotaRecuperacaoFinal(
 
   return { nota: Math.min(soma, maximo), maximo };
 }
+
+export interface NotaBoletimCalculavel {
+  disciplina: string;
+  tipo: string;
+  valor: number;
+  valor_maximo: number;
+  bimestre: string;
+  avaliacao_id?: string | number;
+  parent_id?: string | number | null;
+  data?: string;
+}
+
+function isTipoRecuperacaoOu2Ch(tipo?: string): boolean {
+  const t = (tipo || '').toLowerCase();
+  return t.startsWith('rp') || t.includes('2ch') || t.includes('recupera') || t.includes('chamada');
+}
+
+function calcularGrupoNotasBoletim(
+  itens: NotaBoletimCalculavel[],
+  limiteFixo?: number,
+): { nota: number | null; maximo: number } {
+  if (!itens || itens.length === 0) {
+    return { nota: null, maximo: limiteFixo ?? 10 };
+  }
+
+  const todosTemAvaliacaoId = itens.every(
+    (item) => item.avaliacao_id !== undefined && item.avaliacao_id !== null && String(item.avaliacao_id) !== '',
+  );
+
+  let soma = 0;
+  let maximoCalculado = 0;
+
+  if (todosTemAvaliacaoId) {
+    const grupos = new Map<string, NotaBoletimCalculavel[]>();
+    for (const item of itens) {
+      const rootId = parentIdVinculado(item.parent_id)
+        ? String(item.parent_id)
+        : String(item.avaliacao_id);
+      const lista = grupos.get(rootId) || [];
+      lista.push(item);
+      grupos.set(rootId, lista);
+    }
+
+    grupos.forEach((grupo) => {
+      const principal = grupo.find((g) => !parentIdVinculado(g.parent_id)) || grupo[0];
+      const maxGrupo = Number(principal?.valor_maximo);
+      maximoCalculado += Number.isFinite(maxGrupo) && maxGrupo > 0 ? maxGrupo : 10;
+      const maiorNota = grupo.reduce((max, g) => Math.max(max, Number(g.valor) || 0), 0);
+      soma += maiorNota;
+    });
+  } else {
+    const principais = itens.filter((item) => !parentIdVinculado(item.parent_id) && !isTipoRecuperacaoOu2Ch(item.tipo));
+    const baseMax = principais.length > 0 ? principais : itens;
+    maximoCalculado = baseMax.reduce((acc, item) => {
+      const valMax = Number(item.valor_maximo);
+      return acc + (Number.isFinite(valMax) && valMax > 0 ? valMax : 10);
+    }, 0);
+    soma = itens.reduce((acc, item) => acc + (Number(item.valor) || 0), 0);
+  }
+
+  const maximoFinal = limiteFixo ?? (maximoCalculado > 0 ? maximoCalculado : 10);
+  return {
+    nota: Math.min(soma, maximoFinal),
+    maximo: maximoFinal,
+  };
+}
+
+/**
+ * Calcula as notas dos 4 bimestres, da Recuperação Final e o Total Final (4 bimestres + Recuperação)
+ * para exibição em Boletins e Portal do Aluno.
+ */
+export function calcularNotasDisciplinaBoletim(notasDisciplina: NotaBoletimCalculavel[]): {
+  bimestresNotas: Record<string, number | null>;
+  somaBimestres: number;
+  bimestresComNota: number;
+  recupFinal: number | null;
+  recupMaximo: number;
+  totalFinal: number | null;
+} {
+  const bimestres = ['1º', '2º', '3º', '4º'];
+  const bimestresNotas: Record<string, number | null> = {};
+  let somaBimestres = 0;
+  let bimestresComNota = 0;
+
+  for (const bim of bimestres) {
+    const notasBim = notasDisciplina.filter((n) => (n.bimestre || '').startsWith(bim[0]));
+    const numeroBim = parseInt(bim[0], 10);
+    const limite = numeroBim <= 2 ? 20 : 30;
+    const { nota } = calcularGrupoNotasBoletim(notasBim, limite);
+    bimestresNotas[bim] = nota;
+    if (nota !== null) {
+      somaBimestres += nota;
+      bimestresComNota += 1;
+    }
+  }
+
+  const notasRecup = notasDisciplina.filter(
+    (n) =>
+      (n.bimestre || '').toUpperCase().includes('RECUPERA') ||
+      (n.data ? getPeriodoInfoPorData(n.data)?.id === 'RECUPERAÇÃO' : false),
+  );
+  const { nota: recupFinal, maximo: recupMaximo } = calcularGrupoNotasBoletim(notasRecup);
+
+  const totalFinal = bimestresComNota >= 4 ? somaBimestres + (recupFinal ?? 0) : null;
+
+  return {
+    bimestresNotas,
+    somaBimestres,
+    bimestresComNota,
+    recupFinal,
+    recupMaximo,
+    totalFinal,
+  };
+}

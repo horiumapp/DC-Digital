@@ -300,13 +300,22 @@ export default function PortalAluno() {
     // Buscar notas do aluno
     const { data: notasData } = await readAllRows(supabase
       .from('notas')
-      .select('valor, avaliacao_id, avaliacoes(tipo, disciplina, bimestre, valor_maximo)')
+      .select('valor, avaliacao_id, avaliacoes(id, tipo, disciplina, bimestre, valor_maximo, parent_id, data)')
       .eq('aluno_id', alunoEncontrado.id).order('id'));
 
     if (notasData) {
       interface NotaRowSelect {
         valor: number;
-        avaliacoes?: { tipo?: string; disciplina?: string; bimestre?: string; valor_maximo?: number };
+        avaliacao_id?: string | number;
+        avaliacoes?: {
+          id?: string | number;
+          tipo?: string;
+          disciplina?: string;
+          bimestre?: string;
+          valor_maximo?: number;
+          parent_id?: string | number | null;
+          data?: string;
+        };
       }
       setNotas(notasData.map((n: unknown) => {
         const item = n as NotaRowSelect;
@@ -316,6 +325,9 @@ export default function PortalAluno() {
           valor: item.valor,
           valor_maximo: item.avaliacoes?.valor_maximo || 10,
           bimestre: item.avaliacoes?.bimestre || '1º',
+          avaliacao_id: item.avaliacao_id ?? item.avaliacoes?.id,
+          parent_id: item.avaliacoes?.parent_id ?? null,
+          data: item.avaliacoes?.data,
         };
       }));
     }

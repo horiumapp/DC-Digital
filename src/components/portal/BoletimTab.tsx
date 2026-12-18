@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download } from 'lucide-react';
 import { getBimestrePorData } from '../../utils/dateUtils';
 import { classeElipseNota, classeTextoNota, limitePontosBimestre } from '../../utils/corNota';
+import { calcularNotasDisciplinaBoletim } from '../../utils/recuperacaoPeriodo';
 import BoletimDocumento, { AlunoBoletimData, NotaBoletimItem, FrequenciaBoletimItem } from '../boletim/BoletimDocumento';
 import {
   coletarEstilosLinkParaClone,
@@ -79,23 +80,16 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
   const resumoDisciplinas = disciplinas.map(disciplina => {
     const notasDisciplina = notas.filter(nota => nota.disciplina === disciplina);
     const frequenciasDisciplina = frequencias.filter(frequencia => frequencia.disciplina === disciplina);
+    const { bimestresNotas, recupFinal, recupMaximo, totalFinal } = calcularNotasDisciplinaBoletim(notasDisciplina);
     const resultadosBimestres = bimestres.map(bimestre => {
-      const notasBimestre = notasDisciplina.filter(nota => nota.bimestre.startsWith(bimestre[0]));
-      let nota = notasBimestre.length > 0 ? notasBimestre.reduce((soma, item) => soma + (item.valor || 0), 0) : null;
-      const numeroBimestre = parseInt(bimestre[0]);
-      const limite = numeroBimestre <= 2 ? 20 : 30;
-      if (nota !== null && nota > limite) nota = limite;
+      const nota = bimestresNotas[bimestre] ?? null;
       const faltas = frequenciasDisciplina.filter(frequencia =>
         (frequencia.status === 'F' || frequencia.status === 'Ausente' || frequencia.status === 'FJ') && getBimestrePorData(frequencia.data).startsWith(bimestre[0])
       ).length;
       return { bimestre, nota, faltas };
     });
-    const bimestresComNota = resultadosBimestres.filter(item => item.nota !== null).length;
-    const total = bimestresComNota >= 4
-      ? resultadosBimestres.reduce((soma, item) => soma + (item.nota ?? 0), 0)
-      : null;
     const faltas = resultadosBimestres.reduce((soma, item) => soma + item.faltas, 0);
-    return { disciplina, resultadosBimestres, total, faltas };
+    return { disciplina, resultadosBimestres, recupFinal, recupMaximo, total: totalFinal, faltas };
   });
 
   return (
@@ -172,8 +166,21 @@ export default function BoletimTab({ alunoData, notas, frequencias }: BoletimTab
                 ))}
               </div>
               <div className="flex items-center justify-between border-t border-[var(--dd-border)] px-4 py-3 text-sm">
-                <span className="font-medium text-[var(--dd-ink-muted)]">Faltas no componente</span>
-                <strong className="dd-tabular text-[var(--dd-ink)]">{resumo.faltas}</strong>
+                <span className="font-medium text-[var(--dd-ink-muted)]">
+                  {resumo.recupFinal !== null ? 'Recuperação Final' : 'Faltas no componente'}
+                </span>
+                {resumo.recupFinal !== null ? (
+                  <div className="flex items-center gap-4">
+                    <strong className={`dd-tabular ${classeTextoNota(resumo.recupFinal, resumo.recupMaximo)}`}>
+                      {resumo.recupFinal.toFixed(1)}
+                    </strong>
+                    <span className="text-xs text-[var(--dd-ink-muted)]">
+                      Faltas: <strong className="dd-tabular text-[var(--dd-ink)]">{resumo.faltas}</strong>
+                    </span>
+                  </div>
+                ) : (
+                  <strong className="dd-tabular text-[var(--dd-ink)]">{resumo.faltas}</strong>
+                )}
               </div>
             </article>
           )) : (

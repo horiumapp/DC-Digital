@@ -76,11 +76,14 @@ interface NotaRow {
   aluno_id?: string;
   avaliacao_id?: string | number;
   avaliacoes?: {
+    id?: string | number;
     tipo?: string;
     disciplina?: string;
     bimestre?: number | string;
     valor_maximo?: number;
     turma_id?: string;
+    parent_id?: string | number | null;
+    data?: string;
   } | null;
 }
 
@@ -260,7 +263,7 @@ export default function RelatorioBoletins() {
         const { data: notasDb } = await readAllRows(
           supabase
             .from('notas')
-            .select('valor, aluno_id, avaliacao_id, avaliacoes(tipo, disciplina, bimestre, valor_maximo, turma_id)')
+            .select('valor, aluno_id, avaliacao_id, avaliacoes(id, tipo, disciplina, bimestre, valor_maximo, turma_id, parent_id, data)')
             .in('aluno_id', alunoIds)
         );
         if (notasDb) {
@@ -313,6 +316,9 @@ export default function RelatorioBoletins() {
             valor: Number(n.valor) || 0,
             valor_maximo: Number(n.avaliacoes?.valor_maximo) || 10,
             bimestre: String(n.avaliacoes?.bimestre || '1º'),
+            avaliacao_id: n.avaliacao_id ?? n.avaliacoes?.id,
+            parent_id: n.avaliacoes?.parent_id ?? null,
+            data: n.avaliacoes?.data,
           }));
 
         const frequenciasDoAluno: FrequenciaBoletimItem[] = frequenciasLista

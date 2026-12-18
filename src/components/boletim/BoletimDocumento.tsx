@@ -1,6 +1,7 @@
 import React from 'react';
 import { getBimestrePorData } from '../../utils/dateUtils';
 import { corNota, limitePontosBimestre } from '../../utils/corNota';
+import { calcularNotasDisciplinaBoletim } from '../../utils/recuperacaoPeriodo';
 import { getEscolaLogo, isNomeValido } from '../../utils/escolaUtils';
 import { APP_CONFIG } from '../../config/appConfig';
 import {
@@ -38,6 +39,9 @@ export interface NotaBoletimItem {
   valor: number;
   valor_maximo: number;
   bimestre: string;
+  avaliacao_id?: string | number;
+  parent_id?: string | number | null;
+  data?: string;
 }
 
 export interface FrequenciaBoletimItem {
@@ -222,8 +226,13 @@ export default function BoletimDocumento({
               const notasDisc = isEmpty ? [] : notas.filter(n => n.disciplina === disc);
               const freqDisc = isEmpty ? [] : frequencias.filter(f => f.disciplina === disc);
               
-              let somaMedias = 0;
-              let bimestresComNota = 0;
+              const {
+                bimestresNotas,
+                bimestresComNota,
+                recupFinal,
+                recupMaximo,
+                totalFinal,
+              } = calcularNotasDisciplinaBoletim(notasDisc);
 
               return (
                 <tr key={disc} className="border-b border-[#e5e5e0] last:border-0 h-[25px]">
@@ -234,19 +243,7 @@ export default function BoletimDocumento({
                     {isEmpty ? '' : '---'}
                   </td>
                   {bimestres.map(bim => {
-                    const notasBim = notasDisc.filter(n => n.bimestre.startsWith(bim[0]));
-                    let somaBim = notasBim.length > 0 
-                      ? notasBim.reduce((s, n) => s + (n.valor || 0), 0)
-                      : null;
-                    
-                    if (somaBim !== null) {
-                      const bimNumber = parseInt(bim[0]);
-                      const maxLimit = (bimNumber === 1 || bimNumber === 2) ? 20 : 30;
-                      if (somaBim > maxLimit) somaBim = maxLimit;
-                      
-                      somaMedias += somaBim;
-                      bimestresComNota++;
-                    }
+                    const somaBim = isEmpty ? null : bimestresNotas[bim] ?? null;
 
                     const faltasBim = freqDisc.filter(f =>
                       faltaNaCarga(f.status) &&
@@ -264,9 +261,11 @@ export default function BoletimDocumento({
                       </React.Fragment>
                     );
                   })}
-                  <td className="border-r border-black px-1 py-0.5 text-center"></td>
-                  <td className="border-r border-black px-1 py-0.5 text-center font-black" style={!isEmpty && bimestresComNota >= 4 ? { color: corNota(somaMedias, 100) } : undefined}>
-                    {!isEmpty && bimestresComNota >= 4 ? somaMedias.toFixed(1) : ''}
+                  <td className="border-r border-black px-1 py-0.5 text-center font-medium" style={!isEmpty && recupFinal !== null ? { color: corNota(recupFinal, recupMaximo) } : undefined}>
+                    {!isEmpty && recupFinal !== null ? recupFinal.toFixed(1) : ''}
+                  </td>
+                  <td className="border-r border-black px-1 py-0.5 text-center font-black" style={!isEmpty && totalFinal !== null ? { color: corNota(totalFinal, 100) } : undefined}>
+                    {!isEmpty && totalFinal !== null ? totalFinal.toFixed(1) : ''}
                   </td>
                   <td className="boletim-td-resultado px-1 py-0.5 text-center text-[8px] font-bold">
                     {!isEmpty ? definirSituacaoPeriodo({
@@ -276,7 +275,7 @@ export default function BoletimDocumento({
                         momento: momentoFrequencia,
                         registros: freqDisc.map(f => ({ cargaHoraria: 1, status: f.status })),
                       }),
-                      notasSuficientes: bimestresComNota >= 4 ? somaMedias >= 50 : null,
+                      notasSuficientes: bimestresComNota >= 4 && totalFinal !== null ? totalFinal >= 50 : null,
                     }) : ''}
                   </td>
                 </tr>
