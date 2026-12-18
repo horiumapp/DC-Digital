@@ -122,6 +122,13 @@ export default function RelatorioNotas() {
     .sort((a,b) => a.tipo.localeCompare(b.tipo));
   const hasAnySecondCall = avaliacoes.some(a => isSecondCall(a.tipo));
 
+  const isPeriodoRecuperacao = periodo.toUpperCase().includes('RECUPERA');
+  const maxLimitPeriodo = isPeriodoRecuperacao
+    ? (principalAvs.length > 0
+        ? principalAvs.reduce((acc, av) => acc + maximoDaAvaliacao(av), 0)
+        : 10)
+    : limitePontosBimestre(periodo);
+
   const getNota = (alunoId: string, avaliacaoId: string) => {
     const notaRow = notas.find(n => n.aluno_id?.toString() === alunoId?.toString() && n.avaliacao_id?.toString() === avaliacaoId?.toString());
     return notaRow ? notaRow.valor : null;
@@ -144,9 +151,7 @@ export default function RelatorioNotas() {
       soma += Math.max(numAv, numCh, numRp);
     });
     
-    const maxLimit = limitePontosBimestre(periodo);
-    
-    return Math.min(soma, maxLimit);
+    return Math.min(soma, maxLimitPeriodo);
   };
 
   const selectedTurmaObj = turmas.find(t => `${t.id}|${t.componente}` === selectedTurma) || turmas.find(t => t.id === selectedTurma);
@@ -320,7 +325,6 @@ export default function RelatorioNotas() {
                     {alunosFiltrados.map((aluno, index) => {
                       const somaVal = calcularSomaBimestre(aluno.id);
                       const numStr = (index + 1).toString().padStart(2, '0');
-                      const minPass = limitePontosBimestre(periodo) / 2;
 
                       return (
                         <tr key={aluno.id}>
@@ -372,7 +376,7 @@ export default function RelatorioNotas() {
 
                           <td className="text-center">
                             {somaVal !== null ? (
-                              <span className={`inline-flex min-w-[50px] justify-center rounded-full px-2.5 py-0.5 text-xs font-bold text-white dd-tabular ${classeElipseNota(somaVal, minPass * 2)}`}>
+                              <span className={`inline-flex min-w-[50px] justify-center rounded-full px-2.5 py-0.5 text-xs font-bold text-white dd-tabular ${classeElipseNota(somaVal, maxLimitPeriodo)}`}>
                                 {Number(somaVal).toFixed(2).replace('.', ',')}
                               </span>
                             ) : (
@@ -515,7 +519,7 @@ export default function RelatorioNotas() {
                       <th style={{ textAlign: 'center' }}>REC. {av.tipo?.toUpperCase()}</th>
                     </React.Fragment>
                   ))}
-                  <th style={{ width: '10%', textAlign: 'center' }}>NOTA {periodo[0]}º B</th>
+                  <th style={{ width: '10%', textAlign: 'center' }}>{isPeriodoRecuperacao ? 'RECUP.' : `NOTA ${periodo[0]}º B`}</th>
                   <th style={{ width: '8%', textAlign: 'center' }}>STATUS</th>
                 </tr>
               </thead>
@@ -550,7 +554,7 @@ export default function RelatorioNotas() {
                           </React.Fragment>
                         );
                       })}
-                      <td style={{ textAlign: 'center', fontWeight: 'bold', color: somaVal !== null ? corNota(somaVal, limitePontosBimestre(periodo)) : undefined }}>
+                      <td style={{ textAlign: 'center', fontWeight: 'bold', color: somaVal !== null ? corNota(somaVal, maxLimitPeriodo) : undefined }}>
                         {somaVal !== null ? Number(somaVal).toFixed(1).replace('.', ',') : '-'}
                       </td>
                       <td style={{ textAlign: 'center' }}>ATIVA</td>
