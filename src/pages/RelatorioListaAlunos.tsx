@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Printer, Users } from 'lucide-react';
+import { Building2, ChevronDown, Printer, Users } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
@@ -11,6 +11,8 @@ import * as OfflineTurmaService from '../services/turmaServiceOffline';
 import { getEscolaLogo } from '../utils/escolaUtils';
 import {
   deduplicarTurmasRelatorio,
+  extrairEscolasTurmas,
+  filtrarTurmasPorEscola,
   filtrarTurmasPorTurno,
   formatarCodigoAluno,
   formatarDataNascimentoLista,
@@ -35,6 +37,7 @@ export default function RelatorioListaAlunos() {
   const { showError, showWarning } = useToast();
 
   const [turmas, setTurmas] = useState<TurmaListaAlunos[]>([]);
+  const [escolaFiltro, setEscolaFiltro] = useState('');
   const [turnoFiltro, setTurnoFiltro] = useState('');
   const [selectedTurmaId, setSelectedTurmaId] = useState('');
   const [loadingTurmas, setLoadingTurmas] = useState(true);
@@ -46,17 +49,25 @@ export default function RelatorioListaAlunos() {
   const [escolaInfo, setEscolaInfo] = useState<EscolaListaAlunosInfo | null>(null);
   const [dataEmissao, setDataEmissao] = useState(dataEmissaoHoje);
 
+  const escolasDisponiveis = useMemo(() => extrairEscolasTurmas(turmas), [turmas]);
+  const mostrarFiltroEscola = user?.role === 'ADMIN' || escolasDisponiveis.length > 1;
+
+  const turmasDaEscola = useMemo(
+    () => filtrarTurmasPorEscola(turmas, escolaFiltro),
+    [turmas, escolaFiltro]
+  );
+
   const turnosDisponiveis = useMemo(() => {
     const set = new Set<string>();
-    turmas.forEach((t) => {
+    turmasDaEscola.forEach((t) => {
       if (t.turno?.trim()) set.add(t.turno.trim());
     });
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  }, [turmas]);
+  }, [turmasDaEscola]);
 
   const turmasFiltradas = useMemo(
-    () => filtrarTurmasPorTurno(turmas, turnoFiltro),
-    [turmas, turnoFiltro]
+    () => filtrarTurmasPorTurno(turmasDaEscola, turnoFiltro),
+    [turmasDaEscola, turnoFiltro]
   );
 
   const turmaSelecionada = useMemo(
@@ -97,6 +108,12 @@ export default function RelatorioListaAlunos() {
   }, [user, carregarTurmas]);
 
   useEffect(() => {
+    if (turnoFiltro && !turnosDisponiveis.includes(turnoFiltro)) {
+      setTurnoFiltro('');
+    }
+  }, [turnoFiltro, turnosDisponiveis]);
+
+  useEffect(() => {
     if (!selectedTurmaId) return;
     if (!turmasFiltradas.some((t) => t.id === selectedTurmaId)) {
       setSelectedTurmaId('');
@@ -105,7 +122,7 @@ export default function RelatorioListaAlunos() {
       setHasSearched(false);
       setErroAlunos(null);
     }
-  }, [turnoFiltro, turmasFiltradas, selectedTurmaId]);
+  }, [escolaFiltro, turnoFiltro, turmasFiltradas, selectedTurmaId]);
 
   const handleExibir = async () => {
     const turma = turmaPermitida(turmas, selectedTurmaId);
@@ -315,8 +332,37 @@ export default function RelatorioListaAlunos() {
             />
           ) : (
             <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+              {mostrarFiltroEscola && (
+                <div className="md:col-span-4">
+                  <label htmlFor="filtro-escola" className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">
+                    Escola
+                  </label>
+                  <div className="relative">
+                    <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
+                    <select
+                      id="filtro-escola"
+                      value={escolaFiltro}
+                      onChange={(e) => {
+                        setEscolaFiltro(e.target.value);
+                        setHasSearched(false);
+                        setAlunos([]);
+                        setEscolaInfo(null);
+                        setErroAlunos(null);
+                      }}
+                      className="dd-select appearance-none h-10 pl-9 pr-9 text-sm font-medium"
+                    >
+                      <option value="">Todas as escolas</option>
+                      {escolasDisponiveis.map((esc) => (
+                        <option key={esc.id} value={esc.id}>{esc.nome}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" aria-hidden="true" />
+                  </div>
+                </div>
+              )}
+
               {turnosDisponiveis.length > 0 && (
-                <div className="md:col-span-3">
+                <div className={mostrarFiltroEscola ? 'md:col-span-2' : 'md:col-span-3'}>
                   <label htmlFor="filtro-turno" className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">
                     Turno
                   </label>
@@ -337,7 +383,13 @@ export default function RelatorioListaAlunos() {
                 </div>
               )}
 
-              <div className={turnosDisponiveis.length > 0 ? 'md:col-span-6' : 'md:col-span-9'}>
+              <div
+                className={
+                  mostrarFiltroEscola
+                    ? (turnosDisponiveis.length > 0 ? 'md:col-span-4' : 'md:col-span-6')
+                    : (turnosDisponiveis.length > 0 ? 'md:col-span-6' : 'md:col-span-9')
+                }
+              >
                 <label htmlFor="filtro-turma" className="mb-1.5 block text-xs font-medium text-[var(--dd-ink-muted)]">
                   Turma
                 </label>
@@ -358,7 +410,9 @@ export default function RelatorioListaAlunos() {
                     <option value="">Selecione a turma</option>
                     {turmasFiltradas.map((turma) => (
                       <option key={turma.id} value={turma.id}>
-                        {turma.nome}{turma.turno ? ` — ${turma.turno}` : ''}
+                        {turma.nome}
+                        {turma.turno ? ` — ${turma.turno}` : ''}
+                        {!escolaFiltro && mostrarFiltroEscola ? ` · ${turma.escolaNome}` : ''}
                       </option>
                     ))}
                   </select>
@@ -369,7 +423,7 @@ export default function RelatorioListaAlunos() {
                 )}
               </div>
 
-              <div className="md:col-span-3">
+              <div className={mostrarFiltroEscola ? 'md:col-span-2' : 'md:col-span-3'}>
                 <button
                   type="button"
                   onClick={handleExibir}

@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ADMIN_ROLES, STAFF_ROLES } from '../constants/authConstants';
 import {
   deduplicarTurmasRelatorio,
+  extrairEscolasTurmas,
+  filtrarTurmasPorEscola,
   filtrarTurmasPorTurno,
   formatarCodigoAluno,
   formatarDataNascimentoLista,
@@ -75,6 +77,32 @@ describe('Relatório Lista de alunos — filtros e acesso', () => {
     expect(tarde).toHaveLength(1);
     expect(tarde[0].id).toBe('turma-2');
     expect(todas).toHaveLength(2);
+  });
+
+  it('extrai escolas distintas e filtra turmas pela escola selecionada', () => {
+    const unicas = deduplicarTurmasRelatorio([
+      ...turmasBase,
+      {
+        id: 'turma-3',
+        nome: '1º ANO A',
+        turno: 'MANHÃ',
+        ensino: 'Fundamental Anos Iniciais',
+        fase: '1º ANO',
+        numero: '01',
+        escolaId: 'escola-b',
+        escolaNome: 'Centro Esperança de Lábrea',
+        componente: 'POLIVALENTE',
+      },
+    ]);
+
+    const escolas = extrairEscolasTurmas(unicas);
+    expect(escolas).toEqual([
+      { id: 'escola-b', nome: 'Centro Esperança de Lábrea' },
+      { id: 'escola-a', nome: 'Escola Municipal Francisca Mendes' },
+    ]);
+
+    expect(filtrarTurmasPorEscola(unicas, 'escola-b').map((t) => t.id)).toEqual(['turma-3']);
+    expect(filtrarTurmasPorEscola(unicas, '')).toHaveLength(3);
   });
 
   it('só permite consultar turmas presentes na lista autorizada', () => {

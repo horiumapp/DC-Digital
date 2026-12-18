@@ -64,6 +64,25 @@ export function filtrarTurmasPorTurno(turmas: TurmaListaAlunos[], turno: string)
   );
 }
 
+/** Lista escolas distintas presentes nas turmas autorizadas, ordenadas por nome. */
+export function extrairEscolasTurmas(turmas: TurmaListaAlunos[]): Array<{ id: string; nome: string }> {
+  const mapa = new Map<string, string>();
+  turmas.forEach((t) => {
+    if (t.escolaId && !mapa.has(t.escolaId)) {
+      mapa.set(t.escolaId, t.escolaNome || 'Escola');
+    }
+  });
+  return Array.from(mapa.entries())
+    .map(([id, nome]) => ({ id, nome }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+/** Filtra turmas pela escola escolhida (vazio = todas). */
+export function filtrarTurmasPorEscola(turmas: TurmaListaAlunos[], escolaId: string): TurmaListaAlunos[] {
+  if (!escolaId) return turmas;
+  return turmas.filter((t) => t.escolaId === escolaId);
+}
+
 /** Garante que a turma consultada está na lista autorizada do usuário. */
 export function turmaPermitida(turmas: TurmaListaAlunos[], turmaId: string): TurmaListaAlunos | undefined {
   if (!turmaId) return undefined;
