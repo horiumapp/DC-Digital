@@ -2,7 +2,7 @@ import type { User } from '../contexts/AuthContext';
 import { db } from '../lib/db';
 import { supabase } from '../lib/supabase';
 import { readRowsInBatches } from './pagination';
-import { fetchTurmasRelatorio } from './turmaService';
+import { fetchTurmasRelatorio } from './turmaServiceOffline';
 import { analisarRiscoEvasao, type NivelRiscoEvasao, type RegistroFrequenciaDia } from '../utils/buscaAtivaUtils';
 import { obterEtapaFrequenciaLdb, obterRegraDaTurma } from '../utils/regrasEnsino';
 import type { EtapaFrequencia } from '../utils/regraFrequenciaLdb';
@@ -82,12 +82,20 @@ export async function carregarAlertasBuscaAtiva(user: User): Promise<AlertaBusca
   if (typeof navigator !== 'undefined' && navigator.onLine) {
     try {
       const [alunosRes, freqRes] = await Promise.all([
-        readRowsInBatches<AlunoSeguroRow>('alunos', 'id, nome, matricula, turma_id, status', 'turma_id', turmaIds, {
-          orderBy: 'nome',
-        }),
-        readRowsInBatches<FreqSeguraRow>('frequencias', 'aluno_id, turma_id, data, status, tempo', 'turma_id', turmaIds, {
-          orderBy: 'data',
-        }),
+        readRowsInBatches<AlunoSeguroRow>(turmaIds, (batch) =>
+          supabase
+            .from('alunos')
+            .select('id, nome, matricula, turma_id, status')
+            .in('turma_id', batch)
+            .order('nome'),
+        ),
+        readRowsInBatches<FreqSeguraRow>(turmaIds, (batch) =>
+          supabase
+            .from('frequencias')
+            .select('aluno_id, turma_id, data, status, tempo')
+            .in('turma_id', batch)
+            .order('data'),
+        ),
       ]);
       alunosLista = alunosRes.data || [];
       freqLista = freqRes.data || [];

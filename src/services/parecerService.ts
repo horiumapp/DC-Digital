@@ -113,7 +113,7 @@ export async function salvarParecerDescritivo(input: SalvarParecerInput): Promis
 
   let localId: number;
   if (existente?.localId) {
-    await db.pareceres_descritivos.update(existente.localId, record);
+    await db.pareceres_descritivos.put(record);
     localId = existente.localId;
   } else {
     localId = (await db.pareceres_descritivos.add(record)) as number;

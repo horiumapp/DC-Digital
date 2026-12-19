@@ -6,7 +6,7 @@ import { downloadCsvFile } from '../utils/csvImportExport';
 import { sanitizeFormulaValue } from '../utils/sanitizeUtils';
 import type { NivelRiscoEvasao } from '../utils/buscaAtivaUtils';
 import { useToast } from '../components/common/Toast';
-import { EmptyPanel, MetricCard, StatusBadge, TableSkeleton } from '../components/ui/UIPrimitives';
+import { EmptyPanel, StatusBadge, TableSkeleton } from '../components/ui/UIPrimitives';
 
 function escapeCsvCell(val: string | number | null | undefined): string {
   const safe = sanitizeFormulaValue(String(val ?? ''));
@@ -144,21 +144,27 @@ export default function BuscaAtiva() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 p-4 sm:p-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <MetricCard
-          label="Alertas Críticos"
-          value={totais.criticos}
-          icon={<ShieldAlert className="h-5 w-5 text-rose-600" />}
-        />
-        <MetricCard
-          label="Em Atenção"
-          value={totais.atencao}
-          icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}
-        />
-        <MetricCard
-          label="Estudantes Analisados"
-          value={totais.total}
-          icon={<Users className="h-5 w-5 text-[var(--dd-primary)]" />}
-        />
+        <div className="dd-card flex items-center justify-between p-4">
+          <div>
+            <p className="text-xs font-medium text-[var(--dd-ink-muted)]">Alertas Críticos</p>
+            <p className="mt-1 text-2xl font-bold dd-tabular text-rose-600">{totais.criticos}</p>
+          </div>
+          <ShieldAlert className="h-6 w-6 text-rose-600" />
+        </div>
+        <div className="dd-card flex items-center justify-between p-4">
+          <div>
+            <p className="text-xs font-medium text-[var(--dd-ink-muted)]">Em Atenção</p>
+            <p className="mt-1 text-2xl font-bold dd-tabular text-amber-600">{totais.atencao}</p>
+          </div>
+          <AlertTriangle className="h-6 w-6 text-amber-600" />
+        </div>
+        <div className="dd-card flex items-center justify-between p-4">
+          <div>
+            <p className="text-xs font-medium text-[var(--dd-ink-muted)]">Estudantes Analisados</p>
+            <p className="mt-1 text-2xl font-bold dd-tabular text-[var(--dd-ink)]">{totais.total}</p>
+          </div>
+          <Users className="h-6 w-6 text-[var(--dd-primary)]" />
+        </div>
       </div>
 
       <div className="dd-card p-5 space-y-4">

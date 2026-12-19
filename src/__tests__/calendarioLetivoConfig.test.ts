@@ -14,7 +14,7 @@ describe('Calendário letivo configurável por escola/modalidade', () => {
     { id: 'cal-padrao', nome: 'Padrão Rede', ano_letivo: '2026', escola_id: null, modalidade_id: null, ativo: true, padrao: true },
     { id: 'cal-escola', nome: 'Escola Campo', ano_letivo: '2026', escola_id: 'esc-1', modalidade_id: null, ativo: true, padrao: false },
     { id: 'cal-escola-eja', nome: 'Escola Campo EJA', ano_letivo: '2026', escola_id: 'esc-1', modalidade_id: 'EJA', ativo: true, padrao: false },
-    { id: 'cal-turma', nome: 'Calendário Específico Turma', ano_letivo: '2026', escola_id: 'esc-1', modalidade_id: 'REGULAR', ativo: true, padrao: false },
+    { id: 'cal-turma', nome: 'Calendário Específico Turma', ano_letivo: '2026', escola_id: 'esc-outra', modalidade_id: null, ativo: true, padrao: false },
   ];
 
   const periodos: LocalCalendarioPeriodo[] = [

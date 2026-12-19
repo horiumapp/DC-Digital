@@ -7,8 +7,8 @@ import ParecerDescritivoTab from '../components/frequencia/ParecerDescritivoTab'
 import { exigeNotaNumerica, obterRegraDaTurma } from '../utils/regrasEnsino';
 
 const mockUseTurma = vi.fn();
-const mockListarPareceres = vi.fn(async () => []);
-const mockSalvarParecer = vi.fn();
+const mockListarPareceres = vi.fn(async (..._args: unknown[]) => []);
+const mockSalvarParecer = vi.fn(async (..._args: unknown[]) => ({}));
 
 vi.mock('../contexts/TurmaContext', () => ({
   useTurma: () => mockUseTurma(),
