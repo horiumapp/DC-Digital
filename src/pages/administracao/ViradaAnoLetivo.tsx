@@ -518,7 +518,7 @@ export default function ViradaAnoLetivo() {
             Esta ação criará as turmas de <strong>{anoDestino}</strong>, registrará a situação dos estudantes e colocará todo o ano letivo de <strong>{anoOrigem}</strong> em modo somente leitura. Deseja prosseguir?
           </>
         }
-        confirmText="Confirmar encerramento e virada"
+        confirmLabel="Confirmar encerramento e virada"
         variant="warning"
         isLoading={executando}
       />
