@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { 
   CalendarDays, 
@@ -233,6 +234,11 @@ export default function TabCalendario() {
             <p className="mt-0.5 text-xs text-[var(--dd-ink-muted)]">
               Selecione o ano letivo para consultar ou alterar as datas oficiais de cada bimestre.
             </p>
+            <div className="mt-2">
+              <Link to="/virada-ano-letivo" className="dd-btn-secondary !min-h-8 !px-3 !text-xs">
+                Assistente de Encerramento e Virada de Ano Letivo
+              </Link>
+            </div>
           </div>
         </div>
 

@@ -44,11 +44,12 @@ interface CurriculoUnidade {
 interface AvaliacoesTabProps {
   selectedDate?: string;
   disabled?: boolean;
+  anoEncerrado?: boolean;
   alunosFiltrados?: Aluno[];
   isRecuperacao?: boolean;
 }
 
-export default function AvaliacoesTab({ selectedDate: dataContexto = '', disabled, alunosFiltrados, isRecuperacao }: AvaliacoesTabProps) {
+export default function AvaliacoesTab({ selectedDate: dataContexto = '', disabled, anoEncerrado, alunosFiltrados, isRecuperacao }: AvaliacoesTabProps) {
   const { 
     turmaAtiva, alunos, avaliacoes, conteudos, loading, 
     salvarAvaliacao, removerAvaliacao, salvarNotas, 
@@ -588,6 +589,11 @@ export default function AvaliacoesTab({ selectedDate: dataContexto = '', disable
 
   return (
     <div className="animate-in fade-in slide-in-from-top-4 duration-300 space-y-4">
+      {anoEncerrado && (
+        <AlertBanner tone="warning" role="status">
+          Ano letivo encerrado — modo somente leitura. Avaliações e notas não podem ser alteradas.
+        </AlertBanner>
+      )}
       {isPeriodoRecuperacao && (
         <AlertBanner tone="info" role="status">
           {alunosBase.length > 0

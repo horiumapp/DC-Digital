@@ -379,6 +379,7 @@ export default function Frequencia() {
                 <AvaliacoesTab
                   selectedDate={selectedDate}
                   disabled={somenteLeitura}
+                  anoEncerrado={anoEncerrado}
                   alunosFiltrados={isDataRecuperacao ? alunosEmRecuperacao : undefined}
                   isRecuperacao={isDataRecuperacao}
                 />
