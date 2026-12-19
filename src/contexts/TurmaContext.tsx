@@ -34,6 +34,7 @@ export interface Turma {
   etapa_id?: string | null;
   modalidade_id?: string | null;
   regra_avaliacao_id?: string | null;
+  calendario_id?: string | null;
   regime_multisseriado?: boolean;
   turno: string;
   metricas: TurmaMetricas;

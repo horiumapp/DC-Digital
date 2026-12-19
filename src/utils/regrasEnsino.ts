@@ -320,3 +320,11 @@ export function obterNomeEnsinoParaEtapa(
   const encontrada = etapas.find((e) => e.id === etapaId) || ETAPAS_PADRAO_FALLBACK.find((e) => e.id === etapaId);
   return encontrada?.nome || null;
 }
+
+/**
+ * Indica se a regra exige lançamento de nota numérica (false para Creche/Pré-escola por parecer).
+ */
+export function exigeNotaNumerica(regra?: RegraAvaliacao | null): boolean {
+  if (!regra) return true;
+  return String(regra.tipo_avaliacao || '').toUpperCase() !== 'PARECER';
+}

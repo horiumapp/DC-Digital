@@ -25,6 +25,7 @@ export interface LocalTurma {
   etapa_id?: string;
   modalidade_id?: string;
   regra_avaliacao_id?: string;
+  calendario_id?: string | null;
   regime_multisseriado?: boolean;
   escola_id?: string;
   escola_nome?: string;
@@ -35,6 +36,46 @@ export interface LocalTurma {
 export type LocalEtapaEnsino = EtapaEnsino & { updatedAt?: string };
 export type LocalModalidadeEnsino = ModalidadeEnsino & { updatedAt?: string };
 export type LocalRegraAvaliacao = RegraAvaliacao & { updatedAt?: string };
+
+export interface LocalCalendarioLetivo {
+  id: string;
+  nome: string;
+  ano_letivo: string;
+  escola_id?: string | null;
+  modalidade_id?: string | null;
+  ativo: boolean;
+  padrao: boolean;
+  created_at?: string;
+  updatedAt?: string;
+}
+
+export interface LocalCalendarioPeriodo {
+  id: string;
+  calendario_id: string;
+  codigo: string;
+  nome: string;
+  tipo: 'bimestre' | 'trimestre' | 'semestre' | 'unico' | 'recuperacao';
+  ordem: number;
+  data_inicio: string;
+  data_fim: string;
+  updatedAt?: string;
+}
+
+export interface LocalParecer {
+  localId?: number;
+  ownerUserId?: string;
+  id?: string;
+  turma_id: string;
+  aluno_id: string;
+  periodo: string;
+  disciplina: string;
+  texto_parecer: string;
+  campos_experiencia: string[];
+  autor_id?: string | null;
+  syncStatus: SyncStatus;
+  createdAt: string;
+  updatedAt: string;
+}
 
 /** Aluno cacheado localmente */
 export interface LocalAluno {
@@ -280,6 +321,9 @@ export class DCDigitalDB extends Dexie {
   etapas_ensino!: EntityTable<LocalEtapaEnsino, 'id'>;
   modalidades_ensino!: EntityTable<LocalModalidadeEnsino, 'id'>;
   regras_avaliacao!: EntityTable<LocalRegraAvaliacao, 'id'>;
+  calendarios_letivos!: EntityTable<LocalCalendarioLetivo, 'id'>;
+  calendario_periodos!: EntityTable<LocalCalendarioPeriodo, 'id'>;
+  pareceres_descritivos!: EntityTable<LocalParecer, 'localId'>;
   syncQueue!: EntityTable<SyncQueueItem, 'id'>;
   syncLogs!: EntityTable<SyncLogEntry, 'id'>;
   cachedUsers!: EntityTable<CachedUser, 'id'>;
@@ -474,6 +518,29 @@ export class DCDigitalDB extends Dexie {
       cachedUsers:        'id',
       files:              '++localId, syncStatus, relatedTable, relatedId',
       userSalts:          'userId',
+    });
+    this.version(11).stores({
+      turmas:                'id, escola_id',
+      alunos:                'id, turma_id, syncStatus, escola_id',
+      frequencias:           '++localId, [turma_id+aluno_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      conteudos:             '++localId, [turma_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      anotacoes:             '++localId, [turma_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      avaliacoes:            '++localId, turma_id, disciplina, syncStatus, id, updatedAt, [syncStatus+updatedAt]',
+      notas:                 '++localId, avaliacao_id, [avaliacao_id+aluno_id], syncStatus, updatedAt, [syncStatus+updatedAt]',
+      horarios:              '++localId, turma_id',
+      fechamentos:           '++localId, [turma_id+disciplina+bimestre], syncStatus, [syncStatus+updatedAt]',
+      curriculos:            'id, [modalidade+ano+bimestre+disciplina]',
+      etapas_ensino:         'id, ordem',
+      modalidades_ensino:    'id',
+      regras_avaliacao:      'id, etapa_id, modalidade_id, [etapa_id+modalidade_id]',
+      calendarios_letivos:   'id, ano_letivo, escola_id, modalidade_id, padrao',
+      calendario_periodos:   'id, calendario_id, [calendario_id+codigo], ordem',
+      pareceres_descritivos: '++localId, [turma_id+aluno_id+periodo+disciplina], turma_id, aluno_id, syncStatus, updatedAt',
+      syncQueue:             '++id, table, status, createdAt, hash, ownerUserId, operationId',
+      syncLogs:              '++id, timestamp, table, status',
+      cachedUsers:           'id',
+      files:                 '++localId, syncStatus, relatedTable, relatedId',
+      userSalts:             'userId',
     });
   }
 }
