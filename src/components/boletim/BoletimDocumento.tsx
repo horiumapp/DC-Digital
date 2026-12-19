@@ -2,6 +2,11 @@ import React from 'react';
 import { getBimestrePorData } from '../../utils/dateUtils';
 import { corNota, limitePontosBimestre } from '../../utils/corNota';
 import { calcularNotasDisciplinaBoletim } from '../../utils/recuperacaoPeriodo';
+import {
+  exigeNotaNumerica,
+  resolverRegraPorNomeLegado,
+  type RegraAvaliacao,
+} from '../../utils/regrasEnsino';
 import { getEscolaLogo, isNomeValido } from '../../utils/escolaUtils';
 import { APP_CONFIG } from '../../config/appConfig';
 import {
@@ -51,10 +56,19 @@ export interface FrequenciaBoletimItem {
   participacao: string;
 }
 
+export interface ParecerBoletimItem {
+  periodo: string;
+  disciplina?: string;
+  texto_parecer: string;
+  campos_experiencia?: string[];
+}
+
 export interface BoletimDocumentoProps {
   alunoData: AlunoBoletimData;
   notas: NotaBoletimItem[];
   frequencias: FrequenciaBoletimItem[];
+  pareceres?: ParecerBoletimItem[];
+  regraAvaliacao?: RegraAvaliacao | null;
   pageBreak?: boolean;
   id?: string;
   className?: string;
@@ -64,10 +78,15 @@ export default function BoletimDocumento({
   alunoData,
   notas,
   frequencias,
+  pareceres = [],
+  regraAvaliacao,
   pageBreak = false,
   id,
   className = '',
 }: BoletimDocumentoProps) {
+  const regraEfetiva =
+    regraAvaliacao ?? resolverRegraPorNomeLegado(alunoData.turma_nome, alunoData.ensino_modalidade);
+  const modoParecerDescritivo = !exigeNotaNumerica(regraEfetiva);
   const bimestres = ['1º', '2º', '3º', '4º'];
   const etapaFrequencia = classificarEtapaFrequencia(alunoData.ensino_modalidade, alunoData.turma_nome);
   const fimAnoLetivo = APP_CONFIG.PERIODOS.find(periodo => periodo.id === 'ÚNICO')?.dataFim || '';
@@ -150,7 +169,9 @@ export default function BoletimDocumento({
       </div>
 
       <div className="text-center border-y border-black py-2 mb-6 bg-slate-50 print:bg-transparent">
-        <h1 className="text-sm font-black uppercase tracking-[0.2em]">Boletim Individual</h1>
+        <h1 className="text-sm font-black uppercase tracking-[0.2em]">
+          {modoParecerDescritivo ? 'Relatório de Acompanhamento / Parecer Descritivo' : 'Boletim Individual'}
+        </h1>
       </div>
 
       {/* Informações Aluno - Layout Totalmente Padronizado */}
@@ -196,7 +217,38 @@ export default function BoletimDocumento({
         </div>
       </div>
 
-      {/* Tabela de Notas e Faltas */}
+      {modoParecerDescritivo ? (
+        <div className="mb-8 border border-black text-[10px]">
+          <div className="border-b border-black bg-slate-50 px-3 py-2 font-bold uppercase print:bg-transparent">
+            Acompanhamento do Desenvolvimento (Educação Infantil — LDB Art. 31)
+          </div>
+          {pareceres.length > 0 ? (
+            <div className="divide-y divide-black">
+              {pareceres.map((p, idx) => (
+                <div key={`${p.periodo}-${idx}`} className="p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold uppercase">{p.periodo}</span>
+                    {p.campos_experiencia && p.campos_experiencia.length > 0 && (
+                      <span className="text-[8px] text-slate-600">
+                        Campos: {p.campos_experiencia.join(' · ')}
+                      </span>
+                    )}
+                  </div>
+                  <p className="leading-relaxed whitespace-pre-line">{p.texto_parecer}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="p-4 text-center text-slate-500">
+              Nenhum parecer descritivo registrado até o momento.
+            </p>
+          )}
+          <div className="border-t border-black bg-slate-50 px-3 py-1.5 text-right font-bold uppercase print:bg-transparent">
+            Total de faltas registradas: {frequencias.filter(f => faltaNaCarga(f.status)).length}
+          </div>
+        </div>
+      ) : (
+      /* Tabela de Notas e Faltas */
       <div className="border border-black">
         <table className="boletim-tabela w-full text-[10px] border-collapse">
           <thead className="bg-transparent">
@@ -302,6 +354,7 @@ export default function BoletimDocumento({
           </tfoot>
         </table>
       </div>
+      )}
 
       <div className="aluno-doc-assinaturas">
         <div className="aluno-doc-assinaturas-linhas">
