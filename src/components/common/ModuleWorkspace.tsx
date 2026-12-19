@@ -29,6 +29,10 @@ const modules: Record<string, { title: string; description: string }> = {
     title: 'Pendências de frequência',
     description: 'Consulte chamadas ainda não registradas nas turmas e alocações da escola.',
   },
+  '/busca-ativa': {
+    title: 'Busca ativa e alertas de evasão',
+    description: 'Monitore faltas consecutivas e queda de frequência antes do fechamento do período.',
+  },
 };
 
 export function ModuleWorkspace({ children }: { children: ReactNode }) {
@@ -36,7 +40,7 @@ export function ModuleWorkspace({ children }: { children: ReactNode }) {
   const meta = modules[pathname];
   if (!meta) return <>{children}</>;
 
-  const isSchoolAnalytics = ['/estatisticas', '/pendencias-lancamento', '/pendencias-frequencia'].includes(pathname);
+  const isSchoolAnalytics = ['/estatisticas', '/pendencias-lancamento', '/pendencias-frequencia', '/busca-ativa'].includes(pathname);
 
   return (
     <div className="portal-module-workspace">
@@ -47,6 +51,7 @@ export function ModuleWorkspace({ children }: { children: ReactNode }) {
             <NavLink to="/estatisticas">Visão geral</NavLink>
             <NavLink to="/pendencias-lancamento">Lançamentos</NavLink>
             <NavLink to="/pendencias-frequencia">Frequência</NavLink>
+            <NavLink to="/busca-ativa">Busca ativa</NavLink>
           </nav>
         ) : (
           <div className="portal-module-note">

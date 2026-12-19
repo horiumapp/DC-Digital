@@ -33,6 +33,7 @@ const Frequencia = React.lazy(() => import('./pages/Frequencia'));
 const Estatisticas = React.lazy(() => import('./pages/Estatisticas'));
 const PendenciasLancamento = React.lazy(() => import('./pages/PendenciasLancamento'));
 const PendenciasFrequencia = React.lazy(() => import('./pages/PendenciasFrequencia'));
+const BuscaAtiva = React.lazy(() => import('./pages/BuscaAtiva'));
 const Administracao = React.lazy(() => import('./pages/Administracao'));
 const Aparata = React.lazy(() => import('./pages/Aparata'));
 const AparataDetalhes = React.lazy(() => import('./pages/AparataDetalhes'));
@@ -174,6 +175,7 @@ const router = createBrowserRouter([
                           { path: '/estatisticas', element: <RouteErrorBoundary><Estatisticas /></RouteErrorBoundary> },
                           { path: '/pendencias-lancamento', element: <RouteErrorBoundary><PendenciasLancamento /></RouteErrorBoundary> },
                           { path: '/pendencias-frequencia', element: <RouteErrorBoundary><PendenciasFrequencia /></RouteErrorBoundary> },
+                          { path: '/busca-ativa', element: <RouteErrorBoundary><BuscaAtiva /></RouteErrorBoundary> },
                         ],
                       },
                       {
