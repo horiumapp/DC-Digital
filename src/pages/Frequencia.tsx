@@ -129,6 +129,8 @@ export default function Frequencia() {
   }, [temposValidosDoDia]);
 
   const [tempoAula, setTempoAula] = useState(temposParaMostrar[0]);
+  const regraTurma = React.useMemo(() => obterRegraDaTurma(turmaAtiva), [turmaAtiva]);
+  const usaParecerDescritivo = !exigeNotaNumerica(regraTurma);
 
   // Sincronizar data da URL
    
@@ -251,9 +253,6 @@ export default function Frequencia() {
         )
         .map((l) => l.tempo),
     ).size;
-
-  const regraTurma = React.useMemo(() => obterRegraDaTurma(turmaAtiva), [turmaAtiva]);
-  const usaParecerDescritivo = !exigeNotaNumerica(regraTurma);
 
   const steps = [
     { id: 'frequencia', title: 'Frequência', hint: 'Quem esteve presente' },

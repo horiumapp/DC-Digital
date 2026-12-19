@@ -30,7 +30,7 @@ export async function listarPareceresTurma(
   const tid = String(turmaId).split('||')[0];
   const disc = (disciplina || 'GERAL').trim() || 'GERAL';
 
-  let locais: LocalParecer[] = [];
+  let locais: LocalParecer[];
   try {
     locais = (await db.pareceres_descritivos.where('turma_id').equals(tid).toArray()).filter(
       (p) => (!periodo || p.periodo === periodo) && (p.disciplina || 'GERAL') === disc,

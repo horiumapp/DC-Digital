@@ -39,6 +39,7 @@ export default function ParecerDescritivoTab({ selectedDate = '', disabled }: Pa
 
   const turmaId = turmaAtiva ? String(turmaAtiva.id).split('||')[0] : '';
   const disciplina = turmaAtiva?.componente || 'GERAL';
+  const autorId = user?.id ?? null;
 
   const periodosOpcoes = useMemo(
     () => APP_CONFIG.PERIODOS.filter((p) => p.id.includes('BIMESTRE') || p.id === 'ÚNICO').map((p) => p.nome),
@@ -96,7 +97,7 @@ export default function ParecerDescritivoTab({ selectedDate = '', disabled }: Pa
           disciplina,
           texto_parecer: texto.trim(),
           campos_experiencia: camposSelecionados,
-          autor_id: user?.id ?? null,
+          autor_id: autorId,
         });
         dirtyRef.current = false;
         setSyncStatus(salvo.syncStatus);
@@ -119,7 +120,7 @@ export default function ParecerDescritivoTab({ selectedDate = '', disabled }: Pa
         setSaving(false);
       }
     },
-    [turmaId, alunoId, disabled, texto, periodo, disciplina, camposSelecionados, user?.id, showSuccess, showError, showWarning],
+    [turmaId, alunoId, disabled, texto, periodo, disciplina, camposSelecionados, autorId, showSuccess, showError, showWarning],
   );
 
   // Autosave local (debounce 1.2s) quando houver alterações válidas
