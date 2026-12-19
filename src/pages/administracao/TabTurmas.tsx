@@ -27,6 +27,10 @@ export interface TurmaRow {
   nome: string;
   turno: string;
   ano_letivo?: number | string;
+  etapa_id?: string | null;
+  modalidade_id?: string | null;
+  regra_avaliacao_id?: string | null;
+  regime_multisseriado?: boolean;
   escolas?: { nome: string };
 }
 
@@ -42,6 +46,9 @@ export interface NovaTurmaData {
   nome: string;
   turno: string;
   ano_letivo?: number | string;
+  etapa_id?: string | null;
+  modalidade_id?: string | null;
+  regime_multisseriado?: boolean;
 }
 
 export default function TabTurmas() {
@@ -153,15 +160,20 @@ export default function TabTurmas() {
   };
 
   const handleSaveTurma = async (novaTurma: NovaTurmaData) => {
+    const payload = {
+      escola_id: novaTurma.escola_id,
+      nome: novaTurma.nome,
+      turno: novaTurma.turno,
+      ano_letivo: novaTurma.ano_letivo,
+      etapa_id: novaTurma.etapa_id || null,
+      modalidade_id: novaTurma.etapa_id ? (novaTurma.modalidade_id || 'REGULAR') : (novaTurma.modalidade_id || null),
+      regime_multisseriado: Boolean(novaTurma.regime_multisseriado),
+    };
+
     if (turmaParaEditar) {
       const { error } = await supabase
         .from('turmas')
-        .update({
-          escola_id: novaTurma.escola_id,
-          nome: novaTurma.nome,
-          turno: novaTurma.turno,
-          ano_letivo: novaTurma.ano_letivo
-        })
+        .update(payload)
         .eq('id', turmaParaEditar.id);
 
       if (error) {
@@ -174,12 +186,7 @@ export default function TabTurmas() {
     } else {
       const { error } = await supabase
         .from('turmas')
-        .insert([{
-          escola_id: novaTurma.escola_id,
-          nome: novaTurma.nome,
-          turno: novaTurma.turno,
-          ano_letivo: novaTurma.ano_letivo
-        }]);
+        .insert([payload]);
 
       if (error) {
         showError(translateSupabaseError(error));

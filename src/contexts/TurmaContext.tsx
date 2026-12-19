@@ -31,6 +31,10 @@ export interface Turma {
   professor: string;
   escola: string;
   escola_id?: string; // FIX #3: necessário para validação IDOR sem sessionStorage
+  etapa_id?: string | null;
+  modalidade_id?: string | null;
+  regra_avaliacao_id?: string | null;
+  regime_multisseriado?: boolean;
   turno: string;
   metricas: TurmaMetricas;
   diasDeAula: number[];

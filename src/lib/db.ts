@@ -6,6 +6,7 @@
  */
 import Dexie, { type EntityTable } from 'dexie';
 import type { Alocacao } from '../contexts/AuthContext';
+import type { EtapaEnsino, ModalidadeEnsino, RegraAvaliacao } from '../utils/regrasEnsino';
 
 // ============================================================
 // Tipos das entidades locais
@@ -21,11 +22,19 @@ export interface LocalTurma {
   nome: string;
   turno: string;
   ensino?: string;
+  etapa_id?: string;
+  modalidade_id?: string;
+  regra_avaliacao_id?: string;
+  regime_multisseriado?: boolean;
   escola_id?: string;
   escola_nome?: string;
   syncStatus: SyncStatus;
   updatedAt: string;
 }
+
+export type LocalEtapaEnsino = EtapaEnsino & { updatedAt?: string };
+export type LocalModalidadeEnsino = ModalidadeEnsino & { updatedAt?: string };
+export type LocalRegraAvaliacao = RegraAvaliacao & { updatedAt?: string };
 
 /** Aluno cacheado localmente */
 export interface LocalAluno {
@@ -268,6 +277,9 @@ export class DCDigitalDB extends Dexie {
   horarios!: EntityTable<LocalHorario, 'localId'>;
   fechamentos!: EntityTable<LocalFechamento, 'localId'>;
   curriculos!: EntityTable<LocalCurriculoUnidade, 'id'>;
+  etapas_ensino!: EntityTable<LocalEtapaEnsino, 'id'>;
+  modalidades_ensino!: EntityTable<LocalModalidadeEnsino, 'id'>;
+  regras_avaliacao!: EntityTable<LocalRegraAvaliacao, 'id'>;
   syncQueue!: EntityTable<SyncQueueItem, 'id'>;
   syncLogs!: EntityTable<SyncLogEntry, 'id'>;
   cachedUsers!: EntityTable<CachedUser, 'id'>;
@@ -442,6 +454,26 @@ export class DCDigitalDB extends Dexie {
       cachedUsers: 'id',
       files:       '++localId, syncStatus, relatedTable, relatedId',
       userSalts:   'userId',
+    });
+    this.version(10).stores({
+      turmas:             'id, escola_id',
+      alunos:             'id, turma_id, syncStatus, escola_id',
+      frequencias:        '++localId, [turma_id+aluno_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      conteudos:          '++localId, [turma_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      anotacoes:          '++localId, [turma_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      avaliacoes:         '++localId, turma_id, disciplina, syncStatus, id, updatedAt, [syncStatus+updatedAt]',
+      notas:              '++localId, avaliacao_id, [avaliacao_id+aluno_id], syncStatus, updatedAt, [syncStatus+updatedAt]',
+      horarios:           '++localId, turma_id',
+      fechamentos:        '++localId, [turma_id+disciplina+bimestre], syncStatus, [syncStatus+updatedAt]',
+      curriculos:         'id, [modalidade+ano+bimestre+disciplina]',
+      etapas_ensino:      'id, ordem',
+      modalidades_ensino: 'id',
+      regras_avaliacao:   'id, etapa_id, modalidade_id, [etapa_id+modalidade_id]',
+      syncQueue:          '++id, table, status, createdAt, hash, ownerUserId, operationId',
+      syncLogs:           '++id, timestamp, table, status',
+      cachedUsers:        'id',
+      files:              '++localId, syncStatus, relatedTable, relatedId',
+      userSalts:          'userId',
     });
   }
 }

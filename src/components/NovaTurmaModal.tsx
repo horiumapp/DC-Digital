@@ -1,15 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, Users, Clock, Calendar } from 'lucide-react';
+import { Building2, Users, Clock, Calendar, Layers } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { APP_CONFIG } from '../config/appConfig';
 import { useToast } from './common/Toast';
 import { Modal } from './ui/UIPrimitives';
+import { carregarCatalogosEnsino } from '../services/regrasEnsinoService';
+import {
+  ETAPAS_PADRAO_FALLBACK,
+  MODALIDADES_PADRAO_FALLBACK,
+  type EtapaEnsino,
+  type ModalidadeEnsino,
+} from '../utils/regrasEnsino';
 
 export interface NovaTurmaFormData {
   escola_id: string;
   nome: string;
   turno: string;
   ano_letivo: string | number;
+  etapa_id?: string | null;
+  modalidade_id?: string | null;
+  regime_multisseriado?: boolean;
 }
 
 export interface TurmaEditTarget {
@@ -18,6 +28,9 @@ export interface TurmaEditTarget {
   nome?: string;
   turno?: string;
   ano_letivo?: string | number;
+  etapa_id?: string | null;
+  modalidade_id?: string | null;
+  regime_multisseriado?: boolean;
 }
 
 interface EscolaSelectOption {
@@ -36,25 +49,35 @@ interface NovaTurmaModalProps {
 export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEditar, fixedEscolaId }: NovaTurmaModalProps) {
   const { showWarning } = useToast();
   const [escolas, setEscolas] = useState<EscolaSelectOption[]>([]);
+  const [etapas, setEtapas] = useState<EtapaEnsino[]>(ETAPAS_PADRAO_FALLBACK);
+  const [modalidades, setModalidades] = useState<ModalidadeEnsino[]>(MODALIDADES_PADRAO_FALLBACK);
   const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<NovaTurmaFormData>({
     escola_id: '',
     nome: '',
     turno: 'Manhã',
     ano_letivo: new Date().getFullYear().toString(),
+    etapa_id: '',
+    modalidade_id: 'REGULAR',
+    regime_multisseriado: false,
   });
 
   const fetchEscolas = React.useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('escolas')
-      .select('id, nome')
-      .eq('status', 'Ativa')
-      .order('nome');
+    const [escolasRes, catalogos] = await Promise.all([
+      supabase
+        .from('escolas')
+        .select('id, nome')
+        .eq('status', 'Ativa')
+        .order('nome'),
+      carregarCatalogosEnsino(),
+    ]);
 
-    if (!error && data) {
-      setEscolas(data);
+    if (!escolasRes.error && escolasRes.data) {
+      setEscolas(escolasRes.data);
     }
+    setEtapas(catalogos.etapas);
+    setModalidades(catalogos.modalidades);
     setLoading(false);
   }, []);
 
@@ -71,6 +94,9 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
         nome: turmaParaEditar.nome || '',
         turno: turmaParaEditar.turno || 'Manhã',
         ano_letivo: String(turmaParaEditar.ano_letivo || new Date().getFullYear()),
+        etapa_id: turmaParaEditar.etapa_id || '',
+        modalidade_id: turmaParaEditar.modalidade_id || 'REGULAR',
+        regime_multisseriado: Boolean(turmaParaEditar.regime_multisseriado),
       });
     } else {
       setFormData({
@@ -78,6 +104,9 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
         nome: '',
         turno: 'Manhã',
         ano_letivo: new Date().getFullYear().toString(),
+        etapa_id: 'FUNDAMENTAL_I',
+        modalidade_id: 'REGULAR',
+        regime_multisseriado: false,
       });
     }
   }, [turmaParaEditar, isOpen, escolas, fixedEscolaId]);
@@ -156,6 +185,56 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
             placeholder="Ex: 9º Ano A"
           />
         </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label htmlFor="turma-etapa" className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Etapa de ensino
+            </label>
+            <select
+              id="turma-etapa"
+              value={formData.etapa_id || ''}
+              onChange={(e) => setFormData({ ...formData, etapa_id: e.target.value })}
+              className="dd-select"
+            >
+              <option value="">Padrão (inferir pelo nome)</option>
+              {etapas.map((etapa) => (
+                <option key={etapa.id} value={etapa.id}>{etapa.nome}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="turma-modalidade" className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Modalidade
+            </label>
+            <select
+              id="turma-modalidade"
+              value={formData.modalidade_id || 'REGULAR'}
+              onChange={(e) => setFormData({ ...formData, modalidade_id: e.target.value })}
+              className="dd-select"
+            >
+              {modalidades.map((mod) => (
+                <option key={mod.id} value={mod.id}>{mod.nome}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3.5 py-2.5 cursor-pointer">
+          <div>
+            <span className="block text-xs font-semibold text-[var(--dd-ink)]">Turma multisseriada</span>
+            <span className="block text-[11px] text-[var(--dd-ink-muted)]">Marque se a turma reúne alunos de séries/anos diferentes</span>
+          </div>
+          <input
+            type="checkbox"
+            checked={Boolean(formData.regime_multisseriado)}
+            onChange={(e) => setFormData({ ...formData, regime_multisseriado: e.target.checked })}
+            className="h-4 w-4 rounded border-[var(--dd-border-strong)] text-[var(--dd-primary)] focus:ring-[var(--dd-primary)]"
+          />
+        </label>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">

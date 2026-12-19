@@ -1,5 +1,6 @@
 import { loadAcademicCalendar } from '../services/academicCalendar';
 import { carregarFeriados } from '../services/feriados';
+import { carregarCatalogosEnsino } from '../services/regrasEnsinoService';
 import { APP_CONFIG } from '../config/appConfig';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
@@ -329,6 +330,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void Promise.allSettled([
         loadAcademicCalendar(escolaId),
         carregarFeriados(APP_CONFIG.YEAR),
+        carregarCatalogosEnsino(),
       ]);
 
       // 3. Salvar/Atualizar no cache em segundo plano (reutiliza resultado do passo 1)
