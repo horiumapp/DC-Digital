@@ -226,6 +226,7 @@ export interface LocalFechamento {
   disciplina: string;
   bimestre: string;
   status: string;
+  reaberto_ate?: string | null;
   usuario_fechamento_id?: string;
   syncStatus: SyncStatus;
   createdAt: string;

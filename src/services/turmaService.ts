@@ -588,18 +588,18 @@ export const TurmaService = {
   fetchFechamentosRaw: async (
     turmaId: string | number,
     disciplina?: string
-  ): Promise<{ id?: string; bimestre: string; status: string; disciplina: string; data_fechamento?: string; created_at?: string; usuario_fechamento_id?: string; sync_revision?: number }[]> => {
+  ): Promise<{ id?: string; bimestre: string; status: string; disciplina: string; data_fechamento?: string; created_at?: string; usuario_fechamento_id?: string; sync_revision?: number; reaberto_ate?: string | null }[]> => {
     const tid = getTid(turmaId);
     let query = supabase
       .from('fechamentos_bimestres')
-      .select('id, bimestre, status, disciplina, data_fechamento, usuario_fechamento_id, sync_revision')
+      .select('id, bimestre, status, disciplina, data_fechamento, usuario_fechamento_id, sync_revision, reaberto_ate')
       .eq('turma_id', tid);
 
     if (disciplina && disciplina.toUpperCase() !== 'TODAS' && disciplina.toUpperCase() !== 'GERAL') {
       query = query.eq('disciplina', disciplina);
     }
 
-    const { data, error } = await readAllRows<{ id?: string; bimestre: string; status: string; disciplina: string; data_fechamento?: string; created_at?: string; usuario_fechamento_id?: string; sync_revision?: number }>(query.order('id'));
+    const { data, error } = await readAllRows<{ id?: string; bimestre: string; status: string; disciplina: string; data_fechamento?: string; created_at?: string; usuario_fechamento_id?: string; sync_revision?: number; reaberto_ate?: string | null }>(query.order('id'));
     if (error) throw error;
     return (data || []).map(f => ({
       ...f,
@@ -610,8 +610,10 @@ export const TurmaService = {
   fetchFechamentos: async (turmaId: string | number, disciplina?: string): Promise<Record<string, boolean>> => {
     const raw = await TurmaService.fetchFechamentosRaw(turmaId, disciplina);
     const map: Record<string, boolean> = {};
+    const agoraMs = Date.now();
     raw.forEach(f => {
-      const isFechado = f.status === 'FECHADO';
+      const reaberturaAtiva = Boolean(f.reaberto_ate && new Date(f.reaberto_ate).getTime() > agoraMs);
+      const isFechado = f.status === 'FECHADO' && !reaberturaAtiva;
       if (isFechado) {
         map[f.bimestre] = true;
         const match = f.bimestre.match(/^[1-4]/);
