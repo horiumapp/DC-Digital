@@ -33,6 +33,10 @@ const modules: Record<string, { title: string; description: string }> = {
     title: 'Busca ativa e alertas de evasão',
     description: 'Monitore faltas consecutivas e queda de frequência antes do fechamento do período.',
   },
+  '/virada-ano-letivo': {
+    title: 'Encerramento e virada de ano letivo',
+    description: 'Conduza o encerramento do ano vigente em modo somente leitura e a enturmação do próximo ano.',
+  },
 };
 
 export function ModuleWorkspace({ children }: { children: ReactNode }) {

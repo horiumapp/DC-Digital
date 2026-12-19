@@ -13,6 +13,7 @@ import {
 } from '../utils/entradaFrequencia';
 import { tempoTemFrequencia } from '../utils/frequenciaFluxo';
 import { exigeNotaNumerica, obterRegraDaTurma } from '../utils/regrasEnsino';
+import { turmaEstaEmAnoEncerrado } from '../services/anoLetivoService';
 import { useToast } from '../components/common/Toast';
 import { AlertBanner, Skeleton } from '../components/ui/UIPrimitives';
 
@@ -48,9 +49,19 @@ export default function Frequencia() {
   const [entradaErro, setEntradaErro] = useState<string | null>(null);
   
   const [feriadosVersao, setFeriadosVersao] = useState(0);
+  const [anoEncerrado, setAnoEncerrado] = useState(false);
   React.useEffect(() => {
     carregarFeriados(APP_CONFIG.YEAR).finally(() => setFeriadosVersao(valor => valor + 1));
   }, []);
+  React.useEffect(() => {
+    let ativo = true;
+    if (turmaAtiva?.id) {
+      turmaEstaEmAnoEncerrado(String(turmaAtiva.id)).then((closed) => {
+        if (ativo) setAnoEncerrado(closed);
+      });
+    }
+    return () => { ativo = false; };
+  }, [turmaAtiva?.id]);
 
   // Sem ?date= na URL: abre a última aula do bimestre aberto (não o 1º bimestre fixo).
   React.useEffect(() => {
@@ -98,7 +109,7 @@ export default function Frequencia() {
     void feriadosVersao;
     return nomeFeriado(selectedDate);
   }, [selectedDate, feriadosVersao]);
-  const somenteLeitura = isPeriodoFechado || Boolean(feriadoNome);
+  const somenteLeitura = isPeriodoFechado || Boolean(feriadoNome) || anoEncerrado;
   
   // Obter tempos válidos para o dia selecionado
   const dow = getDayOfWeek(selectedDate);
@@ -268,6 +279,15 @@ export default function Frequencia() {
       {feriadoNome && (
         <AlertBanner tone="warning" title="Feriado:">
           {feriadoNome}. Não há aula neste dia. O que já foi lançado continua visível, sem edição.
+        </AlertBanner>
+      )}
+
+      {anoEncerrado && (
+        <AlertBanner tone="warning" title="Arquivo histórico:">
+          <span className="inline-flex items-center gap-1.5">
+            <Lock size={14} className="shrink-0" />
+            Ano letivo encerrado — modo somente leitura.
+          </span>
         </AlertBanner>
       )}
 

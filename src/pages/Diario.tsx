@@ -11,6 +11,7 @@ import { useTurmaProgress } from '../hooks/useTurmaProgress';
 import { carregarFeriados, mapaFeriados } from '../services/feriados';
 import { listarAlunosEmRecuperacao, obterPeriodoRecuperacao } from '../utils/recuperacaoPeriodo';
 import { filtrarHorarioParaPeriodo } from '../utils/horarioRecuperacao';
+import { turmaEstaEmAnoEncerrado } from '../services/anoLetivoService';
 
 export default function Diario() {
   const [searchParams] = useSearchParams();
@@ -217,7 +218,19 @@ export default function Diario() {
     obterMesValido
   ]);
 
-  const isAparataFechada = checarFechado(periodoSelecionadoId);
+  const [yearClosed, setYearClosed] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+    if (turmaAtiva?.id) {
+      turmaEstaEmAnoEncerrado(String(turmaAtiva.id)).then((closed) => {
+        if (ativo) setYearClosed(closed);
+      });
+    }
+    return () => { ativo = false; };
+  }, [turmaAtiva?.id]);
+
+  const isAparataFechada = checarFechado(periodoSelecionadoId) || yearClosed;
   const horarioDoPeriodo = useMemo(
     () => filtrarHorarioParaPeriodo(horarioTurma, periodoSelecionado?.id === 'RECUPERAÇÃO'),
     [horarioTurma, periodoSelecionado?.id],
@@ -428,6 +441,11 @@ export default function Diario() {
 
       <div className="portal-diary-grid">
         <div className="portal-diary-calendar" id="calendario-do-diario">
+          {yearClosed && (
+            <div className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-800 dark:text-amber-200" role="status">
+              Ano letivo encerrado — modo somente leitura
+            </div>
+          )}
           {isAparataFechada ? (
             <div className="portal-locked">
               <Folder size={34} />

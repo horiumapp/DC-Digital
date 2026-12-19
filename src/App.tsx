@@ -39,6 +39,7 @@ const Aparata = React.lazy(() => import('./pages/Aparata'));
 const AparataDetalhes = React.lazy(() => import('./pages/AparataDetalhes'));
 const PortalAluno = React.lazy(() => import('./pages/PortalAluno'));
 const Curriculo = React.lazy(() => import('./pages/Curriculo'));
+const ViradaAnoLetivo = React.lazy(() => import('./pages/administracao/ViradaAnoLetivo'));
 
 const PoliticaPrivacidade = React.lazy(() => import('./pages/PoliticaPrivacidade'));
 const TermosUso = React.lazy(() => import('./pages/TermosUso'));
@@ -176,6 +177,12 @@ const router = createBrowserRouter([
                           { path: '/pendencias-lancamento', element: <RouteErrorBoundary><PendenciasLancamento /></RouteErrorBoundary> },
                           { path: '/pendencias-frequencia', element: <RouteErrorBoundary><PendenciasFrequencia /></RouteErrorBoundary> },
                           { path: '/busca-ativa', element: <RouteErrorBoundary><BuscaAtiva /></RouteErrorBoundary> },
+                        ],
+                      },
+                      {
+                        element: <ProtectedRoute allowedRoles={['ADMIN', 'GESTOR_SEMEC']} />,
+                        children: [
+                          { path: '/virada-ano-letivo', element: <RouteErrorBoundary><ViradaAnoLetivo /></RouteErrorBoundary> },
                         ],
                       },
                       {
