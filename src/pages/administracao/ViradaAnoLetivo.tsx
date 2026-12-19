@@ -510,7 +510,7 @@ export default function ViradaAnoLetivo() {
 
       <ConfirmActionModal
         isOpen={confirmOpen}
-        onCancel={() => setConfirmOpen(false)}
+        onClose={() => setConfirmOpen(false)}
         onConfirm={() => void handleExecutar()}
         title={`Confirmar virada ${anoOrigem} → ${anoDestino}`}
         message={

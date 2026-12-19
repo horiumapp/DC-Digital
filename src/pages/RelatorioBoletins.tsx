@@ -54,7 +54,7 @@ interface TurmaRow {
   id: string;
   nome: string;
   turno?: string;
-  ano_letivo?: number;
+  ano_letivo?: number | string;
   ensino?: string;
   escola_id?: string;
   escola_nome?: string;

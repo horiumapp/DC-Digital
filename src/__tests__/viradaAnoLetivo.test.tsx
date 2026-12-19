@@ -37,6 +37,11 @@ vi.mock('../services/turmaService', () => ({
   fetchEscolasAtivasRelatorio: vi.fn(async () => []),
 }));
 
+vi.mock('../services/offlineStorage', () => ({
+  cacheCurriculo: vi.fn(async () => {}),
+  getCachedCurriculo: vi.fn(async () => []),
+}));
+
 vi.mock('../services/anoLetivoService', async () => {
   const actual = await vi.importActual<typeof import('../services/anoLetivoService')>('../services/anoLetivoService');
   return {
