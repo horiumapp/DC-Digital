@@ -13,6 +13,7 @@ import type { TurmaRelatorioInfo } from '../services/turmaService';
 import SelecionarLotacaoModal from '../components/SelecionarLotacaoModal';
 import { ADMIN_ROLES } from '../constants/authConstants';
 import { CHAVE_LOTACAO_CONFIRMADA, CHAVE_LOTACAO_QUANTIDADE, marcaLotacao, resolverLotacaoInicial } from '../utils/lotacaoProfessor';
+import { obterNomeEnsinoParaEtapa } from '../utils/regrasEnsino';
 
 // FIX #10: Reutilizar Alocacao do AuthContext em vez de definição local duplicada
 type EscolaAlocacao = Alocacao;
@@ -22,6 +23,10 @@ interface TurmaBD {
   nome: string;
   turno: string;
   ensino: string;
+  etapa_id?: string | null;
+  modalidade_id?: string | null;
+  regra_avaliacao_id?: string | null;
+  regime_multisseriado?: boolean;
   escola_id: string;
   escolas?: {
     nome: string;
@@ -140,6 +145,10 @@ export default function Turmas() {
               nome: t.nome,
               turno: t.turno,
               ensino: t.ensino || '',
+              etapa_id: t.etapa_id ?? null,
+              modalidade_id: t.modalidade_id ?? null,
+              regra_avaliacao_id: t.regra_avaliacao_id ?? null,
+              regime_multisseriado: Boolean(t.regime_multisseriado),
               escola_id: t.escola_id || '',
               escolas: { nome: alocacaoAtiva?.escolas?.nome || '' }
             })));
@@ -166,6 +175,10 @@ export default function Turmas() {
           nome: t.nome,
           turno: t.turno,
           ensino: t.ensino || '',
+          etapa_id: t.etapa_id ?? undefined,
+          modalidade_id: t.modalidade_id ?? undefined,
+          regra_avaliacao_id: t.regra_avaliacao_id ?? undefined,
+          regime_multisseriado: Boolean(t.regime_multisseriado),
           escola_id: t.escola_id
         }))).catch(() => {});
       }
@@ -182,6 +195,10 @@ export default function Turmas() {
               nome: t.nome,
               turno: t.turno,
               ensino: t.ensino || '',
+              etapa_id: t.etapa_id ?? null,
+              modalidade_id: t.modalidade_id ?? null,
+              regra_avaliacao_id: t.regra_avaliacao_id ?? null,
+              regime_multisseriado: Boolean(t.regime_multisseriado),
               escola_id: t.escola_id || '',
               escolas: { nome: alocacaoAtiva?.escolas?.nome || '' }
             })));
@@ -411,9 +428,10 @@ export default function Turmas() {
 
     rawFiltered.forEach(t => {
       disciplinasList.forEach(disc => {
-        // Lógica para identificar Modalidade e Ano para o Currículo
+        // Lógica para identificar Modalidade e Ano para o Currículo (etapa_id explícito com fallback legado)
         const nomeUpper = t.nome.toUpperCase();
-        let ensinoCalculado = "Fundamental Anos Iniciais (1° ao 5° ANO)";
+        const ensinoExplicito = obterNomeEnsinoParaEtapa(t.etapa_id);
+        let ensinoCalculado = ensinoExplicito || "Fundamental Anos Iniciais (1° ao 5° ANO)";
         let faseCalculada = t.nome;
 
         // Extrair o Ano (ex: "1º Ano" de "1º Ano A")
@@ -421,18 +439,20 @@ export default function Turmas() {
         if (matchAno) {
           faseCalculada = matchAno[0];
           const numeroAno = parseInt(matchAno[0]);
-          if (numeroAno >= 6) {
+          if (!ensinoExplicito && numeroAno >= 6) {
             ensinoCalculado = "Fundamental Anos Finais (6° ao 9° ANO)";
           }
-        } else if (nomeUpper.includes("EJA")) {
-          ensinoCalculado = "EJA (Educação de Jovens e Adultos)";
-          faseCalculada = t.nome;
-        } else if (nomeUpper.includes("MÉDIO") || nomeUpper.includes("SÉRIE")) {
-          ensinoCalculado = "Médio";
-          faseCalculada = t.nome;
-        } else if (nomeUpper.includes("INFANTIL") || nomeUpper.includes("PRÉ") || nomeUpper.includes("MATERNAL")) {
-          ensinoCalculado = "Educação Infantil";
-          faseCalculada = t.nome;
+        } else if (!ensinoExplicito) {
+          if (t.modalidade_id === 'EJA' || nomeUpper.includes("EJA")) {
+            ensinoCalculado = "EJA (Educação de Jovens e Adultos)";
+            faseCalculada = t.nome;
+          } else if (nomeUpper.includes("MÉDIO") || nomeUpper.includes("SÉRIE")) {
+            ensinoCalculado = "Médio";
+            faseCalculada = t.nome;
+          } else if (nomeUpper.includes("INFANTIL") || nomeUpper.includes("PRÉ") || nomeUpper.includes("MATERNAL")) {
+            ensinoCalculado = "Educação Infantil";
+            faseCalculada = t.nome;
+          }
         }
 
         exploded.push({
@@ -443,6 +463,10 @@ export default function Turmas() {
           professor: user?.name || '',
           escola: t.escolas?.nome || alocacaoAtiva?.escolas?.nome || 'Escola',
           escola_id: t.escola_id, // FIX #3: necessário para validação IDOR sem sessionStorage
+          etapa_id: t.etapa_id ?? null,
+          modalidade_id: t.modalidade_id ?? null,
+          regra_avaliacao_id: t.regra_avaliacao_id ?? null,
+          regime_multisseriado: Boolean(t.regime_multisseriado),
           turno: t.turno,
           metricas: {
             frequencia: 0,

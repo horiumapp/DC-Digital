@@ -1,6 +1,11 @@
 import { Avaliacao, Aluno } from '../contexts/TurmaContext';
 import { formatarDataParaISO, formatarDataParaExibicao, getBimestrePorData } from './dateUtils';
 import { parentIdVinculado } from './parentId';
+import {
+  obterLimitePontosPeriodo,
+  obterMediaCorteAvaliacao,
+  type RegraAvaliacao,
+} from './regrasEnsino';
 
 export { parentIdVinculado };
 
@@ -11,7 +16,8 @@ export function isAvaliacaoPendente(
   av: Avaliacao,
   avaliacoes: Avaliacao[],
   alunos: Aluno[],
-  faltasPorData: Record<string, Set<string>>
+  faltasPorData: Record<string, Set<string>>,
+  regra?: RegraAvaliacao | null,
 ): boolean {
   if (!alunos || alunos.length === 0) return false;
 
@@ -32,12 +38,14 @@ export function isAvaliacaoPendente(
 
     // B) Checar se há alunos abaixo da média (Recuperação Paralela necessária)
     const maxVal = av.valorMaximo ? Number(av.valorMaximo) : 10;
-    const mediaCorte = maxVal / 2;
-    const alunosAbaixoDaMedia = alunos.filter(aluno => {
-      const notaStr = aluno.notas?.[av.id] ?? aluno.notas?.[String(av.id)];
-      const nota = parseFloat(String(notaStr || '').replace(',', '.'));
-      return !isNaN(nota) && nota < mediaCorte;
-    });
+    const mediaCorte = obterMediaCorteAvaliacao(maxVal, regra);
+    const alunosAbaixoDaMedia = mediaCorte > 0
+      ? alunos.filter(aluno => {
+          const notaStr = aluno.notas?.[av.id] ?? aluno.notas?.[String(av.id)];
+          const nota = parseFloat(String(notaStr || '').replace(',', '.'));
+          return !isNaN(nota) && nota < mediaCorte;
+        })
+      : [];
 
     if (alunosAbaixoDaMedia.length > 0) {
       const rpAv = avaliacoes.find(item => String(item.parent_id) === String(av.id) && item.tipo.includes('RP'));
@@ -71,12 +79,14 @@ export function isAvaliacaoPendente(
     if (parentAv) {
       if (av.tipo.includes('RP')) {
         const maxVal = parentAv.valorMaximo ? Number(parentAv.valorMaximo) : 10;
-        const mediaCorte = maxVal / 2;
-        const alunosAbaixoDaMedia = alunos.filter(aluno => {
-          const notaStr = aluno.notas?.[parentAv.id] ?? aluno.notas?.[String(parentAv.id)];
-          const nota = parseFloat(String(notaStr || '').replace(',', '.'));
-          return !isNaN(nota) && nota < mediaCorte;
-        });
+        const mediaCorte = obterMediaCorteAvaliacao(maxVal, regra);
+        const alunosAbaixoDaMedia = mediaCorte > 0
+          ? alunos.filter(aluno => {
+              const notaStr = aluno.notas?.[parentAv.id] ?? aluno.notas?.[String(parentAv.id)];
+              const nota = parseFloat(String(notaStr || '').replace(',', '.'));
+              return !isNaN(nota) && nota < mediaCorte;
+            })
+          : [];
 
         return alunosAbaixoDaMedia.some(aluno => {
           const notaRP = aluno.notas?.[av.id] ?? aluno.notas?.[String(av.id)];
@@ -107,7 +117,8 @@ export function getMensagemPendenciaAvaliacao(
   av: Avaliacao,
   avaliacoes: Avaliacao[],
   alunos: Aluno[],
-  faltasPorData: Record<string, Set<string>>
+  faltasPorData: Record<string, Set<string>>,
+  regra?: RegraAvaliacao | null,
 ): string {
   const dataIso = formatarDataParaISO(av.data);
   const faltasNoDia = faltasPorData[dataIso] || new Set();
@@ -123,12 +134,14 @@ export function getMensagemPendenciaAvaliacao(
   }
 
   const maxVal = av.valorMaximo ? Number(av.valorMaximo) : 10;
-  const mediaCorte = maxVal / 2;
-  const alunosAbaixoDaMedia = alunos.filter(aluno => {
-    const notaStr = aluno.notas?.[av.id] ?? aluno.notas?.[String(av.id)];
-    const nota = parseFloat(String(notaStr || '').replace(',', '.'));
-    return !isNaN(nota) && nota < mediaCorte;
-  });
+  const mediaCorte = obterMediaCorteAvaliacao(maxVal, regra);
+  const alunosAbaixoDaMedia = mediaCorte > 0
+    ? alunos.filter(aluno => {
+        const notaStr = aluno.notas?.[av.id] ?? aluno.notas?.[String(av.id)];
+        const nota = parseFloat(String(notaStr || '').replace(',', '.'));
+        return !isNaN(nota) && nota < mediaCorte;
+      })
+    : [];
 
   if (alunosAbaixoDaMedia.length > 0) {
     const rpAv = avaliacoes.find(item => String(item.parent_id) === String(av.id) && item.tipo.includes('RP'));
@@ -146,7 +159,13 @@ export function getMensagemPendenciaAvaliacao(
  * 1º e 2º Bimestres = 20.0 pontos.
  * 3º e 4º Bimestres = 30.0 pontos.
  */
-export function getLimitePontosBimestre(bimestreOuData: string): number {
+export function getLimitePontosBimestre(
+  bimestreOuData: string,
+  regra?: RegraAvaliacao | null,
+): number {
+  if (regra) {
+    return obterLimitePontosPeriodo(bimestreOuData, regra);
+  }
   const str = String(bimestreOuData || '').toUpperCase();
   if (str.includes('3') || str.includes('4')) return 30.0;
   return 20.0;
@@ -159,9 +178,10 @@ export function getLimitePontosBimestre(bimestreOuData: string): number {
 export function getInfoPontosBimestre(
   bimestre: string,
   avaliacoes: Avaliacao[],
-  avaliacaoAtualId?: string | number
+  avaliacaoAtualId?: string | number,
+  regra?: RegraAvaliacao | null,
 ): { limite: number; somaExistentes: number; pontosDisponiveis: number } {
-  const limite = getLimitePontosBimestre(bimestre);
+  const limite = getLimitePontosBimestre(bimestre, regra);
 
   // Filtrar apenas avaliações principais (!av.parent_id) do mesmo bimestre
   const avaliacoesDoBimestre = avaliacoes.filter(av => {
