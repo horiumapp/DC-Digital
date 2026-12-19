@@ -14,11 +14,11 @@ CREATE TABLE IF NOT EXISTS public.solicitacoes_reabertura (
   turma_id uuid NOT NULL REFERENCES public.turmas(id) ON DELETE CASCADE,
   disciplina text NOT NULL,
   periodo text NOT NULL,
-  solicitante_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  solicitante_id uuid NOT NULL,
   motivo text NOT NULL CHECK (char_length(btrim(motivo)) BETWEEN 10 AND 500),
   status text NOT NULL DEFAULT 'PENDENTE'
     CHECK (status IN ('PENDENTE', 'APROVADA', 'RECUSADA', 'EXPIRADA', 'CANCELADA')),
-  aprovado_por uuid NULL REFERENCES public.profiles(id) ON DELETE SET NULL,
+  aprovado_por uuid NULL,
   decisao_observacao text NULL,
   reaberto_ate timestamptz NULL,
   decidido_em timestamptz NULL,
