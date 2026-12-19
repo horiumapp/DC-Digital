@@ -22,6 +22,8 @@ export interface LocalTurma {
   nome: string;
   turno: string;
   ensino?: string;
+  ano_letivo?: string;
+  ano_encerrado?: boolean;
   etapa_id?: string;
   modalidade_id?: string;
   regra_avaliacao_id?: string;
@@ -31,6 +33,13 @@ export interface LocalTurma {
   escola_nome?: string;
   syncStatus: SyncStatus;
   updatedAt: string;
+}
+
+export interface LocalAnoLetivo {
+  ano: string;
+  status: 'ABERTO' | 'EM_ENCERRAMENTO' | 'ENCERRADO';
+  encerrado_em?: string | null;
+  updatedAt?: string;
 }
 
 export type LocalEtapaEnsino = EtapaEnsino & { updatedAt?: string };
@@ -324,6 +333,7 @@ export class DCDigitalDB extends Dexie {
   calendarios_letivos!: EntityTable<LocalCalendarioLetivo, 'id'>;
   calendario_periodos!: EntityTable<LocalCalendarioPeriodo, 'id'>;
   pareceres_descritivos!: EntityTable<LocalParecer, 'localId'>;
+  anos_letivos!: EntityTable<LocalAnoLetivo, 'ano'>;
   syncQueue!: EntityTable<SyncQueueItem, 'id'>;
   syncLogs!: EntityTable<SyncLogEntry, 'id'>;
   cachedUsers!: EntityTable<CachedUser, 'id'>;
@@ -536,6 +546,30 @@ export class DCDigitalDB extends Dexie {
       calendarios_letivos:   'id, ano_letivo, escola_id, modalidade_id, padrao',
       calendario_periodos:   'id, calendario_id, [calendario_id+codigo], ordem',
       pareceres_descritivos: '++localId, [turma_id+aluno_id+periodo+disciplina], turma_id, aluno_id, syncStatus, updatedAt',
+      syncQueue:             '++id, table, status, createdAt, hash, ownerUserId, operationId',
+      syncLogs:              '++id, timestamp, table, status',
+      cachedUsers:           'id',
+      files:                 '++localId, syncStatus, relatedTable, relatedId',
+      userSalts:             'userId',
+    });
+    this.version(12).stores({
+      turmas:                'id, escola_id, ano_letivo',
+      alunos:                'id, turma_id, syncStatus, escola_id',
+      frequencias:           '++localId, [turma_id+aluno_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      conteudos:             '++localId, [turma_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      anotacoes:             '++localId, [turma_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      avaliacoes:            '++localId, turma_id, disciplina, syncStatus, id, updatedAt, [syncStatus+updatedAt]',
+      notas:                 '++localId, avaliacao_id, [avaliacao_id+aluno_id], syncStatus, updatedAt, [syncStatus+updatedAt]',
+      horarios:              '++localId, turma_id',
+      fechamentos:           '++localId, [turma_id+disciplina+bimestre], syncStatus, [syncStatus+updatedAt]',
+      curriculos:            'id, [modalidade+ano+bimestre+disciplina]',
+      etapas_ensino:         'id, ordem',
+      modalidades_ensino:    'id',
+      regras_avaliacao:      'id, etapa_id, modalidade_id, [etapa_id+modalidade_id]',
+      calendarios_letivos:   'id, ano_letivo, escola_id, modalidade_id, padrao',
+      calendario_periodos:   'id, calendario_id, [calendario_id+codigo], ordem',
+      pareceres_descritivos: '++localId, [turma_id+aluno_id+periodo+disciplina], turma_id, aluno_id, syncStatus, updatedAt',
+      anos_letivos:          'ano, status',
       syncQueue:             '++id, table, status, createdAt, hash, ownerUserId, operationId',
       syncLogs:              '++id, timestamp, table, status',
       cachedUsers:           'id',

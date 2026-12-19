@@ -31,6 +31,21 @@ export async function enqueue(
   // (ex: avaliação criada offline) para evitar colisão de hash na fila.
   const ownerUserId = offlineOwner();
   if (!ownerUserId) throw new Error('Sessão offline indisponível. Entre novamente antes de salvar.');
+
+  // Bloqueio offline para turmas de anos letivos encerrados (somente leitura)
+  const rawTurmaId = payload.turma_id ? String(payload.turma_id).split('||')[0] : '';
+  if (rawTurmaId && table !== 'security_logs') {
+    const localTurma = await db.turmas.get(rawTurmaId).catch(() => undefined);
+    if (localTurma?.ano_encerrado) {
+      throw new Error('Ano letivo encerrado: registros em modo somente leitura.');
+    }
+    if (localTurma?.ano_letivo) {
+      const anoStatus = await db.anos_letivos.get(String(localTurma.ano_letivo)).catch(() => undefined);
+      if (anoStatus?.status === 'ENCERRADO') {
+        throw new Error('Ano letivo encerrado: registros em modo somente leitura.');
+      }
+    }
+  }
   const hash = await keepTransactionAlive(hashOperation(table, operation, payload, operation === 'INSERT' ? localId : undefined));
   const timestamp = now();
 
