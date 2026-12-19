@@ -12,6 +12,7 @@ import {
   resolverUltimaAulaBimestreAberto,
 } from '../utils/entradaFrequencia';
 import { tempoTemFrequencia } from '../utils/frequenciaFluxo';
+import { exigeNotaNumerica, obterRegraDaTurma } from '../utils/regrasEnsino';
 import { useToast } from '../components/common/Toast';
 import { AlertBanner, Skeleton } from '../components/ui/UIPrimitives';
 
@@ -19,6 +20,7 @@ const FrequenciaTab = React.lazy(() => import('../components/frequencia/Frequenc
 const ObjetoConhecimentoTab = React.lazy(() => import('../components/frequencia/ObjetoConhecimentoTab'));
 const AnotacoesTab = React.lazy(() => import('../components/frequencia/AnotacoesTab'));
 const AvaliacoesTab = React.lazy(() => import('../components/frequencia/AvaliacoesTab'));
+const ParecerDescritivoTab = React.lazy(() => import('../components/frequencia/ParecerDescritivoTab'));
 
 function TabLoading() {
   return (
@@ -250,11 +252,16 @@ export default function Frequencia() {
         .map((l) => l.tempo),
     ).size;
 
+  const regraTurma = React.useMemo(() => obterRegraDaTurma(turmaAtiva), [turmaAtiva]);
+  const usaParecerDescritivo = !exigeNotaNumerica(regraTurma);
+
   const steps = [
     { id: 'frequencia', title: 'Frequência', hint: 'Quem esteve presente' },
     { id: 'objeto', title: 'Conteúdo', hint: 'O que foi ensinado' },
     { id: 'anotacoes', title: 'Anotações', hint: 'Registros da aula' },
-    { id: 'avaliacoes', title: 'Avaliações', hint: 'Provas e notas' },
+    usaParecerDescritivo
+      ? { id: 'avaliacoes', title: 'Parecer', hint: 'Acompanhamento infantil' }
+      : { id: 'avaliacoes', title: 'Avaliações', hint: 'Provas e notas' },
   ];
 
   return (
@@ -346,7 +353,10 @@ export default function Frequencia() {
                   disabled={somenteLeitura}
                 />
               )}
-              {activeTab === 'avaliacoes' && (
+              {activeTab === 'avaliacoes' && usaParecerDescritivo && (
+                <ParecerDescritivoTab selectedDate={selectedDate} disabled={somenteLeitura} />
+              )}
+              {activeTab === 'avaliacoes' && !usaParecerDescritivo && (
                 <AvaliacoesTab
                   selectedDate={selectedDate}
                   disabled={somenteLeitura}

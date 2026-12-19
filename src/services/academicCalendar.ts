@@ -1,8 +1,15 @@
 import { APP_CONFIG, type PeriodoLetivo } from '../config/appConfig';
+import { db, type LocalCalendarioLetivo, type LocalCalendarioPeriodo } from '../lib/db';
 import { supabase } from '../lib/supabase';
+import { filtrarPeriodosPorRegra, type RegraAvaliacao } from '../utils/regrasEnsino';
 import { readAllRows } from './pagination';
 const bundled = APP_CONFIG.PERIODOS.map(p => ({...p}));
 type CalendarRow = {escola_id: string | null; periodo: string; data_inicio: string; data_fim: string};
+
+export function isoParaDataLocal(isoStr: string): Date {
+  const [y, m, d] = isoStr.split('T')[0].split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
 /** Calendar data is presentation/validation guidance; the database enforces closures. */
 export async function loadAcademicCalendar(escolaId?: string): Promise<void> {
   const key = `dc_calendar_${APP_CONFIG.YEAR}_${escolaId || 'global'}`;
@@ -36,6 +43,7 @@ export async function loadAcademicCalendar(escolaId?: string): Promise<void> {
     }
   } catch (error) { console.warn('[Calendário] Usando calendário local:',error); }
   APP_CONFIG.PERIODOS = periods;
+  void sincronizarCalendariosLetivos(String(APP_CONFIG.YEAR)).catch(() => {});
 }
 
 export interface CalendarPeriodItem {
@@ -155,6 +163,138 @@ export async function saveAcademicCalendar(
   }
 }
 
+export interface TurmaCalendarioInput {
+  calendario_id?: string | null;
+  escola_id?: string | null;
+  modalidade_id?: string | null;
+}
+
+export async function sincronizarCalendariosLetivos(
+  anoLetivo: string = String(APP_CONFIG.YEAR),
+): Promise<{ calendarios: LocalCalendarioLetivo[]; periodos: LocalCalendarioPeriodo[] }> {
+  if (typeof navigator !== 'undefined' && navigator.onLine) {
+    try {
+      const { data: calData, error: calErr } = await supabase
+        .from('calendarios_letivos')
+        .select('id, nome, ano_letivo, escola_id, modalidade_id, ativo, padrao, created_at')
+        .eq('ano_letivo', anoLetivo)
+        .eq('ativo', true);
+
+      if (!calErr && Array.isArray(calData) && calData.length > 0) {
+        const calendarios = calData as LocalCalendarioLetivo[];
+        const calIds = calendarios.map((c) => c.id);
+        const { data: perData, error: perErr } = await supabase
+          .from('calendario_periodos')
+          .select('id, calendario_id, codigo, nome, tipo, ordem, data_inicio, data_fim')
+          .in('calendario_id', calIds)
+          .order('ordem');
+
+        const periodos = !perErr && Array.isArray(perData) ? (perData as LocalCalendarioPeriodo[]) : [];
+        const nowIso = new Date().toISOString();
+        void Promise.allSettled([
+          db.calendarios_letivos.bulkPut(calendarios.map((c) => ({ ...c, updatedAt: nowIso }))),
+          periodos.length > 0
+            ? db.calendario_periodos.bulkPut(periodos.map((p) => ({ ...p, updatedAt: nowIso })))
+            : Promise.resolve(),
+        ]);
+
+        return { calendarios, periodos };
+      }
+    } catch {
+      // Fallback para IndexedDB abaixo
+    }
+  }
+
+  try {
+    const calendarios = (await db.calendarios_letivos.where('ano_letivo').equals(anoLetivo).toArray())
+      .filter((c) => c.ativo !== false);
+    const calIds = new Set(calendarios.map((c) => c.id));
+    const periodos = (await db.calendario_periodos.orderBy('ordem').toArray())
+      .filter((p) => calIds.has(p.calendario_id));
+    return { calendarios, periodos };
+  } catch {
+    return { calendarios: [], periodos: [] };
+  }
+}
+
+/**
+ * Resolve o calendário letivo aplicável à turma na ordem de prioridade:
+ * turma.calendario_id -> escola_id + modalidade_id -> escola_id -> padrao = true -> null.
+ */
+export function resolverCalendarioDaTurma(
+  turma: TurmaCalendarioInput | null | undefined,
+  calendarios: LocalCalendarioLetivo[],
+): LocalCalendarioLetivo | null {
+  const ativos = (calendarios || []).filter((c) => c.ativo !== false);
+  if (ativos.length === 0) return null;
+
+  if (turma?.calendario_id) {
+    const porTurma = ativos.find((c) => c.id === turma.calendario_id);
+    if (porTurma) return porTurma;
+  }
+
+  if (turma?.escola_id && turma?.modalidade_id) {
+    const porEscolaMod = ativos.find(
+      (c) => c.escola_id === turma.escola_id && c.modalidade_id === turma.modalidade_id,
+    );
+    if (porEscolaMod) return porEscolaMod;
+  }
+
+  if (turma?.escola_id) {
+    const porEscolaGeral = ativos.find(
+      (c) => c.escola_id === turma.escola_id && !c.modalidade_id,
+    );
+    if (porEscolaGeral) return porEscolaGeral;
+
+    const porEscolaQualquer = ativos.find((c) => c.escola_id === turma.escola_id);
+    if (porEscolaQualquer) return porEscolaQualquer;
+  }
+
+  const padraoRede = ativos.find((c) => c.padrao && !c.escola_id) || ativos.find((c) => c.padrao);
+  return padraoRede || null;
+}
+
+/**
+ * Resolve os períodos efetivos de uma turma (com fallback para APP_CONFIG.PERIODOS)
+ * e aplica o filtro por regra de avaliação (bimestral, semestral, anual).
+ */
+export function resolverPeriodosEfetivosDaTurma(
+  turma: TurmaCalendarioInput | null | undefined,
+  calendarios: LocalCalendarioLetivo[],
+  periodosCalendario: LocalCalendarioPeriodo[],
+  regra?: RegraAvaliacao | null,
+): PeriodoLetivo[] {
+  const calendario = resolverCalendarioDaTurma(turma, calendarios);
+  let base: PeriodoLetivo[] = [];
+
+  if (calendario) {
+    const doCal = (periodosCalendario || [])
+      .filter((p) => p.calendario_id === calendario.id)
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((p) => ({
+        id: p.codigo,
+        label: p.codigo,
+        nome: p.nome,
+        dataInicio: p.data_inicio,
+        dataFim: p.data_fim,
+      }));
+    if (doCal.length > 0) {
+      base = doCal;
+    }
+  }
+
+  if (base.length === 0) {
+    base = APP_CONFIG.PERIODOS.map((p) => ({ ...p }));
+  }
+
+  return regra ? filtrarPeriodosPorRegra(base, regra) : base;
+}
+
+export function dataEstaNoPeriodoLocal(dataIso: string, periodo: Pick<PeriodoLetivo, 'dataInicio' | 'dataFim'>): boolean {
+  const ref = isoParaDataLocal(dataIso);
+  return ref >= isoParaDataLocal(periodo.dataInicio) && ref <= isoParaDataLocal(periodo.dataFim);
+}
+
 /** Salva apenas as datas de início e término do período de Recuperação para um ano letivo. */
 export async function salvarPeriodoRecuperacao(
   dataInicio: string,
@@ -205,6 +345,138 @@ export async function salvarPeriodoRecuperacao(
   if (ano === APP_CONFIG.YEAR) {
     await loadAcademicCalendar(escolaId || undefined);
   }
+}
+
+export interface TurmaCalendarioInput {
+  calendario_id?: string | null;
+  escola_id?: string | null;
+  modalidade_id?: string | null;
+}
+
+export async function sincronizarCalendariosLetivos(
+  anoLetivo: string = String(APP_CONFIG.YEAR),
+): Promise<{ calendarios: LocalCalendarioLetivo[]; periodos: LocalCalendarioPeriodo[] }> {
+  if (typeof navigator !== 'undefined' && navigator.onLine) {
+    try {
+      const { data: calData, error: calErr } = await supabase
+        .from('calendarios_letivos')
+        .select('id, nome, ano_letivo, escola_id, modalidade_id, ativo, padrao, created_at')
+        .eq('ano_letivo', anoLetivo)
+        .eq('ativo', true);
+
+      if (!calErr && Array.isArray(calData) && calData.length > 0) {
+        const calendarios = calData as LocalCalendarioLetivo[];
+        const calIds = calendarios.map((c) => c.id);
+        const { data: perData, error: perErr } = await supabase
+          .from('calendario_periodos')
+          .select('id, calendario_id, codigo, nome, tipo, ordem, data_inicio, data_fim')
+          .in('calendario_id', calIds)
+          .order('ordem');
+
+        const periodos = !perErr && Array.isArray(perData) ? (perData as LocalCalendarioPeriodo[]) : [];
+        const nowIso = new Date().toISOString();
+        void Promise.allSettled([
+          db.calendarios_letivos.bulkPut(calendarios.map((c) => ({ ...c, updatedAt: nowIso }))),
+          periodos.length > 0
+            ? db.calendario_periodos.bulkPut(periodos.map((p) => ({ ...p, updatedAt: nowIso })))
+            : Promise.resolve(),
+        ]);
+
+        return { calendarios, periodos };
+      }
+    } catch {
+      // Fallback para IndexedDB abaixo
+    }
+  }
+
+  try {
+    const calendarios = (await db.calendarios_letivos.where('ano_letivo').equals(anoLetivo).toArray())
+      .filter((c) => c.ativo !== false);
+    const calIds = new Set(calendarios.map((c) => c.id));
+    const periodos = (await db.calendario_periodos.orderBy('ordem').toArray())
+      .filter((p) => calIds.has(p.calendario_id));
+    return { calendarios, periodos };
+  } catch {
+    return { calendarios: [], periodos: [] };
+  }
+}
+
+/**
+ * Resolve o calendário letivo aplicável à turma na ordem de prioridade:
+ * turma.calendario_id -> escola_id + modalidade_id -> escola_id -> padrao = true -> null.
+ */
+export function resolverCalendarioDaTurma(
+  turma: TurmaCalendarioInput | null | undefined,
+  calendarios: LocalCalendarioLetivo[],
+): LocalCalendarioLetivo | null {
+  const ativos = (calendarios || []).filter((c) => c.ativo !== false);
+  if (ativos.length === 0) return null;
+
+  if (turma?.calendario_id) {
+    const porTurma = ativos.find((c) => c.id === turma.calendario_id);
+    if (porTurma) return porTurma;
+  }
+
+  if (turma?.escola_id && turma?.modalidade_id) {
+    const porEscolaMod = ativos.find(
+      (c) => c.escola_id === turma.escola_id && c.modalidade_id === turma.modalidade_id,
+    );
+    if (porEscolaMod) return porEscolaMod;
+  }
+
+  if (turma?.escola_id) {
+    const porEscolaGeral = ativos.find(
+      (c) => c.escola_id === turma.escola_id && !c.modalidade_id,
+    );
+    if (porEscolaGeral) return porEscolaGeral;
+
+    const porEscolaQualquer = ativos.find((c) => c.escola_id === turma.escola_id);
+    if (porEscolaQualquer) return porEscolaQualquer;
+  }
+
+  const padraoRede = ativos.find((c) => c.padrao && !c.escola_id) || ativos.find((c) => c.padrao);
+  return padraoRede || null;
+}
+
+/**
+ * Resolve os períodos efetivos de uma turma (com fallback para APP_CONFIG.PERIODOS)
+ * e aplica o filtro por regra de avaliação (bimestral, semestral, anual).
+ */
+export function resolverPeriodosEfetivosDaTurma(
+  turma: TurmaCalendarioInput | null | undefined,
+  calendarios: LocalCalendarioLetivo[],
+  periodosCalendario: LocalCalendarioPeriodo[],
+  regra?: RegraAvaliacao | null,
+): PeriodoLetivo[] {
+  const calendario = resolverCalendarioDaTurma(turma, calendarios);
+  let base: PeriodoLetivo[] = [];
+
+  if (calendario) {
+    const doCal = (periodosCalendario || [])
+      .filter((p) => p.calendario_id === calendario.id)
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((p) => ({
+        id: p.codigo,
+        label: p.codigo,
+        nome: p.nome,
+        dataInicio: p.data_inicio,
+        dataFim: p.data_fim,
+      }));
+    if (doCal.length > 0) {
+      base = doCal;
+    }
+  }
+
+  if (base.length === 0) {
+    base = APP_CONFIG.PERIODOS.map((p) => ({ ...p }));
+  }
+
+  return regra ? filtrarPeriodosPorRegra(base, regra) : base;
+}
+
+export function dataEstaNoPeriodoLocal(dataIso: string, periodo: Pick<PeriodoLetivo, 'dataInicio' | 'dataFim'>): boolean {
+  const ref = isoParaDataLocal(dataIso);
+  return ref >= isoParaDataLocal(periodo.dataInicio) && ref <= isoParaDataLocal(periodo.dataFim);
 }
 
 

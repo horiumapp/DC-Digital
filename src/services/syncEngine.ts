@@ -776,6 +776,43 @@ async function processItem(item: SyncQueueItem, signal: AbortSignal): Promise<{ 
     if (error) throw error;
     return { rows: [], conflicts: [] };
   }
+  if (item.table === 'pareceres_descritivos') {
+    const turmaId = assertUUID(payload.turma_id, 'turma_id');
+    const alunoId = assertUUID(payload.aluno_id, 'aluno_id');
+    const periodo = String(payload.periodo ?? '').trim();
+    const disciplina = String(payload.disciplina ?? 'GERAL').trim() || 'GERAL';
+    const textoParecer = String(payload.texto_parecer ?? '').trim();
+    const campos = Array.isArray(payload.campos_experiencia)
+      ? payload.campos_experiencia.map((c) => String(c)).filter(Boolean)
+      : [];
+    if (!periodo || !textoParecer) {
+      throw new Error('[DEAD_LETTER] Parecer descritivo sem período ou texto.');
+    }
+    const upsertRow = {
+      turma_id: turmaId,
+      aluno_id: alunoId,
+      periodo,
+      disciplina,
+      texto_parecer: textoParecer,
+      campos_experiencia: campos,
+      autor_id: payload.autor_id ? String(payload.autor_id) : null,
+    };
+    const { data: savedRow, error } = await supabase
+      .from('pareceres_descritivos')
+      .upsert(upsertRow, { onConflict: 'turma_id,aluno_id,periodo,disciplina' })
+      .select('id')
+      .abortSignal(signal)
+      .single();
+    if (error) throw error;
+    if (item.localId) {
+      await db.pareceres_descritivos.update(item.localId, {
+        id: savedRow?.id,
+        syncStatus: 'synced',
+        updatedAt: now(),
+      });
+    }
+    return { rows: [], conflicts: [] };
+  }
   let wire: MutationRecord;
   if (item.requestPayload) {
     wire = JSON.parse(item.requestPayload);
