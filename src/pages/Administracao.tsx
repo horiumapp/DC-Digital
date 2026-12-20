@@ -2,7 +2,7 @@ import { PageHeading } from '../components/common/PortalUI';
 import React, { Suspense, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { SEMEC_ROLE } from '../constants/authConstants';
-import { Building2, Users, User, GraduationCap, ShieldAlert, CalendarDays, Loader2 } from 'lucide-react';
+import { Building2, Users, User, GraduationCap, ShieldAlert, CalendarDays, Loader2, SlidersHorizontal } from 'lucide-react';
 
 const TabEscolas = React.lazy(() => import('./administracao/TabEscolas'));
 const TabAlunos = React.lazy(() => import('./administracao/TabAlunos'));
@@ -12,6 +12,7 @@ const TabUsuarios = React.lazy(() => import('./administracao/TabUsuarios'));
 const TabLgpd = React.lazy(() => import('./administracao/TabLgpd'));
 const TabCalendario = React.lazy(() => import('./administracao/TabCalendario'));
 const TabFeriados = React.lazy(() => import('./administracao/TabFeriados'));
+const TabConfiguracoesPedagogicas = React.lazy(() => import('./administracao/TabConfiguracoesPedagogicas'));
 
 function TabLoading() {
   return (
@@ -41,6 +42,7 @@ export default function Administracao() {
           { id: 'calendario', label: 'Calendário', description: 'Ano letivo e bimestres', icon: CalendarDays },
         ]
       : []),
+    ...(seesAllSchools ? [{ id: 'pedagogia', label: 'Config. Pedagógicas', description: 'Etapas, modalidades e séries', icon: SlidersHorizontal }] : []),
     ...(seesAllSchools ? [{ id: 'feriados', label: 'Feriados', description: 'Datas da rede', icon: CalendarDays }] : []),
     ...(user?.role === 'ADMIN' ? [{ id: 'lgpd', label: 'LGPD', description: 'Privacidade e dados', icon: ShieldAlert }] : []),
   ];
@@ -131,6 +133,7 @@ export default function Administracao() {
             <Suspense fallback={<TabLoading />}>
               {isAdmin && activeTab === 'escolas' && <TabEscolas />}
               {user?.role === 'ADMIN' && activeTab === 'calendario' && <TabCalendario />}
+              {seesAllSchools && activeTab === 'pedagogia' && <TabConfiguracoesPedagogicas />}
               {seesAllSchools && activeTab === 'feriados' && <TabFeriados />}
               {user?.role === 'ADMIN' && activeTab === 'usuarios' && <TabUsuarios />}
               {user?.role === 'ADMIN' && activeTab === 'lgpd' && <TabLgpd />}
