@@ -140,3 +140,14 @@ export async function alterarStatusRedeEnsino(id: string, ativa: boolean): Promi
   }
   return data as RedeEnsino;
 }
+
+export async function excluirRedeEnsino(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('redes_ensino')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    throw new Error(translateSupabaseError(error));
+  }
+}

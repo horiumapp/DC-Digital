@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Globe2, Plus, Edit2, Power, ArrowRight } from 'lucide-react';
+import { Globe2, Plus, Edit2, Power, ArrowRight, Trash2, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/Toast';
-import { EmptyPanel, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
+import { EmptyPanel, Modal, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
 import ConfirmActionModal from '../../components/ConfirmActionModal';
 import {
   alterarStatusRedeEnsino,
   atualizarRedeEnsino,
   criarRedeEnsino,
+  excluirRedeEnsino,
   listarRedesEnsino,
   type RedeEnsino,
   type RedeEnsinoInput,
@@ -36,6 +37,11 @@ export default function TabRedes({ redeAtivaId, onSelecionarRede }: TabRedesProp
   const [editingId, setEditingId] = useState<string | null>(null);
   const [redeParaAlternar, setRedeParaAlternar] = useState<RedeEnsino | null>(null);
   const [alternandoStatus, setAlternandoStatus] = useState(false);
+  const [redeParaExcluir, setRedeParaExcluir] = useState<RedeEnsino | null>(null);
+  const [confirmNomeExclusao, setConfirmNomeExclusao] = useState('');
+  const [captchaDesafio, setCaptchaDesafio] = useState<{ a: number; b: number }>({ a: 2, b: 3 });
+  const [captchaResposta, setCaptchaResposta] = useState('');
+  const [excluindo, setExcluindo] = useState(false);
   const [form, setForm] = useState<RedeEnsinoInput>(EMPTY_FORM);
 
   const redesOrdenadas = useMemo(() => {
@@ -102,6 +108,43 @@ export default function TabRedes({ redeAtivaId, onSelecionarRede }: TabRedesProp
       showError(err instanceof Error ? err.message : 'Não foi possível alterar o status da rede.');
     } finally {
       setAlternandoStatus(false);
+    }
+  };
+
+  const abrirModalExclusao = (rede: RedeEnsino) => {
+    const a = Math.floor(Math.random() * 8) + 2;
+    const b = Math.floor(Math.random() * 8) + 2;
+    setCaptchaDesafio({ a, b });
+    setCaptchaResposta('');
+    setConfirmNomeExclusao('');
+    setRedeParaExcluir(rede);
+  };
+
+  const podeConfirmarExclusao =
+    Boolean(redeParaExcluir) &&
+    confirmNomeExclusao.trim().toUpperCase() === redeParaExcluir!.nome.trim().toUpperCase() &&
+    Number(captchaResposta.trim()) === captchaDesafio.a + captchaDesafio.b;
+
+  const handleConfirmExcluir = async () => {
+    if (!redeParaExcluir || !podeConfirmarExclusao) return;
+    setExcluindo(true);
+    try {
+      await excluirRedeEnsino(redeParaExcluir.id);
+      setRedes((prev) => prev.filter((r) => r.id !== redeParaExcluir.id));
+      if (editingId === redeParaExcluir.id) {
+        setEditingId(null);
+        setForm(EMPTY_FORM);
+      }
+      showSuccess(`Rede "${redeParaExcluir.nome}" excluída permanentemente.`);
+      setRedeParaExcluir(null);
+    } catch (err) {
+      showError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível excluir a rede. Verifique se há escolas, usuários ou professores vinculados.',
+      );
+    } finally {
+      setExcluindo(false);
     }
   };
 
@@ -267,6 +310,15 @@ export default function TabRedes({ redeAtivaId, onSelecionarRede }: TabRedesProp
                       >
                         <Edit2 className="h-4 w-4" />
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => abrirModalExclusao(rede)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-danger-soft)] hover:text-[var(--dd-danger)]"
+                        title="Excluir rede"
+                        aria-label={`Excluir rede ${rede.nome}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -296,6 +348,77 @@ export default function TabRedes({ redeAtivaId, onSelecionarRede }: TabRedesProp
         variant="warning"
         loading={alternandoStatus}
       />
+
+      <Modal
+        isOpen={Boolean(redeParaExcluir)}
+        onClose={() => !excluindo && setRedeParaExcluir(null)}
+        title="Excluir rede municipal"
+        icon={<AlertTriangle size={18} className="text-[var(--dd-danger)]" />}
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={excluindo}
+              onClick={() => setRedeParaExcluir(null)}
+              className="dd-btn-secondary"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={!podeConfirmarExclusao || excluindo}
+              onClick={() => void handleConfirmExcluir()}
+              className="dd-btn-primary bg-[var(--dd-danger)] hover:opacity-90 disabled:opacity-50"
+            >
+              {excluindo ? 'Excluindo...' : 'Excluir permanentemente'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="rounded-xl border border-[var(--dd-danger)]/30 bg-[var(--dd-danger-soft)] p-3 text-xs leading-relaxed text-[var(--dd-ink)]">
+            <strong>Atenção:</strong> esta ação é irreversível. A rede{' '}
+            <strong>{redeParaExcluir?.nome}</strong> só poderá ser excluída se não possuir escolas,
+            usuários, professores, calendários ou feriados vinculados.
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="confirm-nome-rede" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+              1. Digite exatamente o nome da rede: <strong>{redeParaExcluir?.nome}</strong>
+            </label>
+            <input
+              id="confirm-nome-rede"
+              type="text"
+              autoComplete="off"
+              value={confirmNomeExclusao}
+              onChange={(e) => setConfirmNomeExclusao(e.target.value)}
+              placeholder={redeParaExcluir?.nome || ''}
+              className="dd-input h-9 text-sm"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="confirm-captcha-rede" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+              2. Verificação de segurança: quanto é{' '}
+              <strong className="dd-tabular">
+                {captchaDesafio.a} + {captchaDesafio.b}
+              </strong>
+              ?
+            </label>
+            <input
+              id="confirm-captcha-rede"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={captchaResposta}
+              onChange={(e) => setCaptchaResposta(e.target.value.replace(/\D/g, ''))}
+              placeholder="Digite o resultado"
+              className="dd-input h-9 w-40 text-sm dd-tabular"
+            />
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
