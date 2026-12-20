@@ -1,6 +1,6 @@
 import { loadAcademicCalendar } from '../services/academicCalendar';
 import { carregarFeriados } from '../services/feriados';
-import { carregarCatalogosEnsino } from '../services/regrasEnsinoService';
+import { carregarCatalogosEnsino, limparCachePedagogicoDeOutrasRedes } from '../services/regrasEnsinoService';
 import { sincronizarAnosLetivos } from '../services/anoLetivoService';
 import { APP_CONFIG } from '../config/appConfig';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
@@ -181,14 +181,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return undefined;
         }),
         pingInternet(3000),
-        // Busca escola_id em paralelo — silencia erros de rede (offline)
-        Promise.resolve(
-          supabase
-            .from('usuarios')
-            .select('escola_id, cargo, rede_id')
-            .eq('id', authUser.id)
-            .maybeSingle()
-        ).catch(() => ({ data: null, error: null })),
+        // Busca escola_id/cargo/rede_id em paralelo com fallback seguro caso rede_id
+        // ainda não exista no banco (evita lockout em deploys graduais).
+        (async () => {
+          try {
+            const res = await supabase
+              .from('usuarios')
+              .select('escola_id, cargo, rede_id')
+              .eq('id', authUser.id)
+              .maybeSingle();
+            if (res.error && (res.error as { code?: string }).code === '42703') {
+              return await supabase
+                .from('usuarios')
+                .select('escola_id, cargo')
+                .eq('id', authUser.id)
+                .maybeSingle();
+            }
+            return res;
+          } catch {
+            return { data: null, error: null };
+          }
+        })(),
       ]);
       if (isCancelled()) return;
 
@@ -337,7 +350,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void Promise.allSettled([
         loadAcademicCalendar(escolaId),
         carregarFeriados(APP_CONFIG.YEAR),
-        carregarCatalogosEnsino(),
+        redeId ? limparCachePedagogicoDeOutrasRedes(redeId) : Promise.resolve(),
+        carregarCatalogosEnsino(redeId),
         sincronizarAnosLetivos(),
       ]);
 
