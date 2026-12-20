@@ -51,7 +51,7 @@ export interface EscolaOption {
   logo_url?: string;
 }
 
-export default function TabProfessores() {
+export default function TabProfessores({ redeId }: { redeId?: string } = {}) {
   const { user } = useAuth();
   const { showError, showWarning, showSuccess } = useToast();
   const [buscaProfessor, setBuscaProfessor] = useState('');
@@ -96,9 +96,10 @@ export default function TabProfessores() {
   };
 
   useEffect(() => {
+    setSelectedEscola(null);
     fetchInitialData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [redeId]);
 
   // Fase 2: Se o usuário é GESTOR ou SECRETARIO, auto-selecionar a escola dele
   useEffect(() => {
@@ -117,11 +118,15 @@ export default function TabProfessores() {
   };
 
   async function fetchEscolas() {
-    const { data, error } = await supabase
+    let query = supabase
       .from('escolas')
       .select('id, nome, logo_url')
       .eq('status', 'Ativa')
       .order('nome');
+    if (redeId) {
+      query = query.eq('rede_id', redeId);
+    }
+    const { data, error } = await query;
     
     // BUG-06 FIX: tratar erro silenciado anteriormente
     if (error) {

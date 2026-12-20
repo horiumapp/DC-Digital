@@ -45,7 +45,7 @@ function isUsuarioSemEscola(u: UsuarioRow) {
   return !u.escola_id || u.cargo === 'GESTOR_SEMEC' || u.cargo === 'ADMIN';
 }
 
-export default function TabUsuarios() {
+export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
   const { user: _user } = useAuth();
   const { showError, showSuccess } = useToast();
   const [cadastroAberto, setCadastroAberto] = useState(false);
@@ -64,17 +64,24 @@ export default function TabUsuarios() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: escData } = await supabase
+      let escQuery = supabase
         .from('escolas')
         .select('id, nome, logo_url')
         .eq('status', 'Ativa')
         .order('nome');
+      if (redeId) {
+        escQuery = escQuery.eq('rede_id', redeId);
+      }
+      const { data: escData } = await escQuery;
       if (escData) setEscolas(escData);
 
-      const usuQuery = supabase
+      let usuQuery = supabase
         .from('usuarios')
         .select('id, nome_completo, email, cargo, escola_id, criado_em')
         .order('id');
+      if (redeId) {
+        usuQuery = usuQuery.or(`rede_id.eq.${redeId},cargo.eq.ADMIN`);
+      }
 
       const { data: usuData } = await readAllRows<UsuarioRow>(usuQuery);
       if (usuData) {
@@ -87,9 +94,10 @@ export default function TabUsuarios() {
     } finally {
       setLoading(false);
     }
-  }, [showError]);
+  }, [showError, redeId]);
 
   useEffect(() => {
+    setSelecao(null);
     fetchData();
   }, [fetchData]);
 

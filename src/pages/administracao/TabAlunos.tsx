@@ -58,7 +58,7 @@ export interface TurmaItem {
   turno?: string;
 }
 
-export default function TabAlunos() {
+export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
   const { user } = useAuth();
   const { showError, showSuccess, showWarning } = useToast();
   const navigate = useNavigate();
@@ -80,9 +80,10 @@ export default function TabAlunos() {
   const [todasTurmas, setTodasTurmas] = useState<TurmaItem[]>([]);
 
   useEffect(() => {
+    setSelectedEscola(null);
     fetchInitialData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [redeId]);
 
   // Carregar turmas e alunos da escola selecionada sob demanda
   useEffect(() => {
@@ -123,11 +124,15 @@ export default function TabAlunos() {
   }
 
   async function fetchEscolas() {
-    const { data: escolasData, error } = await supabase
+    let query = supabase
       .from('escolas')
       .select('id, nome, logo_url')
       .eq('status', 'Ativa')
       .order('nome');
+    if (redeId) {
+      query = query.eq('rede_id', redeId);
+    }
+    const { data: escolasData, error } = await query;
 
     if (error) {
       console.error('Erro ao carregar escolas:', error);
