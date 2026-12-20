@@ -7,6 +7,7 @@
 import { offlineOwner } from './offlineIdentity';
 import { snapshotMutation, keepTransactionAlive, matchesMutation, type MutationRecord } from './syncProtocol';
 import { db, getOperationalTable, now, hashOperation, type QueueOperation, type QueueStatus, type SyncQueueItem } from '../lib/db';
+import { getBimestreNumero, getPeriodoInfoPorData } from '../utils/dateUtils';
 
 const MAX_RETRIES = 5;
 
@@ -35,14 +36,51 @@ export async function enqueue(
   // Bloqueio offline para turmas de anos letivos encerrados (somente leitura)
   const rawTurmaId = payload.turma_id ? String(payload.turma_id).split('||')[0] : '';
   if (rawTurmaId && table !== 'security_logs') {
-    const localTurma = await db.turmas.get(rawTurmaId).catch(() => undefined);
+    const localTurma = await db.turmas?.get?.(rawTurmaId).catch(() => undefined);
     if (localTurma?.ano_encerrado) {
       throw new Error('Ano letivo encerrado: registros em modo somente leitura.');
     }
     if (localTurma?.ano_letivo) {
-      const anoStatus = await db.anos_letivos.get(String(localTurma.ano_letivo)).catch(() => undefined);
+      const anoStatus = await db.anos_letivos?.get?.(String(localTurma.ano_letivo)).catch(() => undefined);
       if (anoStatus?.status === 'ENCERRADO') {
         throw new Error('Ano letivo encerrado: registros em modo somente leitura.');
+      }
+    }
+
+    // Bloqueio offline quando o período está fechado e não há reabertura temporária vigente
+    if (['frequencias', 'conteudos', 'anotacoes', 'avaliacoes', 'notas'].includes(table)) {
+      const localFechamentos = await db.fechamentos?.where?.('turma_id')?.equals(rawTurmaId)?.toArray().catch(() => []);
+      if (localFechamentos && localFechamentos.length > 0) {
+        const disc = payload.disciplina ? String(payload.disciplina) : '';
+        const refPeriodo = payload.bimestre ? String(payload.bimestre) : (payload.data ? String(payload.data) : '');
+        const infoData = refPeriodo && (refPeriodo.includes('-') || refPeriodo.includes('/'))
+          ? getPeriodoInfoPorData(refPeriodo)
+          : null;
+        const bimNum = refPeriodo ? getBimestreNumero(refPeriodo) : null;
+        const agoraMs = Date.now();
+
+        const bloqueio = localFechamentos.find((f) => {
+          if (f.status !== 'FECHADO') return false;
+          if (disc && f.disciplina && f.disciplina !== disc && !['TODAS', 'GERAL'].includes(f.disciplina.toUpperCase())) {
+            return false;
+          }
+          if (refPeriodo) {
+            const fNum = getBimestreNumero(f.bimestre);
+            const matchDireto = f.bimestre === refPeriodo || (infoData && (f.bimestre === infoData.id || f.bimestre === infoData.nome));
+            const matchNum = bimNum !== null && fNum !== null && bimNum === fNum;
+            if (!matchDireto && !matchNum) return false;
+          }
+          const reaberturaAtiva = Boolean(f.reaberto_ate && new Date(f.reaberto_ate).getTime() > agoraMs);
+          return !reaberturaAtiva;
+        });
+
+        if (bloqueio) {
+          throw new Error(
+            bloqueio.reaberto_ate
+              ? 'Prazo de reabertura temporária expirado. Sincronize com a rede ou solicite uma nova reabertura à gestão.'
+              : 'Período fechado pela secretaria. Sincronize ou solicite reabertura antes de editar.'
+          );
+        }
       }
     }
   }

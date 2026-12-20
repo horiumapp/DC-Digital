@@ -698,7 +698,7 @@ export async function fetchDisciplinasDaTurma(turmaId: string | number): Promise
 export async function fetchFechamentosRaw(
   turmaId: string | number,
   disciplina?: string
-): Promise<{ id?: string; bimestre: string; status: string; disciplina: string; created_at?: string; usuario_fechamento_id?: string }[]> {
+): Promise<{ id?: string; bimestre: string; status: string; disciplina: string; created_at?: string; usuario_fechamento_id?: string; reaberto_ate?: string | null }[]> {
   const tid = getTid(turmaId);
   const requestOwner = offlineOwner();
   try {
@@ -707,6 +707,7 @@ export async function fetchFechamentosRaw(
     assertReadOwner(requestOwner);
     await OfflineStorage.cacheFechamentos(tid,disciplina || 'TODAS',raw.map(f => ({
       turma_id:tid,disciplina:f.disciplina,bimestre:f.bimestre,serverRevision:f.sync_revision,
+      reaberto_ate: f.reaberto_ate ?? null,
       status:f.status==='FECHADO' ? 'FECHADO' as const : 'ABERTO' as const,
     })));
     return raw;
@@ -722,7 +723,8 @@ export async function fetchFechamentosRaw(
       status: f.status,
       disciplina: f.disciplina,
       created_at: f.createdAt,
-      usuario_fechamento_id: f.usuario_fechamento_id
+      usuario_fechamento_id: f.usuario_fechamento_id,
+      reaberto_ate: f.reaberto_ate ?? null,
     }));
   }
 }
@@ -730,6 +732,7 @@ export async function fetchFechamentosRaw(
 export async function fetchFechamentos(turmaId: string | number, disciplina?: string): Promise<Record<string, boolean>> {
   const tid = getTid(turmaId);
   const requestOwner = offlineOwner();
+  const agoraMs = Date.now();
   try {
     if (!_isOnline || await hasPendingMutation('fechamentos', tid, disciplina)) throw new Error('Leitura local com alterações pendentes');
     const rawRecords = await hidePendingDeletes('fechamentos', await TurmaService.fetchFechamentosRaw(turmaId, disciplina), f => ({...f,turma_id:tid}));
@@ -739,6 +742,7 @@ export async function fetchFechamentos(turmaId: string | number, disciplina?: st
         turma_id: tid,
         disciplina: f.disciplina || disciplina || 'GERAL',
         bimestre: f.bimestre,
+        reaberto_ate: f.reaberto_ate ?? null,
         serverRevision: f.sync_revision,
         status: (f.status === 'FECHADO' ? 'FECHADO' : 'ABERTO') as 'FECHADO' | 'ABERTO',
       }));
@@ -748,7 +752,8 @@ export async function fetchFechamentos(turmaId: string | number, disciplina?: st
     
     const map: Record<string, boolean> = {};
     rawRecords.forEach(f => {
-      const isFechado = f.status === 'FECHADO';
+      const reaberturaAtiva = Boolean(f.reaberto_ate && new Date(f.reaberto_ate).getTime() > agoraMs);
+      const isFechado = f.status === 'FECHADO' && !reaberturaAtiva;
       if (isFechado) {
         map[f.bimestre] = true;
         const match = f.bimestre.match(/^[1-4]/);
@@ -768,7 +773,8 @@ export async function fetchFechamentos(turmaId: string | number, disciplina?: st
       : local;
       
     filtered.forEach(f => {
-      const isFechado = f.status === 'FECHADO';
+      const reaberturaAtiva = Boolean(f.reaberto_ate && new Date(f.reaberto_ate).getTime() > agoraMs);
+      const isFechado = f.status === 'FECHADO' && !reaberturaAtiva;
       if (isFechado) {
         map[f.bimestre] = true;
         const match = f.bimestre.match(/^[1-4]/);

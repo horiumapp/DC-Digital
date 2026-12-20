@@ -11,6 +11,7 @@ import { getBimestreNumero } from '../utils/dateUtils';
 import { classeElipseNota, corNota, limitePontosBimestre } from '../utils/corNota';
 import { getEscolaLogo, LOGO_PADRAO_SEMED } from '../utils/escolaUtils';
 import { Modal, StatusBadge } from '../components/ui/UIPrimitives';
+import { SolicitacoesReaberturaPanel } from '../components/SolicitacoesReaberturaPanel';
 
 export default function AparataDetalhes() {
   const { turmaAtiva, alunos, avaliacoes, lancamentos, fechamentos, salvarFechamento } = useTurma();
@@ -303,6 +304,7 @@ export default function AparataDetalhes() {
 
   const canReabrir =
     _user?.role === 'ADMIN' ||
+    _user?.role === 'GESTOR_SEMEC' ||
     ((_user?.role === 'GESTOR' || _user?.role === 'SECRETARIO') &&
       Boolean(_user?.escola_id && turmaAtiva?.escola_id && _user.escola_id === turmaAtiva.escola_id));
 
@@ -371,6 +373,19 @@ export default function AparataDetalhes() {
                 )}
               </div>
             </div>
+
+            {turmaAtiva && (
+              <div className="mb-4">
+                <SolicitacoesReaberturaPanel
+                  turmaId={turmaAtiva.id.toString().split('||')[0]}
+                  disciplina={componenteAtivo}
+                  periodo={bimestreInfo.id}
+                  isFechado={isAparataFechada}
+                  canGerenciar={canReabrir}
+                  userId={_user?.id}
+                />
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>

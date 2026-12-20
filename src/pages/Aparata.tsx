@@ -7,6 +7,8 @@ import { useToast } from '../components/common/Toast';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
 import { APP_CONFIG, getBimestreAtual } from '../config/appConfig';
 import { AlertBanner, EmptyPanel, Modal, Skeleton, StatusBadge } from '../components/ui/UIPrimitives';
+import { SolicitacoesReaberturaPanel } from '../components/SolicitacoesReaberturaPanel';
+import { isReaberturaAtiva } from '../services/reaberturaService';
 
 const PERIODOS = [
   { value: '1. BIMESTRE', label: '1. BIMESTRE' },
@@ -74,16 +76,29 @@ export default function Aparata() {
     carregarDadosTurma();
   }, [carregarDadosTurma]);
 
-  // Permissão de reabertura (ADMIN da rede ou GESTOR/SECRETARIO da mesma escola)
+  // Permissão de reabertura (ADMIN/GESTOR_SEMEC da rede ou GESTOR/SECRETARIO da mesma escola)
   const canReabrir =
     user?.role === 'ADMIN' ||
+    user?.role === 'GESTOR_SEMEC' ||
     ((user?.role === 'GESTOR' || user?.role === 'SECRETARIO') &&
       Boolean(user?.escola_id && turmaAtiva?.escola_id && user.escola_id === turmaAtiva.escola_id));
 
   // Fechamentos do período selecionado
   const fechamentosDoPeriodo = useMemo(() => {
-    return fechamentosRaw.filter(f => f.bimestre === periodoSelecionado && f.status === 'FECHADO');
+    return fechamentosRaw.filter(
+      f => f.bimestre === periodoSelecionado && f.status === 'FECHADO' && !isReaberturaAtiva((f as { reaberto_ate?: string | null }).reaberto_ate)
+    );
   }, [fechamentosRaw, periodoSelecionado]);
+
+  const reabertoAteSelecionado = useMemo(() => {
+    const match = fechamentosRaw.find(
+      (f) =>
+        f.bimestre === periodoSelecionado &&
+        (disciplinaAlvo === 'TODAS' || f.disciplina === disciplinaAlvo) &&
+        isReaberturaAtiva((f as { reaberto_ate?: string | null }).reaberto_ate)
+    ) as { reaberto_ate?: string | null } | undefined;
+    return match?.reaberto_ate ?? null;
+  }, [fechamentosRaw, periodoSelecionado, disciplinaAlvo]);
 
   const disciplinasFechadasNoPeriodo = useMemo(() => {
     return fechamentosDoPeriodo.map(f => f.disciplina);
@@ -344,6 +359,20 @@ export default function Aparata() {
                       Reabrir aparata
                     </button>
                   )}
+                </div>
+
+                <div className="mb-4">
+                  <SolicitacoesReaberturaPanel
+                    turmaId={rawTurmaId}
+                    disciplina={disciplinaAlvo}
+                    periodo={periodoSelecionado}
+                    isFechado={isDisciplinaSelecionadaFechada}
+                    reabertoAteAtual={reabertoAteSelecionado}
+                    canGerenciar={canReabrir}
+                    userId={user?.id}
+                    onUpdated={() => { void carregarDadosTurma(); }}
+                    onNotify={{ showSuccess, showError }}
+                  />
                 </div>
 
                 <div className="dd-table-wrap">

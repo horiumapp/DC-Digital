@@ -520,7 +520,7 @@ export default function ViradaAnoLetivo() {
         }
         confirmLabel="Confirmar encerramento e virada"
         variant="warning"
-        isLoading={executando}
+        loading={executando}
       />
     </div>
   );
