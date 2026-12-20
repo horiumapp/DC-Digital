@@ -46,6 +46,7 @@ export interface User {
   role: UserRole;
   title: string;
   escola_id?: string; // ID da escola vinculada (para GESTOR/SECRETARIO)
+  rede_id?: string | null; // ID da rede municipal vinculada (multi-tenant)
   /** Escola escolhida pelo professor nesta sessão, entre as lotações. */
   escolaAtivaId?: string;
   escolaAtivaNome?: string;
@@ -164,6 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // NUNCA usar role do cache IndexedDB — ele pode ser manipulado via DevTools.
       let role: UserRole = (authUser.app_metadata?.role as UserRole);
       let escolaId: string | undefined;
+      let redeId: string | null | undefined;
       let name = metadata?.full_name || authUser.email?.split('@')[0] || 'Usuário';
 
       // FIX M2: Executar ping e leitura de cache em PARALELO para eliminar o
@@ -183,7 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         Promise.resolve(
           supabase
             .from('usuarios')
-            .select('escola_id, cargo')
+            .select('escola_id, cargo, rede_id')
             .eq('id', authUser.id)
             .maybeSingle()
         ).catch(() => ({ data: null, error: null })),
@@ -205,6 +207,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           role = userDataResult.data.cargo as UserRole;
           if (userDataResult.data.escola_id) {
             escolaId = userDataResult.data.escola_id;
+          }
+          if ('rede_id' in userDataResult.data) {
+            redeId = (userDataResult.data as { rede_id?: string | null }).rede_id ?? null;
           }
         }
       } else if (userDataResult?.data?.cargo) {
@@ -248,6 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: role,
         title: role,
         escola_id: escolaId,
+        rede_id: redeId,
         escolaAtivaId: sessaoLotacao?.escolaId,
         escolaAtivaNome: lotacaoAtiva?.escolas?.nome,
         escolaAtivaTurno: sessaoLotacao?.turno,
