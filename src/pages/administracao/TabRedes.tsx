@@ -33,6 +33,13 @@ export default function TabRedes() {
   const [alternandoStatus, setAlternandoStatus] = useState(false);
   const [form, setForm] = useState<RedeEnsinoInput>(EMPTY_FORM);
 
+  const redesOrdenadas = useMemo(() => {
+    return [...redes].sort((a, b) => {
+      if (a.ativa !== b.ativa) return a.ativa ? -1 : 1;
+      return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' });
+    });
+  }, [redes]);
+
   useEffect(() => {
     let cancelled = false;
     async function carregar() {
@@ -49,14 +56,7 @@ export default function TabRedes() {
       }
     }
     void carregar();
-    const redesOrdenadas = useMemo(() => {
-    return [...redes].sort((a, b) => {
-      if (a.ativa !== b.ativa) return a.ativa ? -1 : 1;
-      return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' });
-    });
-  }, [redes]);
-
-  return () => {
+    return () => {
       cancelled = true;
     };
   }, [showError]);
@@ -111,13 +111,6 @@ export default function TabRedes() {
       ativa: rede.ativa,
     });
   };
-
-  const redesOrdenadas = useMemo(() => {
-    return [...redes].sort((a, b) => {
-      if (a.ativa !== b.ativa) return a.ativa ? -1 : 1;
-      return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' });
-    });
-  }, [redes]);
 
   return (
     <div className="flex flex-col gap-5">
