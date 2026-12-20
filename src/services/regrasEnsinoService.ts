@@ -28,9 +28,39 @@ export async function carregarCatalogosEnsino(redeId?: string | null): Promise<C
       }
 
       const [etapasRes, modalidadesRes, regrasRes] = await Promise.all([
-        supabase.from('etapas_ensino').select('id, nome, ordem, ativa, descricao, etapa_pai_id').eq('ativa', true).order('ordem'),
-        supabase.from('modalidades_ensino').select('id, nome, ordem, ativa, descricao').eq('ativa', true).order('ordem'),
-        regrasQuery,
+        (async () => {
+          const res = await supabase
+            .from('etapas_ensino')
+            .select('id, nome, ordem, ativa, descricao, etapa_pai_id')
+            .eq('ativa', true)
+            .order('ordem');
+          if (res.error && (res.error as { code?: string }).code === '42703') {
+            return supabase.from('etapas_ensino').select('id, nome, ordem, ativa').eq('ativa', true).order('ordem');
+          }
+          return res;
+        })(),
+        (async () => {
+          const res = await supabase
+            .from('modalidades_ensino')
+            .select('id, nome, ordem, ativa, descricao')
+            .eq('ativa', true)
+            .order('ordem');
+          if (res.error && (res.error as { code?: string }).code === '42703') {
+            return supabase.from('modalidades_ensino').select('id, nome, ativa').eq('ativa', true).order('nome');
+          }
+          return res;
+        })(),
+        (async () => {
+          const res = await regrasQuery;
+          if (res.error && (res.error as { code?: string }).code === '42703') {
+            return supabase
+              .from('regras_avaliacao')
+              .select(
+                'id, etapa_id, modalidade_id, tipo_periodo, tipo_avaliacao, limites_periodo, media_aprovacao, frequencia_minima, permite_retencao, permite_recuperacao',
+              );
+          }
+          return res;
+        })(),
       ]);
 
       const etapas = !etapasRes.error && Array.isArray(etapasRes.data) && etapasRes.data.length > 0
