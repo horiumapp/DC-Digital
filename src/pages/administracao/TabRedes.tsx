@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Globe2, Plus, Edit2, Power } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/Toast';
@@ -49,7 +49,14 @@ export default function TabRedes() {
       }
     }
     void carregar();
-    return () => {
+    const redesOrdenadas = useMemo(() => {
+    return [...redes].sort((a, b) => {
+      if (a.ativa !== b.ativa) return a.ativa ? -1 : 1;
+      return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' });
+    });
+  }, [redes]);
+
+  return () => {
       cancelled = true;
     };
   }, [showError]);
@@ -104,6 +111,13 @@ export default function TabRedes() {
       ativa: rede.ativa,
     });
   };
+
+  const redesOrdenadas = useMemo(() => {
+    return [...redes].sort((a, b) => {
+      if (a.ativa !== b.ativa) return a.ativa ? -1 : 1;
+      return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' });
+    });
+  }, [redes]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -201,7 +215,7 @@ export default function TabRedes() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--dd-border)]">
-              {redes.map((rede) => (
+              {redesOrdenadas.map((rede) => (
                 <tr key={rede.id}>
                   <td className="px-4 py-3 font-medium text-[var(--dd-ink)]">{rede.nome}</td>
                   <td className="px-4 py-3 text-[var(--dd-ink-muted)]">
