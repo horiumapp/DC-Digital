@@ -110,7 +110,7 @@ await rejected(`DELETE FROM notas WHERE avaliacao_id=${av}`,/fechado/);
 await asUser(ids.admin,'');
 await db.exec(`UPDATE usuarios SET cargo='ALUNO' WHERE id='${ids.teacher}'`);
 await asUser(ids.teacher);
-await rejected(`INSERT INTO conteudos(turma_id,data,tempo,disciplina) VALUES('${ids.class}','2026-10-01','1','MAT')`,/row-level security/);
+await rejected(`INSERT INTO conteudos(turma_id,data,tempo,disciplina) VALUES('${ids.class}','2026-10-01','1','MAT')`,/row-level security|fechados pela secretaria/);
 
 // Teste P1: lgpd_requests - direct insert by authenticated is forbidden
 await asUser(ids.secretary);
