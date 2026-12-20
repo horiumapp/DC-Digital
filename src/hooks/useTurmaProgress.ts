@@ -4,6 +4,7 @@ import { APP_CONFIG, PeriodoLetivo } from '../config/appConfig';
 import { getBimestrePorData, formatarDataParaISO } from '../utils/dateUtils';
 import { parentIdVinculado } from '../utils/avaliacaoUtils';
 import { contarFeriados, mapaFeriados } from '../services/feriados';
+import { listarAlunosEmRecuperacao } from '../utils/recuperacaoPeriodo';
 
 // Interfazes para as dependências e retornos
 interface ProgressStats {
@@ -156,9 +157,16 @@ export function useTurmaProgress(
       : Math.min(100, Math.round((somaPontosCadastrados / META_PONTUACAO_BIMESTRE) * 100));
 
     // --- NOTAS (Progresso de Lançamento de Notas proporcional à meta de pontos do bimestre) ---
+    // Na Recuperação, apenas os estudantes elegíveis (< 50,00 pts) devem ter nota lançada.
+    const alunosParaNotas = isRecuperacao
+      ? (() => {
+          const elegiveis = listarAlunosEmRecuperacao(alunos, avaliacoes, activeTurmaId);
+          return elegiveis.length > 0 ? elegiveis : alunos;
+        })()
+      : alunos;
     let somaPontosComNotaLancada = 0;
 
-    if (avaliacoesPrincipais.length > 0 && alunos.length > 0) {
+    if (avaliacoesPrincipais.length > 0 && alunosParaNotas.length > 0) {
       avaliacoesPrincipais.forEach(av => {
         const valMax = Number(av.valorMaximo ?? 10);
         const val = isNaN(valMax) ? 10 : valMax;
@@ -167,7 +175,7 @@ export function useTurmaProgress(
         const subAvs2CH = avaliacoes.filter(a => String(a.parent_id) === String(av.id) && a.tipo?.includes('2CH'));
 
         let alunosComNota = 0;
-        alunos.forEach(aluno => {
+        alunosParaNotas.forEach(aluno => {
           const notaPrincipal = aluno.notas ? (aluno.notas[av.id] ?? aluno.notas[String(av.id)]) : null;
           const temNotaPrincipal = notaPrincipal !== undefined && notaPrincipal !== null && String(notaPrincipal).trim() !== '';
 
@@ -185,7 +193,7 @@ export function useTurmaProgress(
           }
         });
 
-        const proporcaoAlunosComNota = alunosComNota / alunos.length;
+        const proporcaoAlunosComNota = alunosComNota / alunosParaNotas.length;
         somaPontosComNotaLancada += val * proporcaoAlunosComNota;
       });
     }
