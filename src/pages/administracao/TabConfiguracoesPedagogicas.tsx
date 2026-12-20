@@ -215,6 +215,9 @@ export default function TabConfiguracoesPedagogicas({ redeIdInicial }: TabConfig
       e.id.toLowerCase().includes(termo),
   );
 
+  const etapasPrincipais = etapasFiltradas.filter((e) => !e.etapa_pai_id);
+  const etapasLegadas = etapasFiltradas.filter((e) => Boolean(e.etapa_pai_id));
+
   const modalidadesFiltradas = catalogos.modalidades.filter(
     (m) =>
       !termo ||
@@ -391,44 +394,90 @@ export default function TabConfiguracoesPedagogicas({ redeIdInicial }: TabConfig
             description="Ajuste o filtro de busca para localizar uma etapa de ensino."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {etapasFiltradas.map((etapa) => {
-              const vinculo = etapasHabilitadasMap.get(etapa.id);
-              const habilitada = vinculo ? vinculo.habilitada : false;
-              const isSaving = savingId === etapa.id;
-              return (
-                <div key={etapa.id} className="dd-card flex flex-col justify-between gap-3 p-4">
-                  <div className="space-y-1.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-sm font-semibold text-[var(--dd-ink)]">{etapa.nome}</h4>
-                      <StatusBadge tone={habilitada ? 'success' : 'neutral'}>
-                        {redeSelecionadaId ? (habilitada ? 'Habilitada' : 'Não habilitada') : 'Catálogo'}
-                      </StatusBadge>
-                    </div>
-                    <p className="font-mono text-[11px] text-[var(--dd-ink-subtle)]">{etapa.id}</p>
-                    {etapa.etapa_pai_id && (
-                      <p className="text-[11px] text-[var(--dd-ink-muted)]">
-                        Subdivisão de: <strong>{etapaNomeMap.get(etapa.etapa_pai_id) || etapa.etapa_pai_id}</strong>
-                      </p>
-                    )}
-                    {etapa.descricao && (
-                      <p className="text-xs text-[var(--dd-ink-muted)]">{etapa.descricao}</p>
-                    )}
-                  </div>
+          <div className="space-y-6">
+            {etapasPrincipais.length > 0 && (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {etapasPrincipais.map((etapa) => {
+                  const vinculo = etapasHabilitadasMap.get(etapa.id);
+                  const habilitada = vinculo ? vinculo.habilitada : false;
+                  const isSaving = savingId === etapa.id;
+                  return (
+                    <div key={etapa.id} className="dd-card flex flex-col justify-between gap-3 p-4">
+                      <div className="space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-sm font-semibold text-[var(--dd-ink)]">{etapa.nome}</h4>
+                          <StatusBadge tone={habilitada ? 'success' : 'neutral'}>
+                            {redeSelecionadaId ? (habilitada ? 'Habilitada' : 'Não habilitada') : 'Catálogo'}
+                          </StatusBadge>
+                        </div>
+                        <p className="font-mono text-[11px] text-[var(--dd-ink-subtle)]">{etapa.id}</p>
+                        {etapa.descricao && (
+                          <p className="text-xs text-[var(--dd-ink-muted)]">{etapa.descricao}</p>
+                        )}
+                      </div>
 
-                  {redeSelecionadaId && (
-                    <button
-                      type="button"
-                      disabled={isSaving}
-                      onClick={() => void handleToggleEtapaRede(etapa.id, etapa.ordem, habilitada)}
-                      className={habilitada ? 'dd-btn-secondary h-8 w-full text-xs' : 'dd-btn-primary h-8 w-full text-xs'}
-                    >
-                      {isSaving ? 'Salvando...' : habilitada ? 'Desabilitar na rede' : 'Habilitar na rede'}
-                    </button>
-                  )}
+                      {redeSelecionadaId && (
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => void handleToggleEtapaRede(etapa.id, etapa.ordem, habilitada)}
+                          className={habilitada ? 'dd-btn-secondary h-8 w-full text-xs' : 'dd-btn-primary h-8 w-full text-xs'}
+                        >
+                          {isSaving ? 'Salvando...' : habilitada ? 'Desabilitar na rede' : 'Habilitar na rede'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {etapasLegadas.length > 0 && (
+              <details className="rounded-2xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-4">
+                <summary className="cursor-pointer select-none text-xs font-semibold text-[var(--dd-ink-muted)]">
+                  Subdivisões legadas — compatibilidade com turmas antigas ({etapasLegadas.length})
+                </summary>
+                <p className="mt-1.5 mb-3 text-xs text-[var(--dd-ink-subtle)]">
+                  Mantidas apenas para preservar vínculos históricos. Para novas configurações, utilize as etapas oficiais acima e gerencie Creche, Pré-escola, Anos Iniciais e Anos Finais na aba <strong>Fases de Ensino</strong>.
+                </p>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                  {etapasLegadas.map((etapa) => {
+                    const vinculo = etapasHabilitadasMap.get(etapa.id);
+                    const habilitada = vinculo ? vinculo.habilitada : false;
+                    const isSaving = savingId === etapa.id;
+                    return (
+                      <div key={etapa.id} className="dd-card flex flex-col justify-between gap-3 p-4">
+                        <div className="space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="text-sm font-semibold text-[var(--dd-ink)]">{etapa.nome}</h4>
+                            <StatusBadge tone={habilitada ? 'success' : 'neutral'}>
+                              {redeSelecionadaId ? (habilitada ? 'Habilitada' : 'Não habilitada') : 'Legado'}
+                            </StatusBadge>
+                          </div>
+                          <p className="font-mono text-[11px] text-[var(--dd-ink-subtle)]">{etapa.id}</p>
+                          {etapa.etapa_pai_id && (
+                            <p className="text-[11px] text-[var(--dd-ink-muted)]">
+                              Subdivisão de: <strong>{etapaNomeMap.get(etapa.etapa_pai_id) || etapa.etapa_pai_id}</strong>
+                            </p>
+                          )}
+                        </div>
+
+                        {redeSelecionadaId && (
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => void handleToggleEtapaRede(etapa.id, etapa.ordem, habilitada)}
+                            className={habilitada ? 'dd-btn-secondary h-8 w-full text-xs' : 'dd-btn-primary h-8 w-full text-xs'}
+                          >
+                            {isSaving ? 'Salvando...' : habilitada ? 'Desabilitar na rede' : 'Habilitar na rede'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              </details>
+            )}
           </div>
         )
       ) : subTab === 'modalidades' ? (
