@@ -22,8 +22,9 @@ export default function AparataDetalhes() {
   const disciplinaQuery = searchParams.get('disciplina');
   const componenteAtivo = disciplinaQuery || turmaAtiva?.componente || 'POLIVALENTE';
   
-  const bimestres = APP_CONFIG.PERIODOS.filter(p => p.id.includes('BIMESTRE'));
+  const bimestres = APP_CONFIG.PERIODOS.filter(p => p.id.includes('BIMESTRE') || p.id.toUpperCase().includes('RECUPERA'));
   const bimestreInfo = bimestres.find(b => b.id === periodoQuery) || getBimestreAtual() || bimestres[0];
+  const isPeriodoRecuperacao = bimestreInfo.id.toUpperCase().includes('RECUPERA');
 
   const [search, setSearch] = useState('');
   const [faltasMap, setFaltasMap] = useState<Record<string, number>>({});
@@ -164,21 +165,30 @@ export default function AparataDetalhes() {
     return uniq.size;
   }, [lancamentos]);
 
-  // Quantidade real de avaliações feitas no bimestre para o componente
+  // Quantidade real de avaliações feitas no período para o componente
   const targetBimestreNum = useMemo(() => {
+    if (isPeriodoRecuperacao) return null;
     return getBimestreNumero(bimestreInfo.id) ?? getBimestreNumero(bimestreInfo.nome) ?? getBimestreNumero(bimestreInfo.label) ?? 1;
-  }, [bimestreInfo]);
+  }, [bimestreInfo, isPeriodoRecuperacao]);
 
   const principalAvs = useMemo(() => {
     const lista = avaliacoesComponente && avaliacoesComponente.length > 0 ? avaliacoesComponente : avaliacoes;
     return (lista || []).filter(a => {
-      // Excluir 2ª chamada e recuperação
+      // Excluir 2ª chamada e sub-avaliações
       if (a.parent_id) return false;
-      if (a.tipo && (a.tipo.startsWith('RP') || a.tipo.includes('CH') || a.tipo.toLowerCase().includes('recupera') || a.tipo.toLowerCase().includes('chamada'))) {
+      if (!isPeriodoRecuperacao && a.tipo && (a.tipo.startsWith('RP') || a.tipo.includes('CH') || a.tipo.toLowerCase().includes('recupera') || a.tipo.toLowerCase().includes('chamada'))) {
         return false;
       }
       // Filtrar pelo componente ativo se aplicável
       if (a.disciplina && componenteAtivo && a.disciplina !== componenteAtivo && componenteAtivo !== 'POLIVALENTE') {
+        return false;
+      }
+      if (isPeriodoRecuperacao) {
+        const bimUpper = (a.bimestre || '').toUpperCase();
+        if (bimUpper.includes('RECUPERA')) return true;
+        if (a.data && bimestreInfo.dataInicio && bimestreInfo.dataFim) {
+          return a.data >= bimestreInfo.dataInicio && a.data <= bimestreInfo.dataFim;
+        }
         return false;
       }
       // Filtrar pelo bimestre da aparata
@@ -191,7 +201,7 @@ export default function AparataDetalhes() {
       }
       return true;
     });
-  }, [avaliacoesComponente, avaliacoes, componenteAtivo, targetBimestreNum, bimestreInfo]);
+  }, [avaliacoesComponente, avaliacoes, componenteAtivo, targetBimestreNum, bimestreInfo, isPeriodoRecuperacao]);
 
   const avsFeitas = principalAvs.length;
 
