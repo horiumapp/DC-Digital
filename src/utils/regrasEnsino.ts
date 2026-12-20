@@ -9,12 +9,35 @@ export interface EtapaEnsino {
   nome: string;
   ordem: number;
   ativa: boolean;
+  descricao?: string | null;
+  etapa_pai_id?: string | null;
+}
+
+export interface FaseEnsino {
+  id: string;
+  etapa_id: string;
+  nome: string;
+  codigo_legado?: string | null;
+  ordem: number;
+  ativa: boolean;
+}
+
+export interface SerieAno {
+  id: string;
+  etapa_id: string;
+  fase_id: string;
+  nome: string;
+  sigla?: string | null;
+  ordem: number;
+  ativa: boolean;
 }
 
 export interface ModalidadeEnsino {
   id: string;
   nome: string;
   ativa: boolean;
+  ordem?: number;
+  descricao?: string | null;
 }
 
 export interface RegraAvaliacao {
@@ -42,18 +65,59 @@ export interface TurmaRegraInput {
 }
 
 export const ETAPAS_PADRAO_FALLBACK: EtapaEnsino[] = [
-  { id: 'CRECHE', nome: 'Creche', ordem: 1, ativa: true },
-  { id: 'PRE_ESCOLA', nome: 'Pré-escola', ordem: 2, ativa: true },
-  { id: 'FUNDAMENTAL_I', nome: 'Fundamental Anos Iniciais (1° ao 5° ANO)', ordem: 3, ativa: true },
-  { id: 'FUNDAMENTAL_II', nome: 'Fundamental Anos Finais (6° ao 9° ANO)', ordem: 4, ativa: true },
+  { id: 'EDUCACAO_INFANTIL', nome: 'Educação Infantil', ordem: 0, ativa: true },
+  { id: 'CRECHE', nome: 'Creche', ordem: 1, ativa: true, etapa_pai_id: 'EDUCACAO_INFANTIL' },
+  { id: 'PRE_ESCOLA', nome: 'Pré-escola', ordem: 2, ativa: true, etapa_pai_id: 'EDUCACAO_INFANTIL' },
+  { id: 'FUNDAMENTAL_I', nome: 'Fundamental Anos Iniciais (1° ao 5° ANO)', ordem: 3, ativa: true, etapa_pai_id: 'ENSINO_FUNDAMENTAL' },
+  { id: 'FUNDAMENTAL_II', nome: 'Fundamental Anos Finais (6° ao 9° ANO)', ordem: 4, ativa: true, etapa_pai_id: 'ENSINO_FUNDAMENTAL' },
   { id: 'MEDIO', nome: 'Ensino Médio', ordem: 5, ativa: true },
+  { id: 'ENSINO_FUNDAMENTAL', nome: 'Ensino Fundamental', ordem: 10, ativa: true },
+  { id: 'EJA_ETAPA', nome: 'Educação de Jovens e Adultos (EJA)', ordem: 20, ativa: true },
+];
+
+export const FASES_PADRAO_FALLBACK: FaseEnsino[] = [
+  { id: 'FASE_CRECHE', etapa_id: 'EDUCACAO_INFANTIL', nome: 'Creche', codigo_legado: 'CRECHE', ordem: 1, ativa: true },
+  { id: 'FASE_PRE_ESCOLA', etapa_id: 'EDUCACAO_INFANTIL', nome: 'Pré-escola', codigo_legado: 'PRE_ESCOLA', ordem: 2, ativa: true },
+  { id: 'FASE_FUND_INICIAIS', etapa_id: 'ENSINO_FUNDAMENTAL', nome: 'Anos Iniciais', codigo_legado: 'FUNDAMENTAL_I', ordem: 3, ativa: true },
+  { id: 'FASE_FUND_FINAIS', etapa_id: 'ENSINO_FUNDAMENTAL', nome: 'Anos Finais', codigo_legado: 'FUNDAMENTAL_II', ordem: 4, ativa: true },
+  { id: 'FASE_MEDIO', etapa_id: 'MEDIO', nome: 'Ensino Médio', codigo_legado: 'MEDIO', ordem: 5, ativa: true },
+  { id: 'FASE_EJA_SEGMENTO_I', etapa_id: 'EJA_ETAPA', nome: '1º Segmento (Anos Iniciais)', ordem: 6, ativa: true },
+  { id: 'FASE_EJA_SEGMENTO_II', etapa_id: 'EJA_ETAPA', nome: '2º Segmento (Anos Finais)', ordem: 7, ativa: true },
+];
+
+export const SERIES_PADRAO_FALLBACK: SerieAno[] = [
+  { id: 'BERCARIO', etapa_id: 'EDUCACAO_INFANTIL', fase_id: 'FASE_CRECHE', nome: 'Berçário', sigla: 'BER', ordem: 1, ativa: true },
+  { id: 'MATERNAL_I', etapa_id: 'EDUCACAO_INFANTIL', fase_id: 'FASE_CRECHE', nome: 'Maternal I', sigla: 'MAT I', ordem: 2, ativa: true },
+  { id: 'MATERNAL_II', etapa_id: 'EDUCACAO_INFANTIL', fase_id: 'FASE_CRECHE', nome: 'Maternal II', sigla: 'MAT II', ordem: 3, ativa: true },
+  { id: 'PRE_I', etapa_id: 'EDUCACAO_INFANTIL', fase_id: 'FASE_PRE_ESCOLA', nome: 'Pré I', sigla: 'PRÉ I', ordem: 4, ativa: true },
+  { id: 'PRE_II', etapa_id: 'EDUCACAO_INFANTIL', fase_id: 'FASE_PRE_ESCOLA', nome: 'Pré II', sigla: 'PRÉ II', ordem: 5, ativa: true },
+  { id: 'FUND_1', etapa_id: 'ENSINO_FUNDAMENTAL', fase_id: 'FASE_FUND_INICIAIS', nome: '1º ano', sigla: '1º ANO', ordem: 10, ativa: true },
+  { id: 'FUND_2', etapa_id: 'ENSINO_FUNDAMENTAL', fase_id: 'FASE_FUND_INICIAIS', nome: '2º ano', sigla: '2º ANO', ordem: 11, ativa: true },
+  { id: 'FUND_3', etapa_id: 'ENSINO_FUNDAMENTAL', fase_id: 'FASE_FUND_INICIAIS', nome: '3º ano', sigla: '3º ANO', ordem: 12, ativa: true },
+  { id: 'FUND_4', etapa_id: 'ENSINO_FUNDAMENTAL', fase_id: 'FASE_FUND_INICIAIS', nome: '4º ano', sigla: '4º ANO', ordem: 13, ativa: true },
+  { id: 'FUND_5', etapa_id: 'ENSINO_FUNDAMENTAL', fase_id: 'FASE_FUND_INICIAIS', nome: '5º ano', sigla: '5º ANO', ordem: 14, ativa: true },
+  { id: 'FUND_6', etapa_id: 'ENSINO_FUNDAMENTAL', fase_id: 'FASE_FUND_FINAIS', nome: '6º ano', sigla: '6º ANO', ordem: 15, ativa: true },
+  { id: 'FUND_7', etapa_id: 'ENSINO_FUNDAMENTAL', fase_id: 'FASE_FUND_FINAIS', nome: '7º ano', sigla: '7º ANO', ordem: 16, ativa: true },
+  { id: 'FUND_8', etapa_id: 'ENSINO_FUNDAMENTAL', fase_id: 'FASE_FUND_FINAIS', nome: '8º ano', sigla: '8º ANO', ordem: 17, ativa: true },
+  { id: 'FUND_9', etapa_id: 'ENSINO_FUNDAMENTAL', fase_id: 'FASE_FUND_FINAIS', nome: '9º ano', sigla: '9º ANO', ordem: 18, ativa: true },
+  { id: 'MEDIO_1', etapa_id: 'MEDIO', fase_id: 'FASE_MEDIO', nome: '1ª série', sigla: '1ª SÉR', ordem: 20, ativa: true },
+  { id: 'MEDIO_2', etapa_id: 'MEDIO', fase_id: 'FASE_MEDIO', nome: '2ª série', sigla: '2ª SÉR', ordem: 21, ativa: true },
+  { id: 'MEDIO_3', etapa_id: 'MEDIO', fase_id: 'FASE_MEDIO', nome: '3ª série', sigla: '3ª SÉR', ordem: 22, ativa: true },
+  { id: 'EJA_1_ETAPA', etapa_id: 'EJA_ETAPA', fase_id: 'FASE_EJA_SEGMENTO_I', nome: '1ª Etapa EJA', sigla: 'EJA I', ordem: 30, ativa: true },
+  { id: 'EJA_2_ETAPA', etapa_id: 'EJA_ETAPA', fase_id: 'FASE_EJA_SEGMENTO_I', nome: '2ª Etapa EJA', sigla: 'EJA II', ordem: 31, ativa: true },
+  { id: 'EJA_3_ETAPA', etapa_id: 'EJA_ETAPA', fase_id: 'FASE_EJA_SEGMENTO_II', nome: '3ª Etapa EJA', sigla: 'EJA III', ordem: 32, ativa: true },
+  { id: 'EJA_4_ETAPA', etapa_id: 'EJA_ETAPA', fase_id: 'FASE_EJA_SEGMENTO_II', nome: '4ª Etapa EJA', sigla: 'EJA IV', ordem: 33, ativa: true },
 ];
 
 export const MODALIDADES_PADRAO_FALLBACK: ModalidadeEnsino[] = [
-  { id: 'REGULAR', nome: 'Ensino Regular', ativa: true },
-  { id: 'EJA', nome: 'EJA (Educação de Jovens e Adultos)', ativa: true },
-  { id: 'EDUCACAO_CAMPO', nome: 'Educação do Campo', ativa: true },
-  { id: 'EDUCACAO_ESPECIAL', nome: 'Educação Especial / AEE', ativa: true },
+  { id: 'REGULAR', nome: 'Ensino Regular', ordem: 1, ativa: true },
+  { id: 'EJA', nome: 'Educação de Jovens e Adultos', ordem: 2, ativa: true },
+  { id: 'EDUCACAO_CAMPO', nome: 'Educação do Campo', ordem: 3, ativa: true },
+  { id: 'EDUCACAO_INDIGENA', nome: 'Educação Escolar Indígena', ordem: 4, ativa: true },
+  { id: 'EDUCACAO_QUILOMBOLA', nome: 'Educação Escolar Quilombola', ordem: 5, ativa: true },
+  { id: 'EDUCACAO_ESPECIAL', nome: 'Educação Especial', ordem: 6, ativa: true },
+  { id: 'EDUCACAO_PROFISSIONAL', nome: 'Educação Profissional e Tecnológica', ordem: 7, ativa: true },
+  { id: 'EAD', nome: 'Educação a Distância', ordem: 8, ativa: true },
 ];
 
 export const REGRAS_PADRAO_FALLBACK: RegraAvaliacao[] = [
