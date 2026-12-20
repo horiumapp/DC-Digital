@@ -2,7 +2,7 @@ import { PageHeading } from '../components/common/PortalUI';
 import React, { Suspense, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { SEMEC_ROLE } from '../constants/authConstants';
-import { Building2, Users, User, GraduationCap, ShieldAlert, CalendarDays, Loader2, SlidersHorizontal } from 'lucide-react';
+import { Building2, Users, User, GraduationCap, ShieldAlert, CalendarDays, Loader2, SlidersHorizontal, Globe2 } from 'lucide-react';
 
 const TabEscolas = React.lazy(() => import('./administracao/TabEscolas'));
 const TabAlunos = React.lazy(() => import('./administracao/TabAlunos'));
@@ -13,6 +13,7 @@ const TabLgpd = React.lazy(() => import('./administracao/TabLgpd'));
 const TabCalendario = React.lazy(() => import('./administracao/TabCalendario'));
 const TabFeriados = React.lazy(() => import('./administracao/TabFeriados'));
 const TabConfiguracoesPedagogicas = React.lazy(() => import('./administracao/TabConfiguracoesPedagogicas'));
+const TabRedes = React.lazy(() => import('./administracao/TabRedes'));
 
 function TabLoading() {
   return (
@@ -32,7 +33,8 @@ export default function Administracao() {
   const [activeTab, setActiveTab] = useState(defaultTab);
 
   const sections = [
-    ...(isAdmin ? [{ id: 'escolas', label: 'Escolas', description: 'Unidades da rede', icon: Building2 }] : []),
+    ...(isAdmin ? [{ id: 'redes', label: 'Redes de Ensino', description: 'Municípios e tenants', icon: Globe2 }] : []),
+    ...(seesAllSchools ? [{ id: 'escolas', label: 'Escolas', description: 'Unidades da rede', icon: Building2 }] : []),
     { id: 'turmas', label: 'Turmas', description: 'Organização das classes', icon: Users },
     { id: 'professores', label: 'Professores', description: 'Equipe pedagógica', icon: GraduationCap },
     { id: 'alunos', label: 'Alunos', description: 'Matrículas e histórico', icon: User },
@@ -131,7 +133,8 @@ export default function Administracao() {
               )}
             </header>
             <Suspense fallback={<TabLoading />}>
-              {isAdmin && activeTab === 'escolas' && <TabEscolas />}
+              {isAdmin && activeTab === 'redes' && <TabRedes />}
+              {seesAllSchools && activeTab === 'escolas' && <TabEscolas />}
               {user?.role === 'ADMIN' && activeTab === 'calendario' && <TabCalendario />}
               {seesAllSchools && activeTab === 'pedagogia' && <TabConfiguracoesPedagogicas />}
               {seesAllSchools && activeTab === 'feriados' && <TabFeriados />}

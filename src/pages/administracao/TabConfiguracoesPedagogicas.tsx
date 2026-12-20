@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Building2, Calculator, CheckCircle2, Layers, ListTree, Search, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, Building2, Calculator, CalendarDays, CheckCircle2, HeartHandshake, Layers, ListTree, Search, SlidersHorizontal } from 'lucide-react';
 import SubTabOfertasEscolas from './SubTabOfertasEscolas';
 import SubTabRegrasAvaliacao from './SubTabRegrasAvaliacao';
+import SubTabAtendimentosAee from './SubTabAtendimentosAee';
+import TabCalendario from './TabCalendario';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/Toast';
 import { EmptyPanel, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
@@ -28,7 +30,7 @@ import {
   SERIES_PADRAO_FALLBACK,
 } from '../../utils/regrasEnsino';
 
-type SubTabId = 'etapas' | 'modalidades' | 'fases' | 'series' | 'ofertas' | 'regras';
+type SubTabId = 'etapas' | 'modalidades' | 'fases' | 'series' | 'ofertas' | 'regras' | 'aee' | 'organizacao';
 
 export default function TabConfiguracoesPedagogicas() {
   const { user } = useAuth();
@@ -277,11 +279,18 @@ export default function TabConfiguracoesPedagogicas() {
           { id: 'series' as const, label: 'Séries e Anos', icon: CheckCircle2 },
           { id: 'ofertas' as const, label: 'Ofertas das Escolas', icon: Building2 },
           { id: 'regras' as const, label: 'Regras de Avaliação', icon: Calculator },
+          { id: 'aee' as const, label: 'Atendimentos (AEE)', icon: HeartHandshake },
+          { id: 'organizacao' as const, label: 'Organização Letiva', icon: CalendarDays },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
-            onClick={() => setSubTab(id)}
+            onClick={() => {
+              setSubTab(id);
+              setBusca('');
+              setFiltroEtapa('');
+              setFiltroFase('');
+            }}
             aria-pressed={subTab === id}
             className={
               subTab === id
@@ -296,7 +305,7 @@ export default function TabConfiguracoesPedagogicas() {
       </div>
 
       {/* Busca e filtros */}
-      {subTab !== 'ofertas' && subTab !== 'regras' && (
+      {subTab !== 'ofertas' && subTab !== 'regras' && subTab !== 'aee' && subTab !== 'organizacao' && (
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
@@ -496,6 +505,10 @@ export default function TabConfiguracoesPedagogicas() {
         <SubTabOfertasEscolas redeId={redeSelecionadaId} catalogos={catalogos} />
       ) : subTab === 'regras' ? (
         <SubTabRegrasAvaliacao redeId={redeSelecionadaId} catalogos={catalogos} />
+      ) : subTab === 'aee' ? (
+        <SubTabAtendimentosAee redeId={redeSelecionadaId} />
+      ) : subTab === 'organizacao' ? (
+        <TabCalendario />
       ) : seriesFiltradas.length === 0 ? (
         <EmptyPanel
           icon={<CheckCircle2 className="h-5 w-5" />}

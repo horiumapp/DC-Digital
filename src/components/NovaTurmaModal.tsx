@@ -12,6 +12,7 @@ import {
   FASES_PADRAO_FALLBACK,
   MODALIDADES_PADRAO_FALLBACK,
   SERIES_PADRAO_FALLBACK,
+  obterRegraDaTurma,
   type EtapaEnsino,
   type FaseEnsino,
   type ModalidadeEnsino,
@@ -211,6 +212,16 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
   }, [series, formData.etapa_id, formData.fase_id]);
 
   const isMultisseriada = formData.organizacao_turma === 'MULTISSERIADA' || Boolean(formData.regime_multisseriado);
+
+  const regraResolvida = useMemo(
+    () =>
+      obterRegraDaTurma({
+        nome: formData.nome,
+        etapa_id: formData.etapa_id || null,
+        modalidade_id: formData.modalidade_id || 'REGULAR',
+      }),
+    [formData.nome, formData.etapa_id, formData.modalidade_id],
+  );
 
   const handleToggleSerie = (serieId: string) => {
     setFormData((prev) => {
@@ -483,6 +494,12 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
               placeholder={`Ex: ${APP_CONFIG.YEAR}`}
             />
           </div>
+        </div>
+
+        {/* 9. Prévia da regra de avaliação */}
+        <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3.5 py-2.5 text-xs text-[var(--dd-ink-muted)]">
+          <span className="font-semibold text-[var(--dd-ink)]">9. Regra de avaliação prevista:</span>{' '}
+          {regraResolvida.tipo_periodo} • {regraResolvida.tipo_avaliacao} • Média {regraResolvida.media_aprovacao} • Freq. mín. {regraResolvida.frequencia_minima}%
         </div>
       </form>
     </Modal>
