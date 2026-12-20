@@ -266,7 +266,7 @@ export default function TabRedes() {
           )
         }
         confirmLabel={redeParaAlternar?.ativa ? 'Sim, desabilitar' : 'Sim, habilitar'}
-        variant={redeParaAlternar?.ativa ? 'warning' : 'info'}
+        variant="warning"
         loading={alternandoStatus}
       />
     </div>
