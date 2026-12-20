@@ -124,7 +124,7 @@ export default function Administracao() {
           }
         />
         {isAdmin && redes.length > 0 && (
-          <div className="w-full shrink-0 sm:w-72">
+          <div className="w-full shrink-0 sm:w-96 sm:min-w-[24rem]">
             <label htmlFor="admin-rede-ativa" className="mb-1 block text-[11px] font-semibold text-[var(--dd-ink-muted)]">
               Rede de ensino ativa
             </label>
@@ -132,7 +132,7 @@ export default function Administracao() {
               id="admin-rede-ativa"
               value={redeAtivaId}
               onChange={(e) => selecionarRedeAtiva(e.target.value)}
-              className="dd-select h-10 text-sm font-medium"
+              className="dd-select h-10 w-full pr-10 text-sm font-medium"
             >
               <option value="">Todas as redes</option>
               {redes.map((rede) => (
