@@ -252,8 +252,23 @@ export default function TabConfiguracoesPedagogicas({ redeIdInicial }: TabConfig
     );
   });
 
+  const fasesHabilitadasIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const f of catalogos.fases) {
+      if (
+        !redeSelecionadaId ||
+        etapasHabilitadasIds.has(f.etapa_id) ||
+        (Boolean(f.codigo_legado) && etapasHabilitadasIds.has(f.codigo_legado!))
+      ) {
+        ids.add(f.id);
+      }
+    }
+    return ids;
+  }, [catalogos.fases, redeSelecionadaId, etapasHabilitadasIds]);
+
   const seriesFiltradas = catalogos.series.filter(
     (s) =>
+      (!redeSelecionadaId || etapasHabilitadasIds.has(s.etapa_id) || fasesHabilitadasIds.has(s.fase_id)) &&
       (!filtroEtapa || s.etapa_id === filtroEtapa) &&
       (!filtroFase || s.fase_id === filtroFase) &&
       (!termo || s.nome.toLowerCase().includes(termo) || s.id.toLowerCase().includes(termo)),
@@ -610,33 +625,53 @@ export default function TabConfiguracoesPedagogicas({ redeIdInicial }: TabConfig
       ) : seriesFiltradas.length === 0 ? (
         <EmptyPanel
           icon={<CheckCircle2 className="h-5 w-5" />}
-          title="Nenhuma série/ano encontrado"
-          description="Ajuste os filtros de etapa, fase ou busca."
+          title={redeSelecionadaId && etapasHabilitadasIds.size === 0 ? 'Nenhuma etapa habilitada na rede' : 'Nenhuma série/ano encontrado'}
+          description={
+            redeSelecionadaId && etapasHabilitadasIds.size === 0
+              ? 'Habilite ao menos uma etapa na aba Etapas de Ensino para visualizar as séries e anos correspondentes.'
+              : 'Ajuste os filtros de etapa, fase ou busca.'
+          }
         />
       ) : (
-        <div className="dd-card overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[var(--dd-border)] bg-[var(--dd-surface-alt)] text-xs text-[var(--dd-ink-muted)]">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Série / Ano</th>
-                <th className="px-4 py-3 font-semibold">Sigla</th>
-                <th className="px-4 py-3 font-semibold">Fase</th>
-                <th className="px-4 py-3 font-semibold">Etapa</th>
-                <th className="px-4 py-3 font-semibold">Código</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--dd-border)]">
-              {seriesFiltradas.map((serie) => (
-                <tr key={serie.id}>
-                  <td className="px-4 py-3 font-medium text-[var(--dd-ink)]">{serie.nome}</td>
-                  <td className="px-4 py-3 text-xs text-[var(--dd-ink-muted)]">{serie.sigla || '—'}</td>
-                  <td className="px-4 py-3 text-[var(--dd-ink-muted)]">{faseNomeMap.get(serie.fase_id) || serie.fase_id}</td>
-                  <td className="px-4 py-3 text-[var(--dd-ink-muted)]">{etapaNomeMap.get(serie.etapa_id) || serie.etapa_id}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-[var(--dd-ink-subtle)]">{serie.id}</td>
+        <div className="space-y-4">
+          {redeSelecionadaId && (
+            <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-4 py-3 text-xs text-[var(--dd-ink-muted)]">
+              <span className="font-semibold text-[var(--dd-ink)]">Modalidades habilitadas na rede:</span>{' '}
+              {modalidadesHabilitadasNomes.length > 0
+                ? modalidadesHabilitadasNomes.join(' • ')
+                : 'Nenhuma modalidade habilitada ainda (configure em Modalidades de Ensino).'}
+            </div>
+          )}
+          <div className="dd-card overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[var(--dd-border)] bg-[var(--dd-surface-alt)] text-xs text-[var(--dd-ink-muted)]">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Série / Ano</th>
+                  <th className="px-4 py-3 font-semibold">Sigla</th>
+                  <th className="px-4 py-3 font-semibold">Fase</th>
+                  <th className="px-4 py-3 font-semibold">Etapa</th>
+                  <th className="px-4 py-3 font-semibold">Modalidades da rede</th>
+                  <th className="px-4 py-3 font-semibold">Código</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[var(--dd-border)]">
+                {seriesFiltradas.map((serie) => (
+                  <tr key={serie.id}>
+                    <td className="px-4 py-3 font-medium text-[var(--dd-ink)]">{serie.nome}</td>
+                    <td className="px-4 py-3 text-xs text-[var(--dd-ink-muted)]">{serie.sigla || '—'}</td>
+                    <td className="px-4 py-3 text-[var(--dd-ink-muted)]">{faseNomeMap.get(serie.fase_id) || serie.fase_id}</td>
+                    <td className="px-4 py-3 text-[var(--dd-ink-muted)]">{etapaNomeMap.get(serie.etapa_id) || serie.etapa_id}</td>
+                    <td className="px-4 py-3 text-xs text-[var(--dd-ink-muted)]">
+                      {redeSelecionadaId
+                        ? (modalidadesHabilitadasNomes.length > 0 ? modalidadesHabilitadasNomes.join(', ') : '—')
+                        : 'Todas'}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-[var(--dd-ink-subtle)]">{serie.id}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
