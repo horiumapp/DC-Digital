@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Layers, ListTree, Search, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, Building2, CheckCircle2, Layers, ListTree, Search, SlidersHorizontal } from 'lucide-react';
+import SubTabOfertasEscolas from './SubTabOfertasEscolas';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/Toast';
 import { EmptyPanel, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
@@ -26,7 +27,7 @@ import {
   SERIES_PADRAO_FALLBACK,
 } from '../../utils/regrasEnsino';
 
-type SubTabId = 'etapas' | 'modalidades' | 'fases' | 'series';
+type SubTabId = 'etapas' | 'modalidades' | 'fases' | 'series' | 'ofertas';
 
 export default function TabConfiguracoesPedagogicas() {
   const { user } = useAuth();
@@ -273,6 +274,7 @@ export default function TabConfiguracoesPedagogicas() {
           { id: 'modalidades' as const, label: 'Modalidades de Ensino', icon: BookOpen },
           { id: 'fases' as const, label: 'Fases de Ensino', icon: ListTree },
           { id: 'series' as const, label: 'Séries e Anos', icon: CheckCircle2 },
+          { id: 'ofertas' as const, label: 'Ofertas das Escolas', icon: Building2 },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -292,6 +294,7 @@ export default function TabConfiguracoesPedagogicas() {
       </div>
 
       {/* Busca e filtros */}
+      {subTab !== 'ofertas' && (
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
@@ -341,6 +344,7 @@ export default function TabConfiguracoesPedagogicas() {
           </select>
         )}
       </div>
+      )}
 
       {!redeSelecionadaId && (subTab === 'etapas' || subTab === 'modalidades') && (
         <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-4 py-3 text-xs text-[var(--dd-ink-muted)]">
@@ -486,6 +490,8 @@ export default function TabConfiguracoesPedagogicas() {
             </table>
           </div>
         )
+      ) : subTab === 'ofertas' ? (
+        <SubTabOfertasEscolas redeId={redeSelecionadaId} catalogos={catalogos} />
       ) : seriesFiltradas.length === 0 ? (
         <EmptyPanel
           icon={<CheckCircle2 className="h-5 w-5" />}
