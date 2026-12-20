@@ -27,6 +27,25 @@ CREATE POLICY "semec_select_professor_horarios" ON public.professor_horarios
   );
 
 -- professores: GESTOR_SEMEC ve somente docentes da propria rede (por rede_id ou lotacao em escola da rede)
+DROP POLICY IF EXISTS "auth_select_professores" ON public.professores;
+CREATE POLICY "auth_select_professores" ON public.professores
+  FOR SELECT
+  TO authenticated
+  USING (
+    (SELECT public.get_user_role()) = 'ADMIN'
+    OR public.usuario_tem_escopo_rede()
+    OR (
+      (SELECT public.get_user_role()) IN ('GESTOR', 'SECRETARIO')
+      AND EXISTS (
+        SELECT 1
+        FROM public.professor_alocacoes pa
+        WHERE pa.professor_id = professores.id
+          AND public.p_escola_permitida(pa.escola_id)
+      )
+    )
+    OR public.professor_e_o_proprio(professores.id)
+  );
+
 DROP POLICY IF EXISTS "semec_select_professores" ON public.professores;
 CREATE POLICY "semec_select_professores" ON public.professores
   FOR SELECT TO authenticated
