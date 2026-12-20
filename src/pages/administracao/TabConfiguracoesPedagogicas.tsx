@@ -225,11 +225,32 @@ export default function TabConfiguracoesPedagogicas({ redeIdInicial }: TabConfig
       m.id.toLowerCase().includes(termo),
   );
 
-  const fasesFiltradas = catalogos.fases.filter(
-    (f) =>
+  const etapasHabilitadasIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of etapasRede) {
+      if (item.habilitada) ids.add(item.etapa_id);
+    }
+    return ids;
+  }, [etapasRede]);
+
+  const modalidadesHabilitadasNomes = useMemo(() => {
+    const modNome = new Map(catalogos.modalidades.map((m) => [m.id, m.nome]));
+    return modalidadesRede
+      .filter((m) => m.habilitada)
+      .map((m) => modNome.get(m.modalidade_id) || m.modalidade_id);
+  }, [modalidadesRede, catalogos.modalidades]);
+
+  const fasesFiltradas = catalogos.fases.filter((f) => {
+    const pertenceAEtapaHabilitada =
+      !redeSelecionadaId ||
+      etapasHabilitadasIds.has(f.etapa_id) ||
+      (Boolean(f.codigo_legado) && etapasHabilitadasIds.has(f.codigo_legado!));
+    return (
+      pertenceAEtapaHabilitada &&
       (!filtroEtapa || f.etapa_id === filtroEtapa) &&
-      (!termo || f.nome.toLowerCase().includes(termo) || f.id.toLowerCase().includes(termo)),
-  );
+      (!termo || f.nome.toLowerCase().includes(termo) || f.id.toLowerCase().includes(termo))
+    );
+  });
 
   const seriesFiltradas = catalogos.series.filter(
     (s) =>
@@ -527,37 +548,55 @@ export default function TabConfiguracoesPedagogicas({ redeIdInicial }: TabConfig
         fasesFiltradas.length === 0 ? (
           <EmptyPanel
             icon={<ListTree className="h-5 w-5" />}
-            title="Nenhuma fase encontrada"
-            description="Ajuste os filtros para visualizar as fases de ensino."
+            title={redeSelecionadaId && etapasHabilitadasIds.size === 0 ? 'Nenhuma etapa habilitada na rede' : 'Nenhuma fase encontrada'}
+            description={
+              redeSelecionadaId && etapasHabilitadasIds.size === 0
+                ? 'Habilite ao menos uma etapa na aba Etapas de Ensino para visualizar as fases correspondentes.'
+                : 'Ajuste os filtros para visualizar as fases de ensino.'
+            }
           />
         ) : (
-          <div className="dd-card overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--dd-border)] bg-[var(--dd-surface-alt)] text-xs text-[var(--dd-ink-muted)]">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Fase</th>
-                  <th className="px-4 py-3 font-semibold">Etapa</th>
-                  <th className="px-4 py-3 font-semibold">Código</th>
-                  <th className="px-4 py-3 font-semibold">Legado</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--dd-border)]">
-                {fasesFiltradas.map((fase) => (
-                  <tr key={fase.id}>
-                    <td className="px-4 py-3 font-medium text-[var(--dd-ink)]">{fase.nome}</td>
-                    <td className="px-4 py-3 text-[var(--dd-ink-muted)]">{etapaNomeMap.get(fase.etapa_id) || fase.etapa_id}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-[var(--dd-ink-subtle)]">{fase.id}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-[var(--dd-ink-subtle)]">{fase.codigo_legado || '—'}</td>
-                    <td className="px-4 py-3">
-                      <StatusBadge tone={fase.ativa ? 'success' : 'neutral'}>
-                        {fase.ativa ? 'Ativa' : 'Inativa'}
-                      </StatusBadge>
-                    </td>
+          <div className="space-y-4">
+            {redeSelecionadaId && (
+              <div className="rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-4 py-3 text-xs text-[var(--dd-ink-muted)]">
+                <span className="font-semibold text-[var(--dd-ink)]">Modalidades habilitadas na rede:</span>{' '}
+                {modalidadesHabilitadasNomes.length > 0
+                  ? modalidadesHabilitadasNomes.join(' • ')
+                  : 'Nenhuma modalidade habilitada ainda (configure em Modalidades de Ensino).'}
+              </div>
+            )}
+            <div className="dd-card overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[var(--dd-border)] bg-[var(--dd-surface-alt)] text-xs text-[var(--dd-ink-muted)]">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Fase</th>
+                    <th className="px-4 py-3 font-semibold">Etapa</th>
+                    <th className="px-4 py-3 font-semibold">Modalidades da rede</th>
+                    <th className="px-4 py-3 font-semibold">Código</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[var(--dd-border)]">
+                  {fasesFiltradas.map((fase) => (
+                    <tr key={fase.id}>
+                      <td className="px-4 py-3 font-medium text-[var(--dd-ink)]">{fase.nome}</td>
+                      <td className="px-4 py-3 text-[var(--dd-ink-muted)]">{etapaNomeMap.get(fase.etapa_id) || fase.etapa_id}</td>
+                      <td className="px-4 py-3 text-xs text-[var(--dd-ink-muted)]">
+                        {redeSelecionadaId
+                          ? (modalidadesHabilitadasNomes.length > 0 ? modalidadesHabilitadasNomes.join(', ') : '—')
+                          : 'Todas'}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[var(--dd-ink-subtle)]">{fase.id}</td>
+                      <td className="px-4 py-3">
+                        <StatusBadge tone={fase.ativa ? 'success' : 'neutral'}>
+                          {fase.ativa ? 'Ativa' : 'Inativa'}
+                        </StatusBadge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )
       ) : subTab === 'ofertas' ? (
