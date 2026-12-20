@@ -29,7 +29,7 @@ export default function Administracao() {
   const isAdmin = user?.role === 'ADMIN';
   const isSemec = user?.role === SEMEC_ROLE;
   const seesAllSchools = isAdmin || isSemec;
-  const defaultTab = isAdmin ? 'escolas' : user?.role === 'GESTOR' ? 'professores' : 'turmas';
+  const defaultTab = isAdmin ? 'redes' : isSemec ? 'escolas' : user?.role === 'GESTOR' ? 'professores' : 'turmas';
   const [activeTab, setActiveTab] = useState(defaultTab);
 
   const sections = [
