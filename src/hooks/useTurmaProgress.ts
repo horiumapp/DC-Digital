@@ -142,12 +142,18 @@ export function useTurmaProgress(
       return acc + (isNaN(val) ? 10 : val);
     }, 0);
 
-    // Definir a meta do bimestre: 20,0 pontos para 1º e 2º bimestres, 30,0 pontos para 3º e 4º bimestres (Total anual: 100,0 pts)
+    // Definir a meta do bimestre: 20,0 pontos para 1º e 2º bimestres, 30,0 pontos para 3º e 4º bimestres (Total anual: 100,0 pts).
+    // Recuperação possui apenas 1 avaliação prevista (100% ao cadastrar 1 avaliação).
     const strPeriodo = `${periodoSelecionado?.nome || ''} ${periodoSelecionado?.id || ''} ${periodoSelecionado?.label || ''}`.toUpperCase();
+    const isRecuperacao = strPeriodo.includes('RECUPERA');
     const isTerceiroOuQuarto = strPeriodo.includes('3') || strPeriodo.includes('4');
 
-    const META_PONTUACAO_BIMESTRE = isTerceiroOuQuarto ? 30.0 : 20.0;
-    const pAvaliacoes = Math.min(100, Math.round((somaPontosCadastrados / META_PONTUACAO_BIMESTRE) * 100));
+    const META_PONTUACAO_BIMESTRE = isRecuperacao
+      ? (somaPontosCadastrados > 0 ? somaPontosCadastrados : 10.0)
+      : (isTerceiroOuQuarto ? 30.0 : 20.0);
+    const pAvaliacoes = isRecuperacao
+      ? (avaliacoesPrincipais.length >= 1 ? 100 : 0)
+      : Math.min(100, Math.round((somaPontosCadastrados / META_PONTUACAO_BIMESTRE) * 100));
 
     // --- NOTAS (Progresso de Lançamento de Notas proporcional à meta de pontos do bimestre) ---
     let somaPontosComNotaLancada = 0;
