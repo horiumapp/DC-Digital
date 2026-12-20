@@ -6,7 +6,7 @@
  */
 import Dexie, { type EntityTable } from 'dexie';
 import type { Alocacao } from '../contexts/AuthContext';
-import type { EtapaEnsino, ModalidadeEnsino, RegraAvaliacao } from '../utils/regrasEnsino';
+import type { EtapaEnsino, FaseEnsino, ModalidadeEnsino, RegraAvaliacao, SerieAno } from '../utils/regrasEnsino';
 
 // ============================================================
 // Tipos das entidades locais
@@ -43,11 +43,37 @@ export interface LocalAnoLetivo {
 }
 
 export type LocalEtapaEnsino = EtapaEnsino & { updatedAt?: string };
+export type LocalFaseEnsino = FaseEnsino & { updatedAt?: string };
+export type LocalSerieAno = SerieAno & { updatedAt?: string };
 export type LocalModalidadeEnsino = ModalidadeEnsino & { updatedAt?: string };
 export type LocalRegraAvaliacao = RegraAvaliacao & { updatedAt?: string };
 
+export interface LocalOfertaEscola {
+  id: string;
+  rede_id?: string | null;
+  escola_id: string;
+  etapa_id: string;
+  fase_id?: string | null;
+  modalidade_id: string;
+  jornada: 'PARCIAL' | 'INTEGRAL' | 'MISTA';
+  organizacao_pedagogica: 'SERIADA' | 'MULTISSERIADA' | 'CICLOS' | 'ALTERNANCIA' | 'EJA';
+  permite_multisseriada: boolean;
+  alternancia: boolean;
+  calendario_diferenciado: boolean;
+  ativa: boolean;
+  updatedAt?: string;
+}
+
+export interface LocalTurmaSerieAno {
+  id: string;
+  turma_id: string;
+  serie_ano_id: string;
+  updatedAt?: string;
+}
+
 export interface LocalCalendarioLetivo {
   id: string;
+  rede_id?: string | null;
   nome: string;
   ano_letivo: string;
   escola_id?: string | null;
@@ -294,6 +320,7 @@ export interface CachedUser {
   role: string;
   title: string;
   escola_id?: string;
+  rede_id?: string | null;
   cachedAt: string;
   alocacoes?: Alocacao[];
   professorDisciplinas?: string;
@@ -329,7 +356,11 @@ export class DCDigitalDB extends Dexie {
   fechamentos!: EntityTable<LocalFechamento, 'localId'>;
   curriculos!: EntityTable<LocalCurriculoUnidade, 'id'>;
   etapas_ensino!: EntityTable<LocalEtapaEnsino, 'id'>;
+  fases_ensino!: EntityTable<LocalFaseEnsino, 'id'>;
+  series_anos!: EntityTable<LocalSerieAno, 'id'>;
   modalidades_ensino!: EntityTable<LocalModalidadeEnsino, 'id'>;
+  ofertas_escola!: EntityTable<LocalOfertaEscola, 'id'>;
+  turma_series_anos!: EntityTable<LocalTurmaSerieAno, 'id'>;
   regras_avaliacao!: EntityTable<LocalRegraAvaliacao, 'id'>;
   calendarios_letivos!: EntityTable<LocalCalendarioLetivo, 'id'>;
   calendario_periodos!: EntityTable<LocalCalendarioPeriodo, 'id'>;
@@ -568,6 +599,36 @@ export class DCDigitalDB extends Dexie {
       modalidades_ensino:    'id',
       regras_avaliacao:      'id, etapa_id, modalidade_id, [etapa_id+modalidade_id]',
       calendarios_letivos:   'id, ano_letivo, escola_id, modalidade_id, padrao',
+      calendario_periodos:   'id, calendario_id, [calendario_id+codigo], ordem',
+      pareceres_descritivos: '++localId, [turma_id+aluno_id+periodo+disciplina], turma_id, aluno_id, syncStatus, updatedAt',
+      anos_letivos:          'ano, status',
+      syncQueue:             '++id, table, status, createdAt, hash, ownerUserId, operationId',
+      syncLogs:              '++id, timestamp, table, status',
+      cachedUsers:           'id',
+      files:                 '++localId, syncStatus, relatedTable, relatedId',
+      userSalts:             'userId',
+    });
+    // v13: Novos catalogos pedagogicos (fases, series/anos, ofertas_escola, turma_series_anos)
+    // e indices de rede_id para isolamento multi-tenant no cache offline.
+    this.version(13).stores({
+      turmas:                'id, escola_id, ano_letivo',
+      alunos:                'id, turma_id, syncStatus, escola_id',
+      frequencias:           '++localId, [turma_id+aluno_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      conteudos:             '++localId, [turma_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      anotacoes:             '++localId, [turma_id+data+tempo+disciplina], turma_id, syncStatus, updatedAt, [syncStatus+updatedAt]',
+      avaliacoes:            '++localId, turma_id, disciplina, syncStatus, id, updatedAt, [syncStatus+updatedAt]',
+      notas:                 '++localId, avaliacao_id, [avaliacao_id+aluno_id], syncStatus, updatedAt, [syncStatus+updatedAt]',
+      horarios:              '++localId, turma_id',
+      fechamentos:           '++localId, [turma_id+disciplina+bimestre], syncStatus, [syncStatus+updatedAt]',
+      curriculos:            'id, [modalidade+ano+bimestre+disciplina]',
+      etapas_ensino:         'id, ordem',
+      fases_ensino:          'id, etapa_id, ordem',
+      series_anos:           'id, etapa_id, fase_id, ordem',
+      modalidades_ensino:    'id',
+      ofertas_escola:        'id, rede_id, escola_id, etapa_id, modalidade_id, ativa',
+      turma_series_anos:     'id, turma_id, serie_ano_id',
+      regras_avaliacao:      'id, rede_id, etapa_id, modalidade_id, [etapa_id+modalidade_id]',
+      calendarios_letivos:   'id, rede_id, ano_letivo, escola_id, modalidade_id, padrao',
       calendario_periodos:   'id, calendario_id, [calendario_id+codigo], ordem',
       pareceres_descritivos: '++localId, [turma_id+aluno_id+periodo+disciplina], turma_id, aluno_id, syncStatus, updatedAt',
       anos_letivos:          'ano, status',
