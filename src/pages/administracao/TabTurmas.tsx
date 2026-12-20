@@ -20,6 +20,9 @@ import { readAllRows } from '../../services/pagination';
 import { getEscolaLogo } from '../../utils/escolaUtils';
 import { translateSupabaseError } from '../../utils/supabaseErrors';
 import { EmptyPanel, Skeleton } from '../../components/ui/UIPrimitives';
+import { sincronizarSeriesDaTurma } from '../../services/turmaSeriesService';
+import type { OrganizacaoPedagogica } from '../../services/ofertasEscolaService';
+import { obterNomeEnsinoParaEtapa } from '../../utils/regrasEnsino';
 
 export interface TurmaRow {
   id: string;
@@ -28,7 +31,10 @@ export interface TurmaRow {
   turno: string;
   ano_letivo?: number | string;
   etapa_id?: string | null;
+  fase_id?: string | null;
   modalidade_id?: string | null;
+  organizacao_turma?: OrganizacaoPedagogica | null;
+  oferta_escola_id?: string | null;
   regra_avaliacao_id?: string | null;
   regime_multisseriado?: boolean;
   escolas?: { nome: string };
@@ -47,8 +53,12 @@ export interface NovaTurmaData {
   turno: string;
   ano_letivo?: number | string;
   etapa_id?: string | null;
+  fase_id?: string | null;
   modalidade_id?: string | null;
+  organizacao_turma?: OrganizacaoPedagogica | null;
+  oferta_escola_id?: string | null;
   regime_multisseriado?: boolean;
+  series_ids?: string[];
 }
 
 export default function TabTurmas() {
@@ -69,12 +79,16 @@ export default function TabTurmas() {
   const handleAbrirAparatas = (turma: TurmaRow) => {
     const turmaObj: Turma = {
       id: turma.id,
-      ensino: 'Ensino Fundamental',
+      ensino: obterNomeEnsinoParaEtapa(turma.etapa_id) || 'Ensino Fundamental',
       fase: turma.nome,
       componente: 'TODAS',
       professor: user?.name || 'Secretaria',
       escola: turma.escolas?.nome || selectedEscola?.nome || 'Escola',
       escola_id: turma.escola_id,
+      etapa_id: turma.etapa_id,
+      modalidade_id: turma.modalidade_id,
+      regra_avaliacao_id: turma.regra_avaliacao_id,
+      regime_multisseriado: turma.regime_multisseriado,
       turno: turma.turno,
       metricas: { frequencia: 0, objetosMinistrados: 0, objetosPlanejados: 0, avaliacoesCadastradas: 0, avaliacoesPrevistas: 0, notasLancadas: 0, notasPrevistas: 0 },
       diasDeAula: [1, 2, 3, 4, 5],
@@ -166,7 +180,10 @@ export default function TabTurmas() {
       turno: novaTurma.turno,
       ano_letivo: novaTurma.ano_letivo,
       etapa_id: novaTurma.etapa_id || null,
+      fase_id: novaTurma.fase_id || null,
       modalidade_id: novaTurma.etapa_id ? (novaTurma.modalidade_id || 'REGULAR') : (novaTurma.modalidade_id || null),
+      organizacao_turma: novaTurma.organizacao_turma || (novaTurma.regime_multisseriado ? 'MULTISSERIADA' : 'SERIADA'),
+      oferta_escola_id: novaTurma.oferta_escola_id || null,
       regime_multisseriado: Boolean(novaTurma.regime_multisseriado),
     };
 
@@ -179,18 +196,30 @@ export default function TabTurmas() {
       if (error) {
         showError(translateSupabaseError(error));
       } else {
+        if (novaTurma.series_ids) {
+          await sincronizarSeriesDaTurma(turmaParaEditar.id, novaTurma.series_ids).catch(() => {
+            showWarning('Turma atualizada, mas não foi possível sincronizar todas as séries/anos.');
+          });
+        }
         fetchTurmas();
         setTurmaParaEditar(null);
         setIsNovaTurmaModalOpen(false);
       }
     } else {
-      const { error } = await supabase
+      const { data: inserted, error } = await supabase
         .from('turmas')
-        .insert([payload]);
+        .insert([payload])
+        .select('id')
+        .single();
 
       if (error) {
         showError(translateSupabaseError(error));
       } else {
+        if (inserted?.id && novaTurma.series_ids && novaTurma.series_ids.length > 0) {
+          await sincronizarSeriesDaTurma(inserted.id, novaTurma.series_ids).catch(() => {
+            showWarning('Turma criada, mas não foi possível vincular todas as séries/anos.');
+          });
+        }
         fetchTurmas();
         setTurmaParaEditar(null);
         setIsNovaTurmaModalOpen(false);

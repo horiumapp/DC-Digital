@@ -1,15 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { Building2, Users, Clock, Calendar, Layers } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Building2, Users, Clock, Calendar, Layers, ListTree } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { APP_CONFIG } from '../config/appConfig';
 import { useToast } from './common/Toast';
 import { Modal } from './ui/UIPrimitives';
-import { carregarCatalogosEnsino } from '../services/regrasEnsinoService';
+import { carregarCatalogosPedagogicos } from '../services/catalogosPedagogicosService';
+import { listarOfertasEscola, type OfertaEscola, type OrganizacaoPedagogica } from '../services/ofertasEscolaService';
+import { listarSeriesDaTurma } from '../services/turmaSeriesService';
 import {
   ETAPAS_PADRAO_FALLBACK,
+  FASES_PADRAO_FALLBACK,
   MODALIDADES_PADRAO_FALLBACK,
+  SERIES_PADRAO_FALLBACK,
   type EtapaEnsino,
+  type FaseEnsino,
   type ModalidadeEnsino,
+  type SerieAno,
 } from '../utils/regrasEnsino';
 
 export interface NovaTurmaFormData {
@@ -18,8 +24,12 @@ export interface NovaTurmaFormData {
   turno: string;
   ano_letivo: string | number;
   etapa_id?: string | null;
+  fase_id?: string | null;
   modalidade_id?: string | null;
+  organizacao_turma?: OrganizacaoPedagogica | null;
+  oferta_escola_id?: string | null;
   regime_multisseriado?: boolean;
+  series_ids?: string[];
 }
 
 export interface TurmaEditTarget {
@@ -29,7 +39,10 @@ export interface TurmaEditTarget {
   turno?: string;
   ano_letivo?: string | number;
   etapa_id?: string | null;
+  fase_id?: string | null;
   modalidade_id?: string | null;
+  organizacao_turma?: OrganizacaoPedagogica | null;
+  oferta_escola_id?: string | null;
   regime_multisseriado?: boolean;
 }
 
@@ -50,19 +63,27 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
   const { showWarning } = useToast();
   const [escolas, setEscolas] = useState<EscolaSelectOption[]>([]);
   const [etapas, setEtapas] = useState<EtapaEnsino[]>(ETAPAS_PADRAO_FALLBACK);
+  const [fases, setFases] = useState<FaseEnsino[]>(FASES_PADRAO_FALLBACK);
+  const [series, setSeries] = useState<SerieAno[]>(SERIES_PADRAO_FALLBACK);
   const [modalidades, setModalidades] = useState<ModalidadeEnsino[]>(MODALIDADES_PADRAO_FALLBACK);
+  const [ofertasEscola, setOfertasEscola] = useState<OfertaEscola[]>([]);
   const [loading, setLoading] = useState(false);
+
   const [formData, setFormData] = useState<NovaTurmaFormData>({
     escola_id: '',
     nome: '',
     turno: 'Manhã',
     ano_letivo: new Date().getFullYear().toString(),
     etapa_id: '',
+    fase_id: '',
     modalidade_id: 'REGULAR',
+    organizacao_turma: 'SERIADA',
+    oferta_escola_id: null,
     regime_multisseriado: false,
+    series_ids: [],
   });
 
-  const fetchEscolas = React.useCallback(async () => {
+  const fetchInitial = React.useCallback(async () => {
     setLoading(true);
     const [escolasRes, catalogos] = await Promise.all([
       supabase
@@ -70,46 +91,136 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
         .select('id, nome')
         .eq('status', 'Ativa')
         .order('nome'),
-      carregarCatalogosEnsino(),
+      carregarCatalogosPedagogicos(),
     ]);
 
     if (!escolasRes.error && escolasRes.data) {
       setEscolas(escolasRes.data);
     }
     setEtapas(catalogos.etapas);
+    setFases(catalogos.fases);
+    setSeries(catalogos.series);
     setModalidades(catalogos.modalidades);
     setLoading(false);
   }, []);
 
   useEffect(() => {
     if (isOpen) {
-      fetchEscolas();
+      void fetchInitial();
     }
-  }, [isOpen, fetchEscolas]);
+  }, [isOpen, fetchInitial]);
 
   useEffect(() => {
-    if (turmaParaEditar) {
-      setFormData({
-        escola_id: turmaParaEditar.escola_id || fixedEscolaId || (escolas.length > 0 ? escolas[0].id : ''),
-        nome: turmaParaEditar.nome || '',
-        turno: turmaParaEditar.turno || 'Manhã',
-        ano_letivo: String(turmaParaEditar.ano_letivo || new Date().getFullYear()),
-        etapa_id: turmaParaEditar.etapa_id || '',
-        modalidade_id: turmaParaEditar.modalidade_id || 'REGULAR',
-        regime_multisseriado: Boolean(turmaParaEditar.regime_multisseriado),
-      });
-    } else {
-      setFormData({
-        escola_id: fixedEscolaId || (escolas.length > 0 ? escolas[0].id : ''),
-        nome: '',
-        turno: 'Manhã',
-        ano_letivo: new Date().getFullYear().toString(),
-        etapa_id: 'FUNDAMENTAL_I',
-        modalidade_id: 'REGULAR',
-        regime_multisseriado: false,
-      });
+    let cancelled = false;
+    async function carregarOfertas() {
+      if (!isOpen || !formData.escola_id) {
+        setOfertasEscola([]);
+        return;
+      }
+      try {
+        const list = await listarOfertasEscola({ escolaId: formData.escola_id, apenasAtivas: true });
+        if (!cancelled) setOfertasEscola(list);
+      } catch {
+        if (!cancelled) setOfertasEscola([]);
+      }
     }
+    void carregarOfertas();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, formData.escola_id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function inicializarFormulario() {
+      if (turmaParaEditar) {
+        const seriesExistentes = turmaParaEditar.id
+          ? await listarSeriesDaTurma(turmaParaEditar.id).catch(() => [])
+          : [];
+        if (cancelled) return;
+        const isMulti = Boolean(turmaParaEditar.regime_multisseriado) || turmaParaEditar.organizacao_turma === 'MULTISSERIADA';
+        setFormData({
+          escola_id: turmaParaEditar.escola_id || fixedEscolaId || (escolas.length > 0 ? escolas[0].id : ''),
+          nome: turmaParaEditar.nome || '',
+          turno: turmaParaEditar.turno || 'Manhã',
+          ano_letivo: String(turmaParaEditar.ano_letivo || new Date().getFullYear()),
+          etapa_id: turmaParaEditar.etapa_id || '',
+          fase_id: turmaParaEditar.fase_id || '',
+          modalidade_id: turmaParaEditar.modalidade_id || 'REGULAR',
+          organizacao_turma: turmaParaEditar.organizacao_turma || (isMulti ? 'MULTISSERIADA' : 'SERIADA'),
+          oferta_escola_id: turmaParaEditar.oferta_escola_id || null,
+          regime_multisseriado: isMulti,
+          series_ids: seriesExistentes,
+        });
+      } else {
+        setFormData({
+          escola_id: fixedEscolaId || (escolas.length > 0 ? escolas[0].id : ''),
+          nome: '',
+          turno: 'Manhã',
+          ano_letivo: new Date().getFullYear().toString(),
+          etapa_id: '',
+          fase_id: '',
+          modalidade_id: 'REGULAR',
+          organizacao_turma: 'SERIADA',
+          oferta_escola_id: null,
+          regime_multisseriado: false,
+          series_ids: [],
+        });
+      }
+    }
+    if (isOpen) {
+      void inicializarFormulario();
+    }
+    return () => {
+      cancelled = true;
+    };
   }, [turmaParaEditar, isOpen, escolas, fixedEscolaId]);
+
+  const etapasDisponiveis = useMemo(() => {
+    if (ofertasEscola.length === 0) return etapas;
+    const idsOferta = new Set(ofertasEscola.map((o) => o.etapa_id));
+    const filtradas = etapas.filter((e) => idsOferta.has(e.id));
+    return filtradas.length > 0 ? filtradas : etapas;
+  }, [etapas, ofertasEscola]);
+
+  const fasesDisponiveis = useMemo(() => {
+    if (!formData.etapa_id) return [];
+    const porEtapa = fases.filter((f) => f.etapa_id === formData.etapa_id || f.codigo_legado === formData.etapa_id);
+    return porEtapa;
+  }, [fases, formData.etapa_id]);
+
+  const modalidadesDisponiveis = useMemo(() => {
+    if (ofertasEscola.length === 0 || !formData.etapa_id) return modalidades;
+    const idsOferta = new Set(
+      ofertasEscola
+        .filter((o) => o.etapa_id === formData.etapa_id)
+        .map((o) => o.modalidade_id),
+    );
+    const filtradas = modalidades.filter((m) => idsOferta.has(m.id));
+    return filtradas.length > 0 ? filtradas : modalidades;
+  }, [modalidades, ofertasEscola, formData.etapa_id]);
+
+  const seriesDisponiveis = useMemo(() => {
+    if (formData.fase_id) {
+      return series.filter((s) => s.fase_id === formData.fase_id);
+    }
+    if (formData.etapa_id) {
+      return series.filter((s) => s.etapa_id === formData.etapa_id);
+    }
+    return [];
+  }, [series, formData.etapa_id, formData.fase_id]);
+
+  const isMultisseriada = formData.organizacao_turma === 'MULTISSERIADA' || Boolean(formData.regime_multisseriado);
+
+  const handleToggleSerie = (serieId: string) => {
+    setFormData((prev) => {
+      const atual = prev.series_ids ?? [];
+      if (atual.includes(serieId)) {
+        return { ...prev, series_ids: atual.filter((id) => id !== serieId) };
+      }
+      return { ...prev, series_ids: [...atual, serieId] };
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,7 +228,18 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
       showWarning('Por favor, selecione uma escola para essa turma.');
       return;
     }
-    onSave(formData);
+    const ofertaCorrespondente = ofertasEscola.find(
+      (o) =>
+        o.etapa_id === formData.etapa_id &&
+        o.modalidade_id === formData.modalidade_id &&
+        (!o.fase_id || o.fase_id === formData.fase_id),
+    );
+    onSave({
+      ...formData,
+      oferta_escola_id: ofertaCorrespondente?.id ?? formData.oferta_escola_id ?? null,
+      regime_multisseriado: isMultisseriada,
+      organizacao_turma: formData.organizacao_turma || (isMultisseriada ? 'MULTISSERIADA' : 'SERIADA'),
+    });
   };
 
   return (
@@ -126,7 +248,7 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
       onClose={onClose}
       title={turmaParaEditar ? 'Editar Turma' : 'Nova Turma'}
       icon={<Users size={18} />}
-      size="sm"
+      size="md"
       footer={
         <>
           <button type="button" onClick={onClose} className="dd-btn-secondary">
@@ -144,16 +266,17 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
       }
     >
       <form id="turma-modal-form" onSubmit={handleSubmit} className="space-y-4">
+        {/* 1. Escola */}
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
-            Escola pertencente
+            1. Escola pertencente
           </label>
           <select
             required
             disabled={loading || !!fixedEscolaId}
             value={formData.escola_id}
-            onChange={(e) => setFormData({ ...formData, escola_id: e.target.value })}
+            onChange={(e) => setFormData({ ...formData, escola_id: e.target.value, etapa_id: '', fase_id: '', series_ids: [] })}
             className="dd-select disabled:opacity-60"
           >
             {loading ? (
@@ -171,6 +294,7 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
           </select>
         </div>
 
+        {/* Nome da turma */}
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
@@ -182,33 +306,65 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
             value={formData.nome}
             onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
             className="dd-input"
-            placeholder="Ex: 9º Ano A"
+            placeholder="Ex: 3º Ano A ou Multisseriada 1º ao 3º"
           />
         </div>
 
+        {/* 2. Etapa e 3. Fase */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <label htmlFor="turma-etapa" className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
-              Etapa de ensino
+              2. Etapa de ensino
             </label>
             <select
               id="turma-etapa"
               value={formData.etapa_id || ''}
-              onChange={(e) => setFormData({ ...formData, etapa_id: e.target.value })}
+              onChange={(e) => {
+                const novaEtapa = e.target.value;
+                const primeiraFase = fases.find((f) => f.etapa_id === novaEtapa || f.codigo_legado === novaEtapa);
+                setFormData({
+                  ...formData,
+                  etapa_id: novaEtapa,
+                  fase_id: primeiraFase?.id || '',
+                  series_ids: [],
+                });
+              }}
               className="dd-select"
             >
               <option value="">Padrão (inferir pelo nome)</option>
-              {etapas.map((etapa) => (
+              {etapasDisponiveis.map((etapa) => (
                 <option key={etapa.id} value={etapa.id}>{etapa.nome}</option>
               ))}
             </select>
           </div>
 
           <div className="space-y-1.5">
+            <label htmlFor="turma-fase" className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <ListTree className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              3. Fase de ensino
+            </label>
+            <select
+              id="turma-fase"
+              disabled={!formData.etapa_id || fasesDisponiveis.length === 0}
+              value={formData.fase_id || ''}
+              onChange={(e) => setFormData({ ...formData, fase_id: e.target.value, series_ids: [] })}
+              className="dd-select disabled:opacity-60"
+            >
+              <option value="">Selecione a fase</option>
+              {fasesDisponiveis.map((fase) => (
+                <option key={fase.id} value={fase.id}>{fase.nome}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* 4. Modalidade e 5. Organização */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
             <label htmlFor="turma-modalidade" className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
-              Modalidade
+              4. Modalidade
             </label>
             <select
               id="turma-modalidade"
@@ -216,31 +372,88 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
               onChange={(e) => setFormData({ ...formData, modalidade_id: e.target.value })}
               className="dd-select"
             >
-              {modalidades.map((mod) => (
+              {modalidadesDisponiveis.map((mod) => (
                 <option key={mod.id} value={mod.id}>{mod.nome}</option>
               ))}
             </select>
           </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="turma-organizacao" className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              5. Organização da turma
+            </label>
+            <select
+              id="turma-organizacao"
+              value={formData.organizacao_turma || 'SERIADA'}
+              onChange={(e) => {
+                const org = e.target.value as OrganizacaoPedagogica;
+                const multi = org === 'MULTISSERIADA';
+                setFormData((prev) => ({
+                  ...prev,
+                  organizacao_turma: org,
+                  regime_multisseriado: multi,
+                  series_ids: multi ? prev.series_ids : (prev.series_ids || []).slice(0, 1),
+                }));
+              }}
+              className="dd-select"
+            >
+              <option value="SERIADA">Seriada</option>
+              <option value="MULTISSERIADA">Multisseriada</option>
+              <option value="CICLOS">Por ciclos</option>
+              <option value="ALTERNANCIA">Alternância</option>
+              <option value="EJA">EJA</option>
+            </select>
+          </div>
         </div>
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] px-3.5 py-2.5 cursor-pointer">
-          <div>
-            <span className="block text-xs font-semibold text-[var(--dd-ink)]">Turma multisseriada</span>
-            <span className="block text-[11px] text-[var(--dd-ink-muted)]">Marque se a turma reúne alunos de séries/anos diferentes</span>
+        {/* 6. Séries/anos atendidos */}
+        {seriesDisponiveis.length > 0 && (
+          <div className="space-y-2 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-3.5">
+            <span className="block text-xs font-semibold text-[var(--dd-ink)]">
+              6. Séries/anos atendidos {isMultisseriada ? '(selecione mais de uma)' : '(opcional)'}
+            </span>
+            {isMultisseriada ? (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {seriesDisponiveis.map((serie) => {
+                  const checked = (formData.series_ids ?? []).includes(serie.id);
+                  return (
+                    <label
+                      key={serie.id}
+                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--dd-border)] bg-[var(--dd-surface)] px-2.5 py-1.5 text-xs text-[var(--dd-ink)]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => handleToggleSerie(serie.id)}
+                      />
+                      {serie.nome}
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <select
+                value={formData.series_ids?.[0] || ''}
+                onChange={(e) => setFormData({ ...formData, series_ids: e.target.value ? [e.target.value] : [] })}
+                className="dd-select h-9 text-sm"
+                aria-label="Série ou ano da turma"
+              >
+                <option value="">Não especificado</option>
+                {seriesDisponiveis.map((serie) => (
+                  <option key={serie.id} value={serie.id}>{serie.nome}</option>
+                ))}
+              </select>
+            )}
           </div>
-          <input
-            type="checkbox"
-            checked={Boolean(formData.regime_multisseriado)}
-            onChange={(e) => setFormData({ ...formData, regime_multisseriado: e.target.checked })}
-            className="h-4 w-4 rounded border-[var(--dd-border-strong)] text-[var(--dd-primary)] focus:ring-[var(--dd-primary)]"
-          />
-        </label>
+        )}
 
+        {/* 7. Turno e 8. Ano letivo */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
-              Turno
+              7. Turno
             </label>
             <select
               required
@@ -258,7 +471,7 @@ export default function NovaTurmaModal({ isOpen, onClose, onSave, turmaParaEdita
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
-              Ano letivo
+              8. Ano letivo
             </label>
             <input
               type="text"
