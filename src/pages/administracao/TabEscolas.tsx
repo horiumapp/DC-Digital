@@ -39,7 +39,11 @@ export interface EscolaFormData {
   logo_url?: string;
 }
 
-export default function TabEscolas() {
+export interface TabEscolasProps {
+  redeId?: string;
+}
+
+export default function TabEscolas({ redeId }: TabEscolasProps = {}) {
   const { user: _user } = useAuth();
   const { showError, showSuccess, showWarning } = useToast();
   const [buscaEscola, setBuscaEscola] = useState('');
@@ -55,15 +59,22 @@ export default function TabEscolas() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setEscolaSelecionada(null);
     fetchEscolas();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [redeId]);
 
   async function fetchEscolas() {
-    const { data, error } = await supabase
+    setLoading(true);
+    let query = supabase
       .from('escolas')
-      .select('id, nome, distrito, inep, diretor, secretario, status, logo_url')
+      .select('id, nome, distrito, inep, diretor, secretario, status, logo_url, rede_id')
       .order('nome');
-    
+    if (redeId) {
+      query = query.eq('rede_id', redeId);
+    }
+    const { data, error } = await query;
+
     if (!error && data) {
       setEscolas(data);
     }
@@ -124,7 +135,8 @@ export default function TabEscolas() {
           diretor: novaEscola.gestor || null,
           secretario: novaEscola.secretario || null,
           status,
-          logo_url: novaEscola.logo_url
+          logo_url: novaEscola.logo_url,
+          ...(redeId ? { rede_id: redeId } : {}),
         }]);
 
       if (error) {
@@ -221,7 +233,8 @@ export default function TabEscolas() {
       inep: item.inep || null,
       diretor: item.diretor || null,
       secretario: item.secretario || null,
-      status: item.status || 'Ativa'
+      status: item.status || 'Ativa',
+      ...(redeId ? { rede_id: redeId } : {}),
     }));
 
     const { error } = await supabase.from('escolas').insert(payload);

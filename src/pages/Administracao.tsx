@@ -1,8 +1,11 @@
 import { PageHeading } from '../components/common/PortalUI';
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { SEMEC_ROLE } from '../constants/authConstants';
 import { Building2, Users, User, GraduationCap, ShieldAlert, CalendarDays, Loader2, SlidersHorizontal, Globe2 } from 'lucide-react';
+import { listarRedesEnsino, type RedeEnsino } from '../services/redesEnsinoService';
+
+const ADMIN_REDE_STORAGE_KEY = 'dc_admin_rede_id';
 
 const TabEscolas = React.lazy(() => import('./administracao/TabEscolas'));
 const TabAlunos = React.lazy(() => import('./administracao/TabAlunos'));
@@ -31,6 +34,61 @@ export default function Administracao() {
   const seesAllSchools = isAdmin || isSemec;
   const defaultTab = isAdmin ? 'redes' : isSemec ? 'escolas' : user?.role === 'GESTOR' ? 'professores' : 'turmas';
   const [activeTab, setActiveTab] = useState(defaultTab);
+  const [redes, setRedes] = useState<RedeEnsino[]>([]);
+  const [redeAtivaId, setRedeAtivaId] = useState<string>(() => {
+    try {
+      return isAdmin ? (sessionStorage.getItem(ADMIN_REDE_STORAGE_KEY) || '') : '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let cancelled = false;
+    void listarRedesEnsino()
+      .then((list) => {
+        if (cancelled) return;
+        const ordenadas = [...list].sort((a, b) => {
+          if (a.ativa !== b.ativa) return a.ativa ? -1 : 1;
+          return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' });
+        });
+        setRedes(ordenadas);
+        setRedeAtivaId((prev) => {
+          if (prev && ordenadas.some((r) => r.id === prev)) return prev;
+          const primeiraAtiva = ordenadas.find((r) => r.ativa) || ordenadas[0];
+          const next = primeiraAtiva?.id || '';
+          try {
+            if (next) sessionStorage.setItem(ADMIN_REDE_STORAGE_KEY, next);
+          } catch {
+            /* ignore */
+          }
+          return next;
+        });
+      })
+      .catch(() => {
+        /* silencia se tabela ainda indisponível */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin]);
+
+  const selecionarRedeAtiva = (id: string) => {
+    setRedeAtivaId(id);
+    try {
+      if (id) sessionStorage.setItem(ADMIN_REDE_STORAGE_KEY, id);
+      else sessionStorage.removeItem(ADMIN_REDE_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const redeAtivaObj = useMemo(
+    () => redes.find((r) => r.id === redeAtivaId) || null,
+    [redes, redeAtivaId],
+  );
+  const redeFiltroEfetivo = isAdmin ? redeAtivaId : '';
 
   const sections = [
     ...(isAdmin ? [{ id: 'redes', label: 'Redes de Ensino', description: 'Municípios e tenants', icon: Globe2 }] : []),
@@ -54,14 +112,38 @@ export default function Administracao() {
 
   return (
     <div className="portal-page portal-admin">
-      <PageHeading
-        title={isSemec ? 'Rede de ensino' : 'Administração escolar'}
-        description={
-          isSemec
-            ? 'Consulte unidades escolares, turmas, docentes e estudantes da rede.'
-            : 'Gerencie escolas, turmas, professores, alunos e configurações do ano letivo.'
-        }
-      />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <PageHeading
+          title={isSemec ? 'Rede de ensino' : 'Administração escolar'}
+          description={
+            isSemec
+              ? 'Consulte unidades escolares, turmas, docentes e estudantes da rede.'
+              : redeAtivaObj
+                ? `Visualizando dados da rede: ${redeAtivaObj.nome} (${redeAtivaObj.municipio}/${redeAtivaObj.uf}).`
+                : 'Gerencie escolas, turmas, professores, alunos e configurações do ano letivo.'
+          }
+        />
+        {isAdmin && redes.length > 0 && (
+          <div className="w-full shrink-0 sm:w-72">
+            <label htmlFor="admin-rede-ativa" className="mb-1 block text-[11px] font-semibold text-[var(--dd-ink-muted)]">
+              Rede de ensino ativa
+            </label>
+            <select
+              id="admin-rede-ativa"
+              value={redeAtivaId}
+              onChange={(e) => selecionarRedeAtiva(e.target.value)}
+              className="dd-select h-10 text-sm font-medium"
+            >
+              <option value="">Todas as redes</option>
+              {redes.map((rede) => (
+                <option key={rede.id} value={rede.id}>
+                  {rede.nome} ({rede.municipio}/{rede.uf}){rede.ativa ? '' : ' — Inativa'}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
 
       {compactMode ? (
         <>
@@ -133,16 +215,24 @@ export default function Administracao() {
               )}
             </header>
             <Suspense fallback={<TabLoading />}>
-              {isAdmin && activeTab === 'redes' && <TabRedes />}
-              {seesAllSchools && activeTab === 'escolas' && <TabEscolas />}
+              {isAdmin && activeTab === 'redes' && (
+                <TabRedes
+                  redeAtivaId={redeAtivaId}
+                  onSelecionarRede={(id) => {
+                    selecionarRedeAtiva(id);
+                    setActiveTab('escolas');
+                  }}
+                />
+              )}
+              {seesAllSchools && activeTab === 'escolas' && <TabEscolas redeId={redeFiltroEfetivo} />}
               {user?.role === 'ADMIN' && activeTab === 'calendario' && <TabCalendario />}
-              {seesAllSchools && activeTab === 'pedagogia' && <TabConfiguracoesPedagogicas />}
+              {seesAllSchools && activeTab === 'pedagogia' && <TabConfiguracoesPedagogicas redeIdInicial={redeFiltroEfetivo} />}
               {seesAllSchools && activeTab === 'feriados' && <TabFeriados />}
-              {user?.role === 'ADMIN' && activeTab === 'usuarios' && <TabUsuarios />}
+              {user?.role === 'ADMIN' && activeTab === 'usuarios' && <TabUsuarios redeId={redeFiltroEfetivo} />}
               {user?.role === 'ADMIN' && activeTab === 'lgpd' && <TabLgpd />}
-              {activeTab === 'alunos' && <TabAlunos />}
-              {activeTab === 'turmas' && <TabTurmas />}
-              {activeTab === 'professores' && <TabProfessores />}
+              {activeTab === 'alunos' && <TabAlunos redeId={redeFiltroEfetivo} />}
+              {activeTab === 'turmas' && <TabTurmas redeId={redeFiltroEfetivo} />}
+              {activeTab === 'professores' && <TabProfessores redeId={redeFiltroEfetivo} />}
             </Suspense>
           </section>
         </div>

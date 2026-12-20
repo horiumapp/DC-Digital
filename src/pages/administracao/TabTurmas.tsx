@@ -61,7 +61,7 @@ export interface NovaTurmaData {
   series_ids?: string[];
 }
 
-export default function TabTurmas() {
+export default function TabTurmas({ redeId }: { redeId?: string } = {}) {
   const { user } = useAuth();
   const { showError, showSuccess, showWarning } = useToast();
   const { selecionarTurma } = useTurma();
@@ -100,9 +100,10 @@ export default function TabTurmas() {
   };
 
   useEffect(() => {
+    setSelectedEscola(null);
     fetchInitialData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [redeId]);
 
   // Auto-selecionar escola se for Gestor ou Secretário
   useEffect(() => {
@@ -124,11 +125,15 @@ export default function TabTurmas() {
   };
 
   async function fetchEscolas() {
-    const { data: escolasData } = await supabase
+    let escolasQuery = supabase
       .from('escolas')
       .select('id, nome, logo_url')
       .eq('status', 'Ativa')
       .order('nome');
+    if (redeId) {
+      escolasQuery = escolasQuery.eq('rede_id', redeId);
+    }
+    const { data: escolasData } = await escolasQuery;
 
     if (escolasData) {
       // Contar as turmas por escola sem truncar em 1000

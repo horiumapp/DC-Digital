@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Globe2, Plus, Edit2, Power } from 'lucide-react';
+import { Globe2, Plus, Edit2, Power, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/Toast';
 import { EmptyPanel, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
@@ -22,7 +22,12 @@ const EMPTY_FORM: RedeEnsinoInput = {
   ativa: true,
 };
 
-export default function TabRedes() {
+interface TabRedesProps {
+  redeAtivaId?: string;
+  onSelecionarRede?: (redeId: string) => void;
+}
+
+export default function TabRedes({ redeAtivaId, onSelecionarRede }: TabRedesProps = {}) {
   const { user } = useAuth();
   const { showError, showSuccess } = useToast();
   const [redes, setRedes] = useState<RedeEnsino[]>([]);
@@ -224,6 +229,21 @@ export default function TabRedes() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-2">
+                      {onSelecionarRede && (
+                        <button
+                          type="button"
+                          onClick={() => onSelecionarRede(rede.id)}
+                          className={
+                            redeAtivaId === rede.id
+                              ? 'dd-btn-primary h-8 gap-1.5 px-3 text-xs'
+                              : 'dd-btn-secondary h-8 gap-1.5 px-3 text-xs'
+                          }
+                          title={`Abrir escolas, turmas e dados de ${rede.nome}`}
+                        >
+                          {redeAtivaId === rede.id ? 'Em uso' : 'Gerenciar'}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setRedeParaAlternar(rede)}

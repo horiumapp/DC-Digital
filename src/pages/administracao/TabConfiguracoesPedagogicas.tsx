@@ -32,7 +32,11 @@ import {
 
 type SubTabId = 'etapas' | 'modalidades' | 'fases' | 'series' | 'ofertas' | 'regras' | 'aee' | 'organizacao';
 
-export default function TabConfiguracoesPedagogicas() {
+interface TabConfiguracoesPedagogicasProps {
+  redeIdInicial?: string;
+}
+
+export default function TabConfiguracoesPedagogicas({ redeIdInicial }: TabConfiguracoesPedagogicasProps = {}) {
   const { user } = useAuth();
   const { showError, showSuccess } = useToast();
   const isAdmin = user?.role === 'ADMIN';
@@ -47,7 +51,13 @@ export default function TabConfiguracoesPedagogicas() {
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const [redes, setRedes] = useState<RedeEnsino[]>([]);
-  const [redeSelecionadaId, setRedeSelecionadaId] = useState<string>(user?.rede_id || '');
+  const [redeSelecionadaId, setRedeSelecionadaId] = useState<string>(redeIdInicial || user?.rede_id || '');
+
+  useEffect(() => {
+    if (isAdmin && redeIdInicial !== undefined) {
+      setRedeSelecionadaId(redeIdInicial);
+    }
+  }, [isAdmin, redeIdInicial]);
   const [catalogos, setCatalogos] = useState<CatalogosPedagogicosCompletos>({
     etapas: ETAPAS_PADRAO_FALLBACK,
     fases: FASES_PADRAO_FALLBACK,
