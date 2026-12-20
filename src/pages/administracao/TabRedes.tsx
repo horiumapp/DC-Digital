@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Globe2, Plus, Edit2 } from 'lucide-react';
+import { Globe2, Plus, Edit2, Power } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/Toast';
 import { EmptyPanel, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
+import ConfirmActionModal from '../../components/ConfirmActionModal';
 import {
   alterarStatusRedeEnsino,
   atualizarRedeEnsino,
@@ -28,6 +29,8 @@ export default function TabRedes() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [redeParaAlternar, setRedeParaAlternar] = useState<RedeEnsino | null>(null);
+  const [alternandoStatus, setAlternandoStatus] = useState(false);
   const [form, setForm] = useState<RedeEnsinoInput>(EMPTY_FORM);
 
   useEffect(() => {
@@ -75,13 +78,18 @@ export default function TabRedes() {
     }
   };
 
-  const handleToggleAtiva = async (rede: RedeEnsino) => {
+  const handleConfirmToggleAtiva = async () => {
+    if (!redeParaAlternar) return;
+    setAlternandoStatus(true);
     try {
-      const updated = await alterarStatusRedeEnsino(rede.id, !rede.ativa);
-      setRedes((prev) => prev.map((r) => (r.id === rede.id ? updated : r)));
-      showSuccess(`Rede ${updated.ativa ? 'ativada' : 'desativada'}.`);
+      const updated = await alterarStatusRedeEnsino(redeParaAlternar.id, !redeParaAlternar.ativa);
+      setRedes((prev) => prev.map((r) => (r.id === redeParaAlternar.id ? updated : r)));
+      showSuccess(`Rede "${updated.nome}" ${updated.ativa ? 'habilitada' : 'desabilitada'} com sucesso.`);
+      setRedeParaAlternar(null);
     } catch (err) {
       showError(err instanceof Error ? err.message : 'Não foi possível alterar o status da rede.');
+    } finally {
+      setAlternandoStatus(false);
     }
   };
 
@@ -203,21 +211,36 @@ export default function TabRedes() {
                     {rede.codigo_ibge || '—'}
                   </td>
                   <td className="px-4 py-3">
-                    <button type="button" onClick={() => void handleToggleAtiva(rede)}>
-                      <StatusBadge tone={rede.ativa ? 'success' : 'neutral'}>
-                        {rede.ativa ? 'Ativa' : 'Inativa'}
-                      </StatusBadge>
-                    </button>
+                    <StatusBadge tone={rede.ativa ? 'success' : 'neutral'}>
+                      {rede.ativa ? 'Ativa' : 'Inativa'}
+                    </StatusBadge>
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(rede)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
-                      aria-label={`Editar rede ${rede.nome}`}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRedeParaAlternar(rede)}
+                        className={
+                          rede.ativa
+                            ? 'dd-btn-secondary h-8 gap-1.5 px-3 text-xs text-[var(--dd-danger)]'
+                            : 'dd-btn-primary h-8 gap-1.5 px-3 text-xs'
+                        }
+                        title={rede.ativa ? 'Desabilitar rede' : 'Habilitar rede'}
+                        aria-label={`${rede.ativa ? 'Desabilitar' : 'Habilitar'} rede ${rede.nome}`}
+                      >
+                        <Power className="h-3.5 w-3.5" />
+                        {rede.ativa ? 'Desabilitar' : 'Habilitar'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(rede)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-primary-soft)] hover:text-[var(--dd-primary)]"
+                        title="Editar rede"
+                        aria-label={`Editar rede ${rede.nome}`}
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -225,6 +248,27 @@ export default function TabRedes() {
           </table>
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(redeParaAlternar)}
+        onClose={() => !alternandoStatus && setRedeParaAlternar(null)}
+        onConfirm={handleConfirmToggleAtiva}
+        title={redeParaAlternar?.ativa ? 'Desabilitar rede municipal' : 'Habilitar rede municipal'}
+        message={
+          redeParaAlternar?.ativa ? (
+            <>
+              Deseja desabilitar a rede <strong>{redeParaAlternar.nome}</strong>? Os dados serão preservados e você poderá habilitá-la novamente quando quiser.
+            </>
+          ) : (
+            <>
+              Deseja habilitar novamente a rede <strong>{redeParaAlternar?.nome}</strong>?
+            </>
+          )
+        }
+        confirmLabel={redeParaAlternar?.ativa ? 'Sim, desabilitar' : 'Sim, habilitar'}
+        variant={redeParaAlternar?.ativa ? 'warning' : 'info'}
+        loading={alternandoStatus}
+      />
     </div>
   );
 }
