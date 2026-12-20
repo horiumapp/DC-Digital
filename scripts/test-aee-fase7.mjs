@@ -85,6 +85,7 @@ await db.exec(`
     '${ids.aeeId}', '${ids.alunoA}', '${ids.escolaA}', '${ids.escolaA}', 'AEE', 'SRM 01', '2026-03-01'
   );
 `);
+await db.exec('RESET ROLE');
 assert.equal((await db.query(`SELECT aee_ativo FROM public.alunos WHERE id = '${ids.alunoA}'`)).rows[0].aee_ativo, true);
 
 // Gestor B nao ve AEE da escola A
@@ -101,6 +102,7 @@ await rejected(
 // Encerrar atendimento atualiza alunos.aee_ativo = false
 await asUser(ids.gestorA, 'GESTOR');
 await db.exec(`UPDATE public.atendimentos_educacionais SET ativo = false, data_encerramento = '2026-12-01' WHERE id = '${ids.aeeId}'`);
+await db.exec('RESET ROLE');
 assert.equal((await db.query(`SELECT aee_ativo FROM public.alunos WHERE id = '${ids.alunoA}'`)).rows[0].aee_ativo, false);
 
 console.log('FASE 7 AEE PGlite checks PASSED.');
