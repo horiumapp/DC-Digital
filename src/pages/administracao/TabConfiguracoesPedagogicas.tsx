@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Building2, CheckCircle2, Layers, ListTree, Search, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, Building2, Calculator, CheckCircle2, Layers, ListTree, Search, SlidersHorizontal } from 'lucide-react';
 import SubTabOfertasEscolas from './SubTabOfertasEscolas';
+import SubTabRegrasAvaliacao from './SubTabRegrasAvaliacao';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/common/Toast';
 import { EmptyPanel, Skeleton, StatusBadge } from '../../components/ui/UIPrimitives';
@@ -27,7 +28,7 @@ import {
   SERIES_PADRAO_FALLBACK,
 } from '../../utils/regrasEnsino';
 
-type SubTabId = 'etapas' | 'modalidades' | 'fases' | 'series' | 'ofertas';
+type SubTabId = 'etapas' | 'modalidades' | 'fases' | 'series' | 'ofertas' | 'regras';
 
 export default function TabConfiguracoesPedagogicas() {
   const { user } = useAuth();
@@ -275,6 +276,7 @@ export default function TabConfiguracoesPedagogicas() {
           { id: 'fases' as const, label: 'Fases de Ensino', icon: ListTree },
           { id: 'series' as const, label: 'Séries e Anos', icon: CheckCircle2 },
           { id: 'ofertas' as const, label: 'Ofertas das Escolas', icon: Building2 },
+          { id: 'regras' as const, label: 'Regras de Avaliação', icon: Calculator },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -294,7 +296,7 @@ export default function TabConfiguracoesPedagogicas() {
       </div>
 
       {/* Busca e filtros */}
-      {subTab !== 'ofertas' && (
+      {subTab !== 'ofertas' && subTab !== 'regras' && (
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dd-ink-subtle)]" />
@@ -492,6 +494,8 @@ export default function TabConfiguracoesPedagogicas() {
         )
       ) : subTab === 'ofertas' ? (
         <SubTabOfertasEscolas redeId={redeSelecionadaId} catalogos={catalogos} />
+      ) : subTab === 'regras' ? (
+        <SubTabRegrasAvaliacao redeId={redeSelecionadaId} catalogos={catalogos} />
       ) : seriesFiltradas.length === 0 ? (
         <EmptyPanel
           icon={<CheckCircle2 className="h-5 w-5" />}
