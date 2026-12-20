@@ -212,140 +212,192 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-dvh bg-[var(--dd-canvas)] text-[var(--dd-ink)] grid lg:grid-cols-[1.08fr_0.92fr]">
-      {/* Coluna Esquerda: Painel Arquitetural Dark Brand */}
-      <aside className="hidden lg:flex flex-col justify-between p-10 xl:p-14 bg-[#10121C] text-[#F2F4F8] relative overflow-hidden border-r border-white/10">
+    <div className="relative min-h-dvh flex flex-col bg-[var(--dd-canvas)] text-[var(--dd-ink)] overflow-x-clip">
+      {/* Camada atmosférica sutil de fundo (Light & Dark) */}
+      <div
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
         <div
-          className="pointer-events-none absolute inset-0 opacity-35"
+          className="absolute inset-0 opacity-90 dark:opacity-100"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 18% 18%, rgba(101, 86, 227, 0.34), transparent 52%), radial-gradient(circle at 82% 84%, rgba(14, 147, 110, 0.2), transparent 50%), linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px)',
-            backgroundSize: '100% 100%, 100% 100%, 48px 48px, 48px 48px',
+              'radial-gradient(ellipse 68% 55% at 14% 16%, rgb(84 69 201 / 0.13), transparent 62%), radial-gradient(ellipse 52% 48% at 88% 82%, rgb(14 147 110 / 0.09), transparent 60%)',
           }}
-          aria-hidden="true"
         />
+        <div
+          className="absolute inset-0 opacity-[0.42] dark:opacity-[0.18]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, var(--dd-border) 1px, transparent 1px), linear-gradient(to bottom, var(--dd-border) 1px, transparent 1px)',
+            backgroundSize: '64px 64px',
+            maskImage:
+              'radial-gradient(ellipse 85% 75% at 50% 42%, black 20%, transparent 82%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 85% 75% at 50% 42%, black 20%, transparent 82%)',
+          }}
+        />
+      </div>
 
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src="/brand/dc-digital-icon.svg" alt="" width={38} height={38} className="rounded-xl" />
-            <div>
-              <span className="font-bold text-lg tracking-tight block leading-none" style={{ fontFamily: 'var(--font-display)' }}>
-                DC <span className="text-[#9E95FA]">Digital</span>
-              </span>
-              <span className="text-[11px] text-slate-400 font-medium tracking-wide">Educação em Movimento</span>
-            </div>
+      {/* Barra superior compacta e sem borda */}
+      <header className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 lg:px-10 pt-5 sm:pt-7 pb-2 flex items-center justify-between">
+        <div className="flex items-center gap-3 min-w-0">
+          <img
+            src="/brand/dc-digital-icon.svg"
+            alt=""
+            width={40}
+            height={40}
+            className="rounded-xl shadow-[var(--dd-shadow-xs)] shrink-0 lg:block hidden"
+          />
+          <div className="hidden lg:block">
+            <span
+              className="font-extrabold text-[1.2rem] tracking-tight block leading-none text-[var(--dd-ink)]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              DC <span className="text-[var(--dd-primary)]">Digital</span>
+            </span>
+            <span className="text-[13px] text-[var(--dd-ink-muted)] font-medium leading-tight mt-0.5 block">
+              Educação em movimento
+            </span>
           </div>
-        </div>
-
-        <div className="relative z-10 max-w-xl my-auto py-10">
-          <h1 className="text-4xl xl:text-[2.85rem] font-extrabold tracking-tight text-white leading-[1.1] mb-5">
-            Gestão escolar e diário de classe em um só lugar.
-          </h1>
-          <p className="text-base text-slate-300 leading-relaxed max-w-lg mb-10">
-            Planeje aulas, registre frequências e avaliações mesmo sem internet e acompanhe o desempenho de cada turma em tempo real.
-          </p>
-
-          <div className="divide-y divide-white/10 border-t border-b border-white/10">
-            <div className="py-4 flex items-start gap-3.5">
-              <span className="h-9 w-9 rounded-lg bg-[#6556E3]/20 text-[#A79EFA] grid place-items-center shrink-0 mt-0.5">
-                <BookOpenCheck size={18} />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold text-white">Diário integrado à BNCC</h2>
-                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  Chamada, objetos de conhecimento, avaliações e fechamento bimestral alinhados em um fluxo contínuo.
-                </p>
-              </div>
-            </div>
-
-            <div className="py-4 flex items-start gap-3.5">
-              <span className="h-9 w-9 rounded-lg bg-emerald-500/15 text-emerald-400 grid place-items-center shrink-0 mt-0.5">
-                <WifiOff size={18} />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold text-white">Operação offline-first</h2>
-                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  Os registros ficam salvos localmente no dispositivo e sincronizam automaticamente quando a conexão retorna.
-                </p>
-              </div>
-            </div>
-
-            <div className="py-4 flex items-start gap-3.5">
-              <span className="h-9 w-9 rounded-lg bg-sky-500/15 text-sky-400 grid place-items-center shrink-0 mt-0.5">
-                <ShieldCheck size={18} />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold text-white">Controle por perfil e conformidade LGPD</h2>
-                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  Acesso segmentado para gestão escolar, secretaria, docentes e portal do estudante.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative z-10 flex items-center justify-between text-xs text-slate-400">
-          <span>Secretaria, gestão escolar, professores e estudantes</span>
-          <span>Conformidade LGPD</span>
-        </div>
-      </aside>
-
-      {/* Coluna Direita: Autenticação */}
-      <div className="dd-auth-shell flex flex-col justify-between p-4 sm:p-8 lg:p-10">
-        <div className="w-full max-w-md mx-auto flex items-center justify-between lg:justify-end">
           <div className="lg:hidden">
             <PortalBrand />
           </div>
-          <ThemeToggle />
         </div>
 
-        <main className="w-full max-w-md mx-auto my-auto py-8">
-          <div className="dd-card p-6 sm:p-8 shadow-[var(--dd-shadow-lg)]">
+        <ThemeToggle />
+      </header>
+
+      {/* Palco principal de autenticação */}
+      <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 lg:px-10 py-8 sm:py-10 lg:py-12 grid items-center gap-10 lg:grid-cols-[1.12fr_minmax(380px,436px)] xl:gap-16">
+        {/* Coluna editorial aberta sobre o canvas */}
+        <section className="hidden lg:flex flex-col justify-center max-w-xl">
+          <h1
+            className="font-extrabold text-[var(--dd-ink)] tracking-[-0.035em] leading-[1.06] mb-5"
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(2.5rem, 4.1vw, 3.65rem)',
+            }}
+          >
+            Gestão escolar e diário de classe em um só lugar.
+          </h1>
+          <p className="text-[1.0625rem] text-[var(--dd-ink-secondary)] leading-[1.6] max-w-[46ch] mb-10">
+            Planeje aulas, registre frequências mesmo offline e acompanhe o desempenho de cada turma com segurança.
+          </p>
+
+          {/* Lista editorial limpa com divisórias de 1px */}
+          <ul className="divide-y divide-[var(--dd-border)] border-t border-b border-[var(--dd-border)]">
+            <li className="py-4 flex items-start gap-4">
+              <span className="h-10 w-10 rounded-xl bg-[var(--dd-primary-soft)] text-[var(--dd-primary)] grid place-items-center shrink-0 mt-0.5">
+                <BookOpenCheck size={19} aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-[0.9375rem] font-semibold text-[var(--dd-ink)] leading-snug">
+                  Diário integrado à BNCC
+                </h2>
+                <p className="text-[0.875rem] text-[var(--dd-ink-muted)] mt-0.5 leading-relaxed">
+                  Chamada, conteúdos, avaliações e fechamento bimestral alinhados em um fluxo contínuo.
+                </p>
+              </div>
+            </li>
+
+            <li className="py-4 flex items-start gap-4">
+              <span className="h-10 w-10 rounded-xl bg-[var(--dd-mint-soft)] text-[var(--dd-mint)] grid place-items-center shrink-0 mt-0.5">
+                <WifiOff size={19} aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-[0.9375rem] font-semibold text-[var(--dd-ink)] leading-snug">
+                  Operação offline-first
+                </h2>
+                <p className="text-[0.875rem] text-[var(--dd-ink-muted)] mt-0.5 leading-relaxed">
+                  Seus registros ficam salvos no dispositivo e sincronizam quando a conexão retorna.
+                </p>
+              </div>
+            </li>
+
+            <li className="py-4 flex items-start gap-4">
+              <span className="h-10 w-10 rounded-xl bg-[var(--dd-info-soft)] text-[var(--dd-info)] grid place-items-center shrink-0 mt-0.5">
+                <ShieldCheck size={19} aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-[0.9375rem] font-semibold text-[var(--dd-ink)] leading-snug">
+                  Acesso por perfil e conformidade LGPD
+                </h2>
+                <p className="text-[0.875rem] text-[var(--dd-ink-muted)] mt-0.5 leading-relaxed">
+                  Permissões isoladas por rede municipal para secretaria, escolas, docentes e estudantes.
+                </p>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        {/* Cartão elevado de autenticação */}
+        <section
+          aria-labelledby="login-heading"
+          className="w-full max-w-[440px] mx-auto lg:mx-0 lg:ml-auto"
+        >
+          <div className="bg-[var(--dd-surface)] border border-[var(--dd-border)] rounded-[1.25rem] p-6 sm:p-8 shadow-[0_24px_60px_-24px_rgba(18,20,29,0.16)] dark:shadow-[0_28px_70px_-20px_rgba(0,0,0,0.72)]">
             <div className="mb-6">
-              <h1 className="text-2xl font-bold text-[var(--dd-ink)]">Entrar na conta</h1>
-              <p className="text-sm text-[var(--dd-ink-muted)] mt-1">
-                Selecione seu perfil e informe suas credenciais de acesso.
+              <h2
+                id="login-heading"
+                className="text-[1.625rem] font-extrabold tracking-[-0.025em] text-[var(--dd-ink)] leading-tight"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Entrar na conta
+              </h2>
+              <p className="text-[0.875rem] text-[var(--dd-ink-muted)] mt-1.5 leading-relaxed">
+                Selecione seu perfil e informe suas credenciais.
               </p>
             </div>
 
-            {/* Seletor Servidor / Estudante */}
-            <div className="grid grid-cols-2 bg-[var(--dd-surface-subtle)] rounded-xl p-1 mb-6 border border-[var(--dd-border)]">
+            {/* Seletor segmentado Servidor / Estudante */}
+            <div
+              role="group"
+              aria-label="Tipo de acesso"
+              className="grid grid-cols-2 bg-[var(--dd-surface-subtle)] rounded-xl p-1 mb-6 border border-[var(--dd-border)]"
+            >
               <button
                 type="button"
                 aria-pressed={loginMode === 'servidor'}
                 onClick={() => { setLoginMode('servidor'); setError(null); }}
-                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-[0.625rem] text-[0.84375rem] font-semibold cursor-pointer transition-[color,background-color,box-shadow] duration-150 ease-out ${
                   loginMode === 'servidor'
-                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-[var(--dd-shadow-xs)]'
+                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-[var(--dd-shadow-sm)]'
                     : 'text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)]'
                 }`}
               >
-                <Briefcase className="w-4 h-4" />
+                <Briefcase className="w-4 h-4" aria-hidden="true" />
                 Servidor
               </button>
               <button
                 type="button"
                 aria-pressed={loginMode === 'aluno'}
                 onClick={() => { setLoginMode('aluno'); setError(null); }}
-                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-[0.625rem] text-[0.84375rem] font-semibold cursor-pointer transition-[color,background-color,box-shadow] duration-150 ease-out ${
                   loginMode === 'aluno'
-                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-[var(--dd-shadow-xs)]'
+                    ? 'bg-[var(--dd-surface)] text-[var(--dd-primary)] shadow-[var(--dd-shadow-sm)]'
                     : 'text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)]'
                 }`}
               >
-                <GraduationCap className="w-4 h-4" />
+                <GraduationCap className="w-4 h-4" aria-hidden="true" />
                 Estudante
               </button>
             </div>
 
             {successMessage && (
-              <div className="mb-5 p-3.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs sm:text-sm font-medium border border-emerald-500/25 text-center">
+              <div
+                role="status"
+                className="mb-5 p-3.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-xl text-[0.84375rem] font-medium border border-emerald-500/25 text-center"
+              >
                 {successMessage}
               </div>
             )}
 
             {error && (
-              <div className="mb-5 p-3.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-xl text-xs sm:text-sm font-medium border border-rose-500/25 text-center">
+              <div
+                role="alert"
+                className="mb-5 p-3.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 rounded-xl text-[0.84375rem] font-medium border border-rose-500/25 text-center"
+              >
                 {error}
               </div>
             )}
@@ -353,7 +405,7 @@ export default function Login() {
             <form onSubmit={handleRealLogin} className="space-y-4">
               {loginMode === 'servidor' ? (
                 <div className="space-y-1.5">
-                  <label htmlFor="email" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                  <label htmlFor="email" className="block text-[0.8125rem] font-semibold text-[var(--dd-ink-secondary)]">
                     E-mail institucional
                   </label>
                   <input
@@ -363,13 +415,15 @@ export default function Login() {
                     placeholder="professor@escola.gov.br"
                     required
                     autoComplete="username"
-                    className="dd-input"
+                    className="dd-input !min-h-[46px] !px-3.5 !text-[0.9375rem]"
                   />
-                  <p className="text-[11px] leading-4 text-[var(--dd-ink-muted)]">Informe o e-mail vinculado à sua escola.</p>
+                  <p className="text-[0.8125rem] leading-5 text-[var(--dd-ink-muted)]">
+                    Use o e-mail vinculado à sua escola.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  <label htmlFor="matricula" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                  <label htmlFor="matricula" className="block text-[0.8125rem] font-semibold text-[var(--dd-ink-secondary)]">
                     CPF do estudante
                   </label>
                   <input
@@ -380,21 +434,23 @@ export default function Login() {
                     maxLength={14}
                     required
                     autoComplete="username"
-                    className="dd-input dd-tabular"
+                    className="dd-input dd-tabular !min-h-[46px] !px-3.5 !text-[0.9375rem]"
                   />
-                  <p className="text-[11px] leading-4 text-[var(--dd-ink-muted)]">Informe os 11 dígitos do CPF cadastrado.</p>
+                  <p className="text-[0.8125rem] leading-5 text-[var(--dd-ink-muted)]">
+                    Informe os 11 dígitos do CPF cadastrado.
+                  </p>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between min-h-4">
-                  <label htmlFor="password" className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                <div className="flex items-center justify-between gap-2 min-h-5">
+                  <label htmlFor="password" className="block text-[0.8125rem] font-semibold text-[var(--dd-ink-secondary)]">
                     Senha de acesso
                   </label>
                   {loginMode === 'servidor' && (
                     <Link
                       to="/recuperar-senha"
-                      className="text-xs leading-4 font-semibold text-[var(--dd-primary)] hover:underline"
+                      className="text-[0.8125rem] leading-5 font-semibold text-[var(--dd-primary)] hover:underline whitespace-nowrap"
                     >
                       Esqueceu a senha?
                     </Link>
@@ -405,51 +461,54 @@ export default function Login() {
                     type={showPassword ? 'text' : 'password'}
                     id="password"
                     name="password"
-                    placeholder="••••••••"
+                    placeholder="Digite sua senha"
                     required
                     minLength={8}
                     autoComplete="current-password"
-                    className="dd-input pr-11"
+                    className="dd-input !min-h-[46px] !pl-3.5 !pr-11 !text-[0.9375rem]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((visible) => !visible)}
-                    className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)] transition-colors"
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[0.625rem] text-[var(--dd-ink-muted)] hover:text-[var(--dd-ink)] transition-colors duration-150 ease-out"
                     aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                     title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
                   </button>
                 </div>
               </div>
 
               {showCaptcha && (
-                <div className="space-y-2 border border-[var(--dd-border)] p-3.5 rounded-xl bg-[var(--dd-surface-subtle)]">
-                  <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                <div className="space-y-2.5 border border-[var(--dd-border)] p-3.5 rounded-xl bg-[var(--dd-surface-subtle)]">
+                  <label className="block text-[0.8125rem] font-semibold text-[var(--dd-ink-secondary)]">
                     Código de verificação
                   </label>
                   <div className="flex gap-2.5 items-center">
-                    <div
+                    <button
+                      type="button"
                       onClick={captcha.generateNewCaptcha}
-                      className="cursor-pointer select-none bg-[var(--dd-surface)] text-[var(--dd-ink)] px-3.5 py-2 rounded-lg font-bold tracking-widest text-base border border-[var(--dd-border)] hover:border-[var(--dd-primary)] transition-colors flex items-center justify-center min-w-[80px] dd-tabular"
+                      className="cursor-pointer select-none bg-[var(--dd-surface)] text-[var(--dd-ink)] px-3.5 py-2.5 rounded-lg font-bold tracking-widest text-base border border-[var(--dd-border)] hover:border-[var(--dd-primary)] transition-colors duration-150 ease-out flex items-center justify-center min-w-[88px] dd-tabular"
                       title="Clique para gerar outro código"
                     >
                       {captcha.generatedCaptcha}
-                    </div>
+                    </button>
                     <input
                       type="text"
                       required
                       placeholder="Digite o código"
                       value={captcha.captchaInput}
                       onChange={(e) => captcha.setCaptchaInput(e.target.value)}
-                      className="dd-input flex-1"
+                      className="dd-input flex-1 !min-h-[44px]"
                     />
                   </div>
-                  <p className="text-[11px] text-[var(--dd-ink-muted)]">
+                  <p className="text-[0.8125rem] text-[var(--dd-ink-muted)]">
                     Clique no código para gerar um novo.
                   </p>
                   {captcha.captchaError && (
-                    <p className="text-xs text-[var(--dd-status-pending)] font-semibold">Código incorreto. Tente novamente.</p>
+                    <p className="text-[0.8125rem] text-[var(--dd-status-pending)] font-semibold">
+                      Código incorreto. Tente novamente.
+                    </p>
                   )}
                 </div>
               )}
@@ -457,29 +516,29 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={isLoading || lockoutSeconds > 0}
-                className="portal-button w-full !py-3 !text-sm mt-2"
+                className="portal-button w-full !min-h-[48px] !py-3 !text-[0.9375rem] !font-semibold !rounded-[0.75rem] mt-2"
               >
                 {isLoading ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Entrando no sistema…</>
                 ) : lockoutSeconds > 0 ? (
-                  `Aguarde ${lockoutSeconds}s para nova tentativa`
+                  <span className="dd-tabular">Aguarde {lockoutSeconds}s para nova tentativa</span>
                 ) : (
                   <>Entrar no sistema <ArrowRight className="w-4 h-4" /></>
                 )}
               </button>
             </form>
 
-            <div className="flex items-center gap-2 mt-6 pt-4 border-t border-[var(--dd-border)] text-xs text-[var(--dd-ink-muted)]">
-              <HelpCircle size={15} className="shrink-0" />
+            <div className="flex items-start gap-2.5 mt-6 pt-5 border-t border-[var(--dd-border)] text-[0.8125rem] leading-5 text-[var(--dd-ink-muted)]">
+              <HelpCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
               <span>Problemas no acesso? Procure a secretaria da sua escola.</span>
             </div>
           </div>
-        </main>
+        </section>
+      </main>
 
-        <footer className="w-full max-w-md mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 pt-4 text-xs text-[var(--dd-ink-muted)]">
-          <span>DC Digital · Educação em Movimento</span>
-          <PrivacyLinksFooter />
-        </footer>
+      {/* Rodapé centralizado e equilibrado */}
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 lg:px-10 pb-4">
+        <PrivacyLinksFooter className="!py-4" />
       </div>
     </div>
   );
