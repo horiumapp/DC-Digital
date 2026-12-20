@@ -1,8 +1,8 @@
 import type { PeriodoLetivo } from '../config/appConfig';
 import { classificarEtapaFrequencia, type EtapaFrequencia } from './regraFrequenciaLdb';
 
-export type TipoPeriodoEnsino = 'BIMESTRAL' | 'SEMESTRAL' | 'ANUAL';
-export type TipoAvaliacaoEnsino = 'NOTA' | 'PARECER' | 'MISTA';
+export type TipoPeriodoEnsino = 'BIMESTRAL' | 'TRIMESTRAL' | 'SEMESTRAL' | 'ANUAL';
+export type TipoAvaliacaoEnsino = 'NOTA' | 'CONCEITO' | 'PARECER' | 'MISTA';
 
 export interface EtapaEnsino {
   id: string;
@@ -51,6 +51,14 @@ export interface RegraAvaliacao {
   frequencia_minima: number;
   permite_retencao: boolean;
   permite_recuperacao: boolean;
+  rede_id?: string | null;
+  versao?: number;
+  escala_maxima?: number | null;
+  aprovacao_por_ciclo?: boolean;
+  vigencia_inicio?: string | null;
+  vigencia_fim?: string | null;
+  ativa?: boolean;
+  regra_origem_id?: string | null;
 }
 
 export interface TurmaRegraInput {
@@ -281,10 +289,13 @@ export function obterRegraDaTurma(
 
   if (turma?.etapa_id) {
     const mod = (turma.modalidade_id || 'REGULAR').trim() || 'REGULAR';
-    const exata = lista.find((r) => r.etapa_id === turma.etapa_id && r.modalidade_id === mod);
+    const ordenadas = [...lista]
+      .filter((r) => r.ativa !== false)
+      .sort((a, b) => (b.versao ?? 1) - (a.versao ?? 1));
+    const exata = ordenadas.find((r) => r.etapa_id === turma.etapa_id && r.modalidade_id === mod);
     if (exata) return exata;
 
-    const regularDaEtapa = lista.find((r) => r.etapa_id === turma.etapa_id && r.modalidade_id === 'REGULAR');
+    const regularDaEtapa = ordenadas.find((r) => r.etapa_id === turma.etapa_id && r.modalidade_id === 'REGULAR');
     if (regularDaEtapa) return regularDaEtapa;
   }
 
@@ -324,15 +335,41 @@ export function obterLimitePontosPeriodo(
 
 /**
  * Retorna a nota mínima de corte em uma avaliação individual (0 quando não há retenção/nota).
+ * Respeita proporcionalmente regra.media_aprovacao sobre o total de pontos (soma de limites_periodo)
+ * ou sobre regra.escala_maxima quando configurada.
  */
 export function obterMediaCorteAvaliacao(
   valorMaximo: number,
   regra?: RegraAvaliacao | null,
 ): number {
-  if (regra && (regra.tipo_avaliacao === 'PARECER' || (!regra.permite_retencao && regra.media_aprovacao === 0))) {
+  if (
+    regra &&
+    (regra.tipo_avaliacao === 'PARECER' ||
+      regra.tipo_avaliacao === 'CONCEITO' ||
+      (!regra.permite_retencao && regra.media_aprovacao === 0))
+  ) {
     return 0;
   }
   const maxVal = Number.isFinite(valorMaximo) && valorMaximo > 0 ? valorMaximo : 10;
+
+  if (regra && Number.isFinite(regra.media_aprovacao) && regra.media_aprovacao > 0) {
+    const somaLimites = Object.values(regra.limites_periodo || {}).reduce(
+      (acc, v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? acc + v : acc),
+      0,
+    );
+    const baseEscala =
+      somaLimites > 0
+        ? somaLimites
+        : typeof regra.escala_maxima === 'number' && Number.isFinite(regra.escala_maxima) && regra.escala_maxima > 0
+          ? regra.escala_maxima
+          : 0;
+
+    if (baseEscala > 0) {
+      const proporcao = Math.min(1, Math.max(0, regra.media_aprovacao / baseEscala));
+      return Number((maxVal * proporcao).toFixed(4));
+    }
+  }
+
   return maxVal / 2;
 }
 
@@ -369,6 +406,9 @@ export function filtrarPeriodosPorRegra(
     if (regra.tipo_periodo === 'SEMESTRAL') {
       return idUpper.includes('SEMESTRE');
     }
+    if (regra.tipo_periodo === 'TRIMESTRAL') {
+      return idUpper.includes('TRIMESTRE');
+    }
     if (regra.tipo_periodo === 'ANUAL') {
       return idUpper === 'ÚNICO' || idUpper.includes('ANUAL');
     }
@@ -390,5 +430,6 @@ export function obterNomeEnsinoParaEtapa(
  */
 export function exigeNotaNumerica(regra?: RegraAvaliacao | null): boolean {
   if (!regra) return true;
-  return String(regra.tipo_avaliacao || '').toUpperCase() !== 'PARECER';
+  const tipo = String(regra.tipo_avaliacao || '').toUpperCase();
+  return tipo !== 'PARECER' && tipo !== 'CONCEITO';
 }

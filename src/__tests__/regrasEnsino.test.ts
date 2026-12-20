@@ -101,4 +101,48 @@ describe('regrasEnsino — Fase 1 (Etapas, Modalidades e Regras)', () => {
     });
     expect(freq.atendeRequisitoFrequencia).toBeNull();
   });
+
+  it('respeita media_aprovacao configurada em obterMediaCorteAvaliacao e versionamento (FASE 6)', () => {
+    const regra60 = {
+      id: 'REGRA_REDE_60',
+      etapa_id: 'FUNDAMENTAL_I',
+      modalidade_id: 'REGULAR',
+      tipo_periodo: 'BIMESTRAL' as const,
+      tipo_avaliacao: 'NOTA' as const,
+      limites_periodo: { '1': 25, '2': 25, '3': 25, '4': 25 },
+      media_aprovacao: 60,
+      frequencia_minima: 75,
+      permite_retencao: true,
+      permite_recuperacao: true,
+      versao: 2,
+      ativa: true,
+    };
+    const regraEscala10 = {
+      ...regra60,
+      id: 'REGRA_ESCALA_10',
+      limites_periodo: {},
+      escala_maxima: 10,
+      media_aprovacao: 7,
+      versao: 3,
+    };
+    const regraConceito = {
+      ...regra60,
+      id: 'REGRA_CONCEITO',
+      tipo_periodo: 'TRIMESTRAL' as const,
+      tipo_avaliacao: 'CONCEITO' as const,
+      media_aprovacao: 0,
+    };
+
+    expect(obterMediaCorteAvaliacao(10, regra60)).toBe(6);
+    expect(obterMediaCorteAvaliacao(20, regra60)).toBe(12);
+    expect(obterMediaCorteAvaliacao(10, regraEscala10)).toBe(7);
+    expect(obterMediaCorteAvaliacao(10, regraConceito)).toBe(0);
+
+    // Seleciona a versão ativa mais recente quando há múltiplas versões
+    const selecionada = obterRegraDaTurma(
+      { etapa_id: 'FUNDAMENTAL_I', modalidade_id: 'REGULAR' },
+      [regra60, regraEscala10, { ...regra60, id: 'INATIVA_V9', versao: 9, ativa: false }],
+    );
+    expect(selecionada.id).toBe('REGRA_ESCALA_10');
+  });
 });
