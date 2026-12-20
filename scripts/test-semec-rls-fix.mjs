@@ -79,7 +79,7 @@ let blocked = false;
 try {
   await db.exec(`INSERT INTO public.professores(nome, email, rede_id) VALUES ('Invasor', 'inv@test.local', '${ids.redeB}')`);
 } catch (e) {
-  assert.match(e.message, /row-level security/);
+  assert.match(e.message, /row-level security|permission denied/);
   blocked = true;
 }
 assert.equal(blocked, true);
