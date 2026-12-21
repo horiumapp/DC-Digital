@@ -33,11 +33,21 @@ interface TurmaBD {
   };
 }
 
+interface HorarioLotacao {
+  turma_id: string;
+  componente: string;
+  dia_semana: number;
+  tempo_ordem: number;
+  tipo_grade?: string | null;
+}
+
 const TURMAS_CACHE_TTL_MS = 60_000;
 const turmasEscolaTurnoCache = new Map<string, { ts: number; data: TurmaBD[] }>();
 const turmasEscolaTurnoInflight = new Map<string, Promise<TurmaBD[]>>();
-const profAlocsCache = new Map<string, { ts: number; disciplinas: string; alocs: EscolaAlocacao[] }>();
-const profAlocsInflight = new Map<string, Promise<{ disciplinas: string; alocs: EscolaAlocacao[] } | null>>();
+const horariosLotacaoCache = new Map<string, { ts: number; data: HorarioLotacao[] }>();
+const horariosLotacaoInflight = new Map<string, Promise<HorarioLotacao[]>>();
+const profAlocsCache = new Map<string, { ts: number; profIds: string[]; disciplinas: string; alocs: EscolaAlocacao[] }>();
+const profAlocsInflight = new Map<string, Promise<{ profIds: string[]; disciplinas: string; alocs: EscolaAlocacao[] } | null>>();
 
 export default function Turmas() {
   const { user, definirEscolaDeTrabalho } = useAuth();
@@ -60,6 +70,9 @@ export default function Turmas() {
   const [isLotacaoModalOpen, setIsLotacaoModalOpen] = useState(false);
   const [lotacaoObrigatoria, setLotacaoObrigatoria] = useState(false);
   const [turmasBD, setTurmasBD] = useState<TurmaBD[]>([]);
+  const [horariosLotacao, setHorariosLotacao] = useState<HorarioLotacao[]>([]);
+  const [horariosCarregados, setHorariosCarregados] = useState(false);
+  const [professorIds, setProfessorIds] = useState<string[]>([]);
   const [staffTurmas, setStaffTurmas] = useState<TurmaRelatorioInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [professorDisciplinas, setProfessorDisciplinas] = useState<string>('');
@@ -165,35 +178,65 @@ export default function Turmas() {
       // Se online, faz fetch no Supabase (com deduplicação em andamento e colunas explícitas)
       const cacheKey = `${alocacaoAtiva.escola_id}|${alocacaoAtiva.turno}`;
       const mem = turmasEscolaTurnoCache.get(cacheKey);
-      let data: TurmaBD[] | null = null;
+      const turmasPromise = (mem && Date.now() - mem.ts < TURMAS_CACHE_TTL_MS)
+        ? Promise.resolve(mem.data)
+        : (() => {
+            let inflight = turmasEscolaTurnoInflight.get(cacheKey);
+            if (!inflight) {
+              inflight = (async () => {
+                const { data: rows, error } = await supabase
+                  .from('turmas')
+                  .select('id, nome, turno, ensino, etapa_id, modalidade_id, regra_avaliacao_id, regime_multisseriado, escola_id, escolas(nome)')
+                  .eq('escola_id', alocacaoAtiva.escola_id)
+                  .eq('turno', alocacaoAtiva.turno)
+                  .order('nome');
+                if (error) throw error;
+                const list = (rows || []) as TurmaBD[];
+                turmasEscolaTurnoCache.set(cacheKey, { ts: Date.now(), data: list });
+                return list;
+              })().finally(() => {
+                turmasEscolaTurnoInflight.delete(cacheKey);
+              });
+              turmasEscolaTurnoInflight.set(cacheKey, inflight);
+            }
+            return inflight;
+          })();
 
-      if (mem && Date.now() - mem.ts < TURMAS_CACHE_TTL_MS) {
-        data = mem.data;
-      } else {
-        let inflight = turmasEscolaTurnoInflight.get(cacheKey);
-        if (!inflight) {
-          inflight = (async () => {
-            const { data: rows, error } = await supabase
-              .from('turmas')
-              .select('id, nome, turno, ensino, etapa_id, modalidade_id, regra_avaliacao_id, regime_multisseriado, escola_id, escolas(nome)')
-              .eq('escola_id', alocacaoAtiva.escola_id)
-              .eq('turno', alocacaoAtiva.turno)
-              .order('nome');
-            if (error) throw error;
-            const list = (rows || []) as TurmaBD[];
-            turmasEscolaTurnoCache.set(cacheKey, { ts: Date.now(), data: list });
-            return list;
-          })().finally(() => {
-            turmasEscolaTurnoInflight.delete(cacheKey);
-          });
-          turmasEscolaTurnoInflight.set(cacheKey, inflight);
-        }
-        data = await inflight;
-      }
+      const horariosPromise: Promise<HorarioLotacao[]> = professorIds.length === 0
+        ? Promise.resolve([])
+        : (() => {
+            const hKey = `${alocacaoAtiva.escola_id}|${[...professorIds].sort().join(',')}`;
+            const hMem = horariosLotacaoCache.get(hKey);
+            if (hMem && Date.now() - hMem.ts < TURMAS_CACHE_TTL_MS) {
+              return Promise.resolve(hMem.data);
+            }
+            let inflight = horariosLotacaoInflight.get(hKey);
+            if (!inflight) {
+              inflight = (async () => {
+                const { data: rows, error } = await supabase
+                  .from('professor_horarios')
+                  .select('turma_id, componente, dia_semana, tempo_ordem, tipo_grade')
+                  .in('professor_id', professorIds)
+                  .eq('escola_id', alocacaoAtiva.escola_id);
+                if (error) throw error;
+                const list = (rows || []) as HorarioLotacao[];
+                horariosLotacaoCache.set(hKey, { ts: Date.now(), data: list });
+                return list;
+              })().finally(() => {
+                horariosLotacaoInflight.delete(hKey);
+              });
+              horariosLotacaoInflight.set(hKey, inflight);
+            }
+            return inflight;
+          })();
+
+      const [data, horarios] = await Promise.all([turmasPromise, horariosPromise]);
 
       liveResolved = true;
       if (data && isMounted.current) {
         setTurmasBD(data);
+        setHorariosLotacao(horarios);
+        setHorariosCarregados(true);
         
         // Cachear as turmas localmente em segundo plano
         void cacheTurmas(data.map(t => ({
@@ -236,7 +279,7 @@ export default function Turmas() {
         showError('Não foi possível carregar as turmas.');
       }
     }
-  }, [alocacaoAtiva, showError]);
+  }, [alocacaoAtiva, professorIds, showError]);
 
   const fetchAlocacoes = React.useCallback(async () => {
     const user = userRef.current;
@@ -296,10 +339,10 @@ export default function Turmas() {
 
       const profKey = `${user.id || ''}|${emailLimpo}`;
       const profMem = profAlocsCache.get(profKey);
-      let resolvedProf: { disciplinas: string; alocs: EscolaAlocacao[] } | null = null;
+      let resolvedProf: { profIds: string[]; disciplinas: string; alocs: EscolaAlocacao[] } | null = null;
 
       if (profMem && Date.now() - profMem.ts < TURMAS_CACHE_TTL_MS) {
-        resolvedProf = { disciplinas: profMem.disciplinas, alocs: profMem.alocs };
+        resolvedProf = { profIds: profMem.profIds, disciplinas: profMem.disciplinas, alocs: profMem.alocs };
       } else {
         let inflight = profAlocsInflight.get(profKey);
         if (!inflight) {
@@ -335,7 +378,7 @@ export default function Turmas() {
 
             if (alocError) throw alocError;
             if (!alocData || alocData.length === 0) {
-              return { disciplinas: disciplinasStr, alocs: [] };
+              return { profIds, disciplinas: disciplinasStr, alocs: [] };
             }
 
             const uniqueAlocs = alocData.filter((v, i, a) =>
@@ -354,8 +397,8 @@ export default function Turmas() {
               };
             });
 
-            profAlocsCache.set(profKey, { ts: Date.now(), disciplinas: disciplinasStr, alocs: mappedAlocs });
-            return { disciplinas: disciplinasStr, alocs: mappedAlocs };
+            profAlocsCache.set(profKey, { ts: Date.now(), profIds, disciplinas: disciplinasStr, alocs: mappedAlocs });
+            return { profIds, disciplinas: disciplinasStr, alocs: mappedAlocs };
           })().finally(() => {
             profAlocsInflight.delete(profKey);
           });
@@ -365,6 +408,7 @@ export default function Turmas() {
       }
 
       if (resolvedProf && isMounted.current) {
+        setProfessorIds(resolvedProf.profIds);
         setProfessorDisciplinas(resolvedProf.disciplinas);
         if (resolvedProf.alocs.length > 0) {
           liveProfResolved = true;
@@ -463,41 +507,111 @@ export default function Turmas() {
     const rawFiltered = turmasBD.filter(t => t.nome.toLowerCase().includes(searchTerm.toLowerCase()));
     const exploded: Turma[] = [];
 
-    // Pegamos a lista de disciplinas (já unificada no fetchAlocacoes)
-    const disciplinasList = professorDisciplinas ? professorDisciplinas.split(', ') : ['POLIVALENTE'];
+    const resolverDadosTurma = (t: TurmaBD) => {
+      // Lógica para identificar Modalidade e Ano para o Currículo (etapa_id explícito com fallback legado)
+      const nomeUpper = t.nome.toUpperCase();
+      const ensinoExplicito = obterNomeEnsinoParaEtapa(t.etapa_id);
+      let ensinoCalculado = ensinoExplicito || "Fundamental Anos Iniciais (1° ao 5° ANO)";
+      let faseCalculada = t.nome;
 
-    rawFiltered.forEach(t => {
-      disciplinasList.forEach(disc => {
-        // Lógica para identificar Modalidade e Ano para o Currículo (etapa_id explícito com fallback legado)
-        const nomeUpper = t.nome.toUpperCase();
-        const ensinoExplicito = obterNomeEnsinoParaEtapa(t.etapa_id);
-        let ensinoCalculado = ensinoExplicito || "Fundamental Anos Iniciais (1° ao 5° ANO)";
-        let faseCalculada = t.nome;
-
-        // Extrair o Ano (ex: "1º Ano" de "1º Ano A")
-        const matchAno = t.nome.match(/\dº Ano/i);
-        if (matchAno) {
-          faseCalculada = matchAno[0];
-          const numeroAno = parseInt(matchAno[0]);
-          if (!ensinoExplicito && numeroAno >= 6) {
-            ensinoCalculado = "Fundamental Anos Finais (6° ao 9° ANO)";
-          }
-        } else if (!ensinoExplicito) {
-          if (t.modalidade_id === 'EJA' || nomeUpper.includes("EJA")) {
-            ensinoCalculado = "EJA (Educação de Jovens e Adultos)";
-            faseCalculada = t.nome;
-          } else if (nomeUpper.includes("MÉDIO") || nomeUpper.includes("SÉRIE")) {
-            ensinoCalculado = "Médio";
-            faseCalculada = t.nome;
-          } else if (nomeUpper.includes("INFANTIL") || nomeUpper.includes("PRÉ") || nomeUpper.includes("MATERNAL")) {
-            ensinoCalculado = "Educação Infantil";
-            faseCalculada = t.nome;
-          }
+      // Extrair o Ano (ex: "1º Ano" de "1º Ano A")
+      const matchAno = t.nome.match(/\dº Ano/i);
+      if (matchAno) {
+        faseCalculada = matchAno[0];
+        const numeroAno = parseInt(matchAno[0]);
+        if (!ensinoExplicito && numeroAno >= 6) {
+          ensinoCalculado = "Fundamental Anos Finais (6° ao 9° ANO)";
         }
+      } else if (!ensinoExplicito) {
+        if (t.modalidade_id === 'EJA' || nomeUpper.includes("EJA")) {
+          ensinoCalculado = "EJA (Educação de Jovens e Adultos)";
+          faseCalculada = t.nome;
+        } else if (nomeUpper.includes("MÉDIO") || nomeUpper.includes("SÉRIE")) {
+          ensinoCalculado = "Médio";
+          faseCalculada = t.nome;
+        } else if (nomeUpper.includes("INFANTIL") || nomeUpper.includes("PRÉ") || nomeUpper.includes("MATERNAL")) {
+          ensinoCalculado = "Educação Infantil";
+          faseCalculada = t.nome;
+        }
+      }
 
+      return { ensinoCalculado, faseCalculada };
+    };
+
+    // Quando a grade de horários foi carregada, exibe apenas os pares (turma, componente)
+    // realmente atribuídos ao professor na escola/turno da lotação ativa.
+    if (horariosCarregados) {
+      const turmasPorId = new Map(rawFiltered.map(t => [t.id, t]));
+      const grupos = new Map<string, { turma: TurmaBD; componente: string; dias: Set<number>; tempos: Set<number> }>();
+
+      horariosLotacao.forEach(h => {
+        const turma = turmasPorId.get(h.turma_id);
+        if (!turma) return;
+        const compBruto = (h.componente || '').trim();
+        const componente = (!compBruto || compBruto.toUpperCase() === 'GERAL') ? 'POLIVALENTE' : compBruto;
+        const chave = `${turma.id}||${componente.toLowerCase()}`;
+        const atual = grupos.get(chave);
+        if (atual) {
+          if (Number.isFinite(h.dia_semana)) atual.dias.add(h.dia_semana);
+          if (Number.isFinite(h.tempo_ordem)) atual.tempos.add(h.tempo_ordem);
+        } else {
+          grupos.set(chave, {
+            turma,
+            componente,
+            dias: new Set(Number.isFinite(h.dia_semana) ? [h.dia_semana] : []),
+            tempos: new Set(Number.isFinite(h.tempo_ordem) ? [h.tempo_ordem] : []),
+          });
+        }
+      });
+
+      const ordenados = [...grupos.values()].sort((a, b) => {
+        const cmpTurma = a.turma.nome.localeCompare(b.turma.nome, 'pt-BR');
+        if (cmpTurma !== 0) return cmpTurma;
+        return a.componente.localeCompare(b.componente, 'pt-BR');
+      });
+
+      ordenados.forEach(({ turma: t, componente, dias, tempos }) => {
+        const { ensinoCalculado, faseCalculada } = resolverDadosTurma(t);
+        const diasOrdenados = [...dias].sort((a, b) => a - b);
+        const temposOrdenados = [...tempos].sort((a, b) => a - b).map(n => `${n}º TEMPO`);
+        exploded.push({
+          id: `${t.id}||${componente}`,
+          ensino: ensinoCalculado,
+          fase: faseCalculada,
+          componente,
+          professor: user?.name || '',
+          escola: t.escolas?.nome || alocacaoAtiva?.escolas?.nome || 'Escola',
+          escola_id: t.escola_id,
+          etapa_id: t.etapa_id ?? null,
+          modalidade_id: t.modalidade_id ?? null,
+          regra_avaliacao_id: t.regra_avaliacao_id ?? null,
+          regime_multisseriado: Boolean(t.regime_multisseriado),
+          turno: t.turno,
+          metricas: {
+            frequencia: 0,
+            objetosMinistrados: 0,
+            objetosPlanejados: 0,
+            avaliacoesCadastradas: 0,
+            avaliacoesPrevistas: 0,
+            notasLancadas: 0,
+            notasPrevistas: 0
+          },
+          diasDeAula: diasOrdenados.length > 0 ? diasOrdenados : [1, 2, 3, 4, 5],
+          tempos: temposOrdenados.length > 0 ? temposOrdenados : ['1º TEMPO', '2º TEMPO']
+        });
+      });
+
+      return exploded;
+    }
+
+    // Fallback offline/pré-carregamento (antes de receber a grade de horários)
+    const disciplinasList = professorDisciplinas ? professorDisciplinas.split(', ') : ['POLIVALENTE'];
+    rawFiltered.forEach(t => {
+      const { ensinoCalculado, faseCalculada } = resolverDadosTurma(t);
+      disciplinasList.forEach(disc => {
         exploded.push({
           id: `${t.id}||${disc}`,
-          ensino: ensinoCalculado, 
+          ensino: ensinoCalculado,
           fase: faseCalculada,
           componente: disc,
           professor: user?.name || '',
@@ -524,7 +638,7 @@ export default function Turmas() {
     });
 
     return exploded;
-  }, [turmasBD, searchTerm, professorDisciplinas, user?.name, alocacaoAtiva, isStaffRole, staffTurmas]);
+  }, [turmasBD, horariosLotacao, horariosCarregados, searchTerm, professorDisciplinas, user?.name, alocacaoAtiva, isStaffRole, staffTurmas]);
 
   // Perfis administrativos (ADMIN, GESTOR, SECRETARIO) não têm rotina docente; seu destino padrão é Gestão Escolar
   if (user?.role && ADMIN_ROLES.includes(user.role)) {
