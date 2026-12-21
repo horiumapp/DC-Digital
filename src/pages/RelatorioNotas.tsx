@@ -67,19 +67,31 @@ export default function RelatorioNotas() {
     setLoading(true);
     try {
       if (!user) return;
-      const finalTurmas = await OfflineTurmaService.fetchTurmasRelatorio(user);
       const escolaId = escolaTrabalhoRelatorio(user, turmaAtiva);
-      const turmasVisiveis = filtrarTurmasRelatorioEscolaAtiva(
-        finalTurmas,
-        escolaId,
-        user.escolaAtivaTurno,
-      );
-      setTurmas(turmasVisiveis);
-      if (turmasVisiveis.length > 0) {
-        setSelectedTurma(escolherTurmaRelatorio(turmasVisiveis, turmaAtiva, escolaId));
-      } else {
-        setSelectedTurma('');
+      const aplicarTurmas = (lista: TurmaRelatorioInfo[]) => {
+        const turmasVisiveis = filtrarTurmasRelatorioEscolaAtiva(
+          lista,
+          escolaId,
+          user.escolaAtivaTurno,
+        );
+        setTurmas(turmasVisiveis);
+        setSelectedTurma((prev) =>
+          prev && turmasVisiveis.some((t) => chaveTurmaRelatorio(t.id, t.componente) === prev)
+            ? prev
+            : turmasVisiveis.length > 0
+            ? escolherTurmaRelatorio(turmasVisiveis, turmaAtiva, escolaId)
+            : ''
+        );
+      };
+
+      const cachedLocal = await OfflineTurmaService.getCachedTurmasRelatorio(user);
+      if (cachedLocal.length > 0) {
+        aplicarTurmas(cachedLocal);
+        setLoading(false);
       }
+
+      const finalTurmas = await OfflineTurmaService.fetchTurmasRelatorio(user);
+      aplicarTurmas(finalTurmas);
     } catch (err) {
       console.error('Erro ao buscar turmas para o relatório:', err);
       showError('Não foi possível carregar as turmas para o relatório.');

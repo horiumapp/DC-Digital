@@ -134,7 +134,7 @@ export const TurmaService = {
       tipo_grade?: string | null;
     }>(supabase
       .from('professor_horarios')
-      .select('dia_semana, tempo_ordem, componente, tipo_grade')
+      .select('dia_semana, tempo_ordem, componente, tipo_grade', { count: 'exact' })
       .eq('turma_id', tid).order('id'));
     if (error) throw error;
     // Filtrar no cliente: incluir quando componente bate com a disciplina OU está vazio/null
@@ -184,7 +184,7 @@ export const TurmaService = {
 
     // 2. Buscar conteúdos já lançados
     let contQuery = supabase.from('conteudos')
-      .select('data, tempo')
+      .select('data, tempo', { count: 'exact' })
       .eq('turma_id', tid);
     if (!isGeral) contQuery = contQuery.eq('disciplina', discTrimmed);
     const { data: contData } = await readAllRows(contQuery.order('id'));
@@ -203,7 +203,7 @@ export const TurmaService = {
   fetchAlunos: async (turmaId: string | number): Promise<Aluno[]> => {
     const { data, error } = await readAllRows(supabase
       .from('alunos')
-      .select('id, nome, matricula, status, telefone, endereco, nome_responsavel, escola_id')
+      .select('id, nome, matricula, status, telefone, endereco, nome_responsavel, escola_id', { count: 'exact' })
       .eq('turma_id', turmaId.toString())
       .order('nome').order('id'));
       
@@ -234,7 +234,7 @@ export const TurmaService = {
 
     let avQuery = supabase
       .from('avaliacoes')
-      .select('id, turma_id, tipo, data, instrumento, objetos, bimestre, valor_maximo, parent_id, disciplina, sync_revision')
+      .select('id, turma_id, tipo, data, instrumento, objetos, bimestre, valor_maximo, parent_id, disciplina, sync_revision', { count: 'exact' })
       .eq('turma_id', tid)
       .order('data', { ascending: true });
     if (disciplina && disciplina.trim() !== '' && disciplina.trim().toUpperCase() !== 'GERAL' && disciplina.trim().toUpperCase() !== 'TODAS') {
@@ -264,7 +264,7 @@ export const TurmaService = {
     const avaliacaoIds = avaliacoesFormatadas.map(av => av.id);
     const { data: notasData, error: notasError } = await readRowsInBatches(avaliacaoIds, batch => supabase
       .from('notas')
-      .select('avaliacao_id, aluno_id, valor, sync_revision')
+      .select('avaliacao_id, aluno_id, valor, sync_revision', { count: 'exact' })
       .in('avaliacao_id', batch).order('id'));
 
     if (notasError) throw notasError;
@@ -688,7 +688,7 @@ export const TurmaService = {
     if (user.role === 'ADMIN' || user.role === 'GESTOR' || user.role === 'SECRETARIO') {
       let query = supabase
         .from('turmas')
-        .select('id, nome, turno, ensino, turma_codigo, escola_id, escolas(nome, logo_url, diretor, secretario)')
+        .select('id, nome, turno, ensino, turma_codigo, escola_id, escolas(nome, logo_url, diretor, secretario)', { count: 'exact' })
         .order('nome');
 
       if (user.role === 'SECRETARIO' || user.role === 'GESTOR') {
@@ -706,11 +706,11 @@ export const TurmaService = {
       const [horariosRes, avRowsRes, equipePorEscola] = await Promise.all([
         readRowsInBatches(turmaIds, batch => supabase
           .from('professor_horarios')
-          .select('turma_id, componente, professores(nome)')
+          .select('turma_id, componente, professores(nome)', { count: 'exact' })
           .in('turma_id', batch).order('id')),
         readRowsInBatches(turmaIds, batch => supabase
           .from('avaliacoes')
-          .select('turma_id, disciplina')
+          .select('turma_id, disciplina', { count: 'exact' })
           .in('turma_id', batch).order('id')),
         resolverEquipePorEscola(todasTurmas),
       ]);
@@ -761,7 +761,7 @@ export const TurmaService = {
         try {
           const { data: alocRows } = await readRowsInBatches(escolaIdsUnicos, batch => supabase
             .from('professor_alocacoes')
-            .select('escola_id, turno, professores(nome, status, disciplinas)')
+            .select('escola_id, turno, professores(nome, status, disciplinas)', { count: 'exact' })
             .in('escola_id', batch)
             .order('id'));
 

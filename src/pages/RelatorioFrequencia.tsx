@@ -87,19 +87,32 @@ export default function RelatorioFrequencia() {
     setLoadingTurmas(true);
     try {
       if (!user) return;
-      const finalTurmas = await OfflineTurmaService.fetchTurmasRelatorio(user);
       const escolaId = escolaTrabalhoRelatorio(user, turmaAtiva);
-      const turmasVisiveis = filtrarTurmasRelatorioEscolaAtiva(
-        finalTurmas,
-        escolaId,
-        user.escolaAtivaTurno,
-      );
-      setTurmas(turmasVisiveis);
-      if (turmasVisiveis.length > 0) {
-        setSelectedTurmaId(escolherTurmaRelatorio(turmasVisiveis, turmaAtiva, escolaId));
-      } else {
-        setSelectedTurmaId('');
+      const aplicarTurmas = (lista: TurmaRelatorioInfo[]) => {
+        const turmasVisiveis = filtrarTurmasRelatorioEscolaAtiva(
+          lista,
+          escolaId,
+          user.escolaAtivaTurno,
+        );
+        setTurmas(turmasVisiveis);
+        setSelectedTurmaId((prev) =>
+          prev && turmasVisiveis.some((t) => chaveTurmaRelatorio(t.id, t.componente) === prev)
+            ? prev
+            : turmasVisiveis.length > 0
+            ? escolherTurmaRelatorio(turmasVisiveis, turmaAtiva, escolaId)
+            : ''
+        );
+      };
+
+      // Pintura imediata a partir do cache local (IndexedDB) enquanto atualiza do servidor
+      const cachedLocal = await OfflineTurmaService.getCachedTurmasRelatorio(user);
+      if (cachedLocal.length > 0) {
+        aplicarTurmas(cachedLocal);
+        setLoadingTurmas(false);
       }
+
+      const finalTurmas = await OfflineTurmaService.fetchTurmasRelatorio(user);
+      aplicarTurmas(finalTurmas);
     } catch (err) {
       console.error('Erro ao buscar turmas:', err);
       showError('Não foi possível carregar as turmas.');
@@ -171,7 +184,7 @@ export default function RelatorioFrequencia() {
         try {
           let freqQuery = supabase
             .from('frequencias')
-            .select('turma_id, aluno_id, data, tempo, status, participacao, disciplina')
+            .select('turma_id, aluno_id, data, tempo, status, participacao, disciplina', { count: 'exact' })
             .eq('turma_id', tid)
             .gte('data', dateStart)
             .lte('data', dateEnd);

@@ -8,7 +8,7 @@
  * truncada na primeira resposta capada.
  */
 export async function readAllRows<T>(query: {
-  range(from: number, to: number): PromiseLike<{data: T[] | null; error: unknown}>;
+  range(from: number, to: number): PromiseLike<{data: T[] | null; error: unknown; count?: number | null}>;
 }): Promise<{data: T[]; error: null}> {
   const data: T[] = [];
   const size = 500;
@@ -23,6 +23,12 @@ export async function readAllRows<T>(query: {
     if (rows.length === 0) return { data, error: null };
     data.push(...rows);
     offset += rows.length;
+    // Otimização: quando a query pede `{ count: 'exact' }`, o PostgREST devolve
+    // o total no header Content-Range da mesma resposta — evitando a viagem extra
+    // apenas para receber uma página vazia.
+    if (typeof page.count === 'number' && data.length >= page.count) {
+      return { data, error: null };
+    }
   }
   throw new Error('Leitura paginada excedeu o limite de páginas; resultados podem estar incompletos.');
 }
@@ -30,14 +36,14 @@ export async function readAllRows<T>(query: {
 /** Bound IN filters as well as response pages, keeping URLs below proxy limits. */
 export async function readRowsInBatches<T>(
   ids: string[],
-  query: (batch: string[]) => { range(from: number, to: number): PromiseLike<{ data: T[] | null; error: unknown }> },
+  query: (batch: string[]) => { range(from: number, to: number): PromiseLike<{ data: T[] | null; error: unknown; count?: number | null }> },
 ): Promise<{ data: T[]; error: null }> {
   const batches: string[][] = [];
-  for (let offset = 0; offset < ids.length; offset += 40) {
-    batches.push(ids.slice(offset, offset + 40));
+  for (let offset = 0; offset < ids.length; offset += 100) {
+    batches.push(ids.slice(offset, offset + 100));
   }
   const results: T[][] = new Array(batches.length);
-  const CONCURRENCY = 4;
+  const CONCURRENCY = 6;
   let nextIndex = 0;
   const worker = async () => {
     while (nextIndex < batches.length) {
