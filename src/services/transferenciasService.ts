@@ -8,6 +8,7 @@ export interface TransferenciaResumo {
   aluno_id: string;
   aluno_nome: string;
   aluno_matricula: string | null;
+  aluno_data_nascimento?: string | null;
   escola_origem_id: string;
   escola_origem_nome: string;
   turma_origem_id: string | null;

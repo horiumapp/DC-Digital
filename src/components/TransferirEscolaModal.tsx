@@ -9,9 +9,23 @@ import {
 import { translateSupabaseError } from '../utils/supabaseErrors';
 
 interface TransferirEscolaModalProps {
-  aluno: { id: string; nome: string; escola_nome?: string; turma_nome?: string } | null;
+  aluno: {
+    id: string;
+    nome: string;
+    matricula?: string | null;
+    data_nascimento?: string | null;
+    escola_nome?: string;
+    turma_nome?: string;
+  } | null;
   onClose: () => void;
   onSuccess: () => void;
+}
+
+function formatarDataBr(data?: string | null): string {
+  if (!data) return '—';
+  const partes = data.split('T')[0].split('-');
+  if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+  return data;
 }
 
 export default function TransferirEscolaModal({
@@ -23,7 +37,7 @@ export default function TransferirEscolaModal({
   const [motivo, setMotivo] = useState('');
   const [saving, setSaving] = useState(false);
   const [resultado, setResultado] = useState<LiberarTransferenciaResult | null>(null);
-  const [copiado, setCopiado] = useState(false);
+  const [copiado, setCopiado] = useState<'protocolo' | 'tudo' | null>(null);
 
   if (!aluno) return null;
 
@@ -45,10 +59,27 @@ export default function TransferirEscolaModal({
     if (!resultado) return;
     try {
       await navigator.clipboard.writeText(resultado.protocolo);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2000);
+      setCopiado('protocolo');
+      setTimeout(() => setCopiado(null), 2000);
     } catch {
       showError('Não foi possível copiar o protocolo.');
+    }
+  };
+
+  const copiarDadosCompletos = async () => {
+    if (!resultado) return;
+    const texto = [
+      `Aluno: ${aluno.nome}`,
+      `Protocolo: ${resultado.protocolo}`,
+      `Matrícula: ${aluno.matricula || '—'}`,
+      `Data de nascimento: ${formatarDataBr(aluno.data_nascimento)}`,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado('tudo');
+      setTimeout(() => setCopiado(null), 2000);
+    } catch {
+      showError('Não foi possível copiar os dados.');
     }
   };
 
@@ -94,10 +125,28 @@ export default function TransferirEscolaModal({
                 onClick={copiarProtocolo}
                 className="dd-btn-secondary h-8 gap-1.5 px-2.5 text-xs"
               >
-                {copiado ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiado ? 'Copiado' : 'Copiar'}
+                {copiado === 'protocolo' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiado === 'protocolo' ? 'Copiado' : 'Copiar'}
               </button>
             </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-[var(--dd-border)] bg-[var(--dd-surface)] p-3 text-xs">
+              <div>
+                <span className="block text-[var(--dd-ink-muted)]">Matrícula</span>
+                <span className="font-semibold dd-tabular text-[var(--dd-ink)]">{aluno.matricula || '—'}</span>
+              </div>
+              <div>
+                <span className="block text-[var(--dd-ink-muted)]">Data de nascimento</span>
+                <span className="font-semibold dd-tabular text-[var(--dd-ink)]">{formatarDataBr(aluno.data_nascimento)}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={copiarDadosCompletos}
+              className="dd-btn-secondary mt-3 w-full h-9 gap-1.5 text-xs"
+            >
+              {copiado === 'tudo' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiado === 'tudo' ? 'Dados copiados!' : 'Copiar protocolo, matrícula e nascimento'}
+            </button>
           </div>
           <p className="text-xs text-[var(--dd-ink-muted)] leading-relaxed">
             As notas e frequências já lançadas nesta escola permanecem preservadas e serão consolidadas no boletim da escola de destino para o mesmo ano letivo.

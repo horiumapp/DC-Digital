@@ -33,6 +33,7 @@ const ALUNO_EMAIL_DOMAIN = 'aluno.dcdigital.local';
 export interface AlunoRow {
   id: string;
   nome: string;
+  matricula?: string;
   cpf?: string;
   turma_id: string;
   escola_id?: string;
@@ -179,7 +180,7 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
     const targetEscolaId = escolaId || selectedEscola?.id;
     let query = supabase
       .from('alunos')
-      .select('id, nome, turma_id, escola_id, data_nascimento, sexo, nome_responsavel, telefone, endereco, status, escolas(nome), turmas(nome, turno)')
+      .select('id, nome, matricula, turma_id, escola_id, data_nascimento, sexo, nome_responsavel, telefone, endereco, status, escolas(nome), turmas(nome, turno)')
       .order('nome');
 
     if (targetEscolaId) {
@@ -1201,6 +1202,8 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
             ? {
                 id: alunoParaTransferir.id,
                 nome: alunoParaTransferir.nome,
+                matricula: alunoParaTransferir.matricula,
+                data_nascimento: alunoParaTransferir.data_nascimento,
                 escola_nome: selectedEscola?.nome,
                 turma_nome: Array.isArray(alunoParaTransferir.turmas)
                   ? alunoParaTransferir.turmas[0]?.nome

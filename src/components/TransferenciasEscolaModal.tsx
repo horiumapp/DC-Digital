@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRightLeft, Inbox, RotateCcw } from 'lucide-react';
+import { ArrowRightLeft, Check, Copy, Inbox, RotateCcw } from 'lucide-react';
 import { useToast } from './common/Toast';
 import { Modal, StatusBadge } from './ui/UIPrimitives';
 import {
@@ -44,6 +44,30 @@ export default function TransferenciasEscolaModal({
   const [lista, setLista] = useState<TransferenciaResumo[]>([]);
   const [carregandoLista, setCarregandoLista] = useState(false);
   const [cancelandoId, setCancelandoId] = useState<string | null>(null);
+  const [copiadoId, setCopiadoId] = useState<string | null>(null);
+
+  const formatarDataBr = (data?: string | null): string => {
+    if (!data) return '—';
+    const partes = data.split('T')[0].split('-');
+    if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    return data;
+  };
+
+  const copiarDados = async (t: TransferenciaResumo) => {
+    const texto = [
+      `Aluno: ${t.aluno_nome}`,
+      `Protocolo: ${t.protocolo}`,
+      `Matrícula: ${t.aluno_matricula || '—'}`,
+      `Data de nascimento: ${formatarDataBr(t.aluno_data_nascimento)}`,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiadoId(t.id);
+      setTimeout(() => setCopiadoId(null), 2000);
+    } catch {
+      showError('Não foi possível copiar os dados.');
+    }
+  };
 
   const carregarLista = async () => {
     setCarregandoLista(true);
@@ -279,6 +303,9 @@ export default function TransferenciasEscolaModal({
                     Origem: {t.escola_origem_nome} ({t.turma_origem_nome || '—'})
                     {t.escola_destino_nome ? ` → Destino: ${t.escola_destino_nome} (${t.turma_destino_nome || '—'})` : ''}
                   </p>
+                  <p className="text-xs text-[var(--dd-ink-secondary)] dd-tabular">
+                    <strong>Matrícula:</strong> {t.aluno_matricula || '—'} · <strong>Nascimento:</strong> {formatarDataBr(t.aluno_data_nascimento)}
+                  </p>
                   {t.motivo && (
                     <p className="text-xs text-[var(--dd-ink-secondary)]">Motivo: {t.motivo}</p>
                   )}
@@ -287,15 +314,26 @@ export default function TransferenciasEscolaModal({
                 {t.status === 'AGUARDANDO_RECEBIMENTO' &&
                   podeGerirTransferencia &&
                   t.escola_origem_id === escola.id && (
-                    <button
-                      type="button"
-                      disabled={cancelandoId === t.id}
-                      onClick={() => void handleCancelar(t)}
-                      className="dd-btn-secondary h-8 shrink-0 gap-1.5 px-3 text-xs self-start sm:self-center"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      {cancelandoId === t.id ? 'Cancelando...' : 'Cancelar'}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0 self-start sm:self-center">
+                      <button
+                        type="button"
+                        onClick={() => void copiarDados(t)}
+                        className="dd-btn-secondary h-8 gap-1.5 px-2.5 text-xs"
+                        title="Copiar protocolo, matrícula e data de nascimento"
+                      >
+                        {copiadoId === t.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiadoId === t.id ? 'Copiado' : 'Copiar dados'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={cancelandoId === t.id}
+                        onClick={() => void handleCancelar(t)}
+                        className="dd-btn-secondary h-8 gap-1.5 px-3 text-xs"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        {cancelandoId === t.id ? 'Cancelando...' : 'Cancelar'}
+                      </button>
+                    </div>
                   )}
               </div>
             ))}
