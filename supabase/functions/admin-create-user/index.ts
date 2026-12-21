@@ -566,6 +566,19 @@ Deno.serve(async (req: Request) => {
     let isNewlyCreated = false;
     let needsOrphanPasswordUpdate = false;
 
+    // Ticket efêmero de uso único exigido pelo trigger fail-closed reject_public_signup()
+    // porque o GoTrue insere em auth.users sem raw_app_meta_data.role no BEFORE INSERT.
+    const { error: permitError } = await supabaseAdmin.rpc("autorizar_criacao_auth_email", {
+      p_email: emailTrimmed,
+    });
+    if (permitError) {
+      console.error("[admin-create-user] Falha ao autorizar criação de conta:", permitError.message);
+      return new Response(
+        JSON.stringify({ error: "Não foi possível autorizar a criação da conta no banco de dados." }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email: emailTrimmed,
       password: senha,
@@ -578,6 +591,14 @@ Deno.serve(async (req: Request) => {
         must_change_password: true,
       },
     });
+
+    if (createError) {
+      try {
+        await supabaseAdmin.rpc("revogar_criacao_auth_email", { p_email: emailTrimmed });
+      } catch {
+        // Expira automaticamente em 60 segundos
+      }
+    }
 
     if (!createError && newUser?.user) {
       targetUserId = newUser.user.id;
