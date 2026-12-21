@@ -19,6 +19,12 @@ import FiltroEscolaRelatorio from '../components/common/FiltroEscolaRelatorio';
 import { Aluno, Avaliacao, useTurma } from '../contexts/TurmaContext';
 import type { NotaRecord, TurmaRelatorioInfo } from '../services/turmaService';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
+import { obterHistoricoConsolidadoTurma } from '../services/transferenciasService';
+import {
+  buscarNotaTransferidaParaColuna,
+  calcularSomaBimestreTransferido,
+  type NotaConsolidadaItem,
+} from '../utils/consolidacaoTransferencia';
 
 import { useToast } from '../components/common/Toast';
 import { classeElipseNota, corNota, maximoDaAvaliacao, limitePontosBimestre } from '../utils/corNota';
@@ -54,6 +60,8 @@ export default function RelatorioNotas() {
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [avaliacoes, setAvaliacoes] = useState<Avaliacao[]>([]);
   const [notas, setNotas] = useState<NotaRecord[]>([]);
+  const [notasConsolidadas, setNotasConsolidadas] = useState<NotaConsolidadaItem[]>([]);
+  const [componenteAtivo, setComponenteAtivo] = useState('');
 
   const fetchTurmasProfessor = React.useCallback(async () => {
     setLoading(true);
@@ -116,11 +124,19 @@ export default function RelatorioNotas() {
       
       const alunosData = await OfflineTurmaService.fetchAlunos(tid);
       setAlunos(alunosData);
+      setComponenteAtivo(componente);
 
       const { avaliacoes: avsData, notasData } = await OfflineTurmaService.fetchAvaliacoes(tid, componente);
       const filteredAvs = avsData.filter(a => avaliacaoNoPeriodo(a.bimestre, periodo));
       setAvaliacoes(filteredAvs);
       setNotas(notasData);
+
+      try {
+        const consolidado = await obterHistoricoConsolidadoTurma(tid, alunosData.map(a => a.id));
+        setNotasConsolidadas((consolidado?.notas || []) as NotaConsolidadaItem[]);
+      } catch {
+        setNotasConsolidadas([]);
+      }
     } catch (err) {
       console.error(err);
       showError('Erro ao buscar dados do relatório.');
@@ -153,11 +169,32 @@ export default function RelatorioNotas() {
 
   const getNota = (alunoId: string, avaliacaoId: string) => {
     const notaRow = notas.find(n => n.aluno_id?.toString() === alunoId?.toString() && n.avaliacao_id?.toString() === avaliacaoId?.toString());
-    return notaRow ? notaRow.valor : null;
+    if (notaRow) return notaRow.valor;
+
+    if (notasConsolidadas.length > 0) {
+      const avDestino = avaliacoes.find(a => String(a.id) === String(avaliacaoId));
+      if (avDestino) {
+        const transferida = buscarNotaTransferidaParaColuna(
+          alunoId,
+          avDestino,
+          avaliacoes,
+          periodo,
+          componenteAtivo,
+          notasConsolidadas
+        );
+        if (transferida !== null) return transferida.valor;
+      }
+    }
+
+    return null;
   };
 
   const calcularSomaBimestre = (alunoId: string) => {
-    if (principalAvs.length === 0) return null;
+    if (principalAvs.length === 0) {
+      const transferido = calcularSomaBimestreTransferido(alunoId, periodo, componenteAtivo, notasConsolidadas);
+      return transferido !== null ? transferido.soma : null;
+    }
+    let temAlgumaNota = false;
     let soma = 0;
     principalAvs.forEach(av => {
       const rp = avaliacoes.find(a => String(a.parent_id) === String(av.id) && isRecuperacao(a.tipo));
@@ -166,13 +203,22 @@ export default function RelatorioNotas() {
       const valCh = ch ? getNota(alunoId, ch.id) : null;
       const valRp = rp ? getNota(alunoId, rp.id) : null;
 
+      if (valAv !== null || valCh !== null || valRp !== null) {
+        temAlgumaNota = true;
+      }
+
       const numAv = valAv !== null ? Number(valAv) : 0;
       const numCh = valCh !== null ? Number(valCh) : 0;
       const numRp = valRp !== null ? Number(valRp) : 0;
 
       soma += Math.max(numAv, numCh, numRp);
     });
-    
+
+    if (!temAlgumaNota && notasConsolidadas.length > 0) {
+      const transferido = calcularSomaBimestreTransferido(alunoId, periodo, componenteAtivo, notasConsolidadas);
+      if (transferido !== null) return Math.min(transferido.soma, maxLimitPeriodo);
+    }
+
     return Math.min(soma, maxLimitPeriodo);
   };
 

@@ -31,6 +31,8 @@ import {
 import { registrarDecisoesFechamento } from '../services/decisaoFrequencia';
 import { useTurma } from '../contexts/TurmaContext';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
+import { obterHistoricoConsolidadoTurma } from '../services/transferenciasService';
+import type { FrequenciaConsolidadaItem } from '../utils/consolidacaoTransferencia';
 import * as OfflineStorage from '../services/offlineStorage';
 import { readAllRows } from '../services/pagination';
 
@@ -179,6 +181,36 @@ export default function RelatorioFrequencia() {
 
           const { data } = await readAllRows<typeof rawFreqs[0]>(freqQuery.order('id'));
           rawFreqs = (data || []) as typeof rawFreqs;
+
+          // Mescla frequências de alunos transferidos vindas da escola de origem no mesmo ano letivo
+          try {
+            const consolidado = await obterHistoricoConsolidadoTurma(tid, alunosList.map(a => a.id));
+            const freqsOrigem = ((consolidado?.frequencias || []) as FrequenciaConsolidadaItem[]).filter(
+              f => f.origem_transferida && f.tempo
+            );
+            if (freqsOrigem.length > 0) {
+              const chavesExistentes = new Set(
+                rawFreqs.map(f => `${f.aluno_id}|${formatarDataParaISO(f.data)}|${f.tempo}`)
+              );
+              for (const f of freqsOrigem) {
+                const chave = `${f.aluno_id}|${formatarDataParaISO(f.data)}|${f.tempo}`;
+                if (!chavesExistentes.has(chave)) {
+                  chavesExistentes.add(chave);
+                  rawFreqs.push({
+                    turma_id: f.turma_id || tid,
+                    aluno_id: f.aluno_id,
+                    data: f.data,
+                    tempo: f.tempo || '',
+                    status: f.status,
+                    participacao: f.participacao,
+                    disciplina: f.disciplina,
+                  });
+                }
+              }
+            }
+          } catch {
+            // Ignora falha de consolidação e mantém frequências da turma atual
+          }
         } catch (netErr) {
           console.warn('[RelatorioFrequencia] Falha ao consultar Supabase, usando dados locais:', netErr);
           const localFreqs = await OfflineStorage.getAllFrequenciasLocal(tid, componente);
