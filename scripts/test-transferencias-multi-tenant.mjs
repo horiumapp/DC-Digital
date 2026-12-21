@@ -60,8 +60,8 @@ await db.exec(`
     ('${ids.turmaOrigem}', '${ids.escolaOrigem}', '1º Ano A', 'Tarde', '2026'),
     ('${ids.turmaDestino}', '${ids.escolaDestino}', '1º Ano B', 'Manhã', '2026'),
     ('${ids.turmaRedeB}', '${ids.escolaRedeB}', '1º Ano C', 'Manhã', '2026');
-  INSERT INTO public.alunos(id, nome, matricula, data_nascimento, nome_responsavel, escola_id, turma_id, status) VALUES
-    ('${ids.aluno}', 'Maria Silva', '2026/0000001', '2019-05-10', 'Ana Silva', '${ids.escolaOrigem}', '${ids.turmaOrigem}', 'Ativo');
+  INSERT INTO public.alunos(id, nome, matricula, data_nascimento, nome_responsavel, telefone, endereco, escola_id, turma_id, status) VALUES
+    ('${ids.aluno}', 'Maria Silva', '2026/0000001', '2019-05-10', 'Ana Silva', '97999990000', 'Rua Teste, 10', '${ids.escolaOrigem}', '${ids.turmaOrigem}', 'Ativo');
   INSERT INTO public.avaliacoes(id, turma_id, disciplina, bimestre, tipo, valor_maximo, data) VALUES
     ('${ids.avOrigem}', '${ids.turmaOrigem}', 'Matemática', '1º', 'PROVA', 10, '2026-03-10');
   INSERT INTO public.notas(avaliacao_id, aluno_id, valor) VALUES
