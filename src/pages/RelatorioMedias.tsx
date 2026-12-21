@@ -4,6 +4,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
 import type { NotaRecord, TurmaRelatorioInfo } from '../services/turmaService';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
+import { obterHistoricoConsolidadoTurma } from '../services/transferenciasService';
+import {
+  calcularSomaBimestreTransferido,
+  type NotaConsolidadaItem,
+} from '../utils/consolidacaoTransferencia';
 import { Aluno, Avaliacao, useTurma } from '../contexts/TurmaContext';
 import {
   chaveTurmaRelatorio,
@@ -38,6 +43,8 @@ export default function RelatorioMedias() {
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [avaliacoes, setAvaliacoes] = useState<Avaliacao[]>([]);
   const [notas, setNotas] = useState<NotaRecord[]>([]);
+  const [notasConsolidadas, setNotasConsolidadas] = useState<NotaConsolidadaItem[]>([]);
+  const [componenteAtivo, setComponenteAtivo] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   const fetchTurmasProfessor = React.useCallback(async () => {
@@ -101,10 +108,18 @@ export default function RelatorioMedias() {
       
       const alunosData = await OfflineTurmaService.fetchAlunos(tid);
       setAlunos(alunosData);
+      setComponenteAtivo(componente);
 
       const { avaliacoes: avsData, notasData } = await OfflineTurmaService.fetchAvaliacoes(tid, componente);
       setAvaliacoes(avsData);
       setNotas(notasData);
+
+      try {
+        const consolidado = await obterHistoricoConsolidadoTurma(tid, alunosData.map(a => a.id));
+        setNotasConsolidadas((consolidado?.notas || []) as NotaConsolidadaItem[]);
+      } catch {
+        setNotasConsolidadas([]);
+      }
     } catch (err) {
       console.error(err);
       showError('Erro ao buscar dados do relatório.');
@@ -132,22 +147,31 @@ export default function RelatorioMedias() {
     const prefix = bimestre[0];
     const avsBimestre = avaliacoes.filter(a => a.bimestre && a.bimestre[0] === prefix);
     const principalAvs = avsBimestre.filter(a => !a.parent_id && a.tipo.startsWith('AV') && !isRecuperacao(a.tipo) && !isSecondCall(a.tipo));
-    
-    if (principalAvs.length === 0) return null;
-    
+
+    let temNotaLocal = false;
     let soma = 0;
     principalAvs.forEach(av => {
       const rp = avsBimestre.find(a => String(a.parent_id) === String(av.id) && isRecuperacao(a.tipo));
       const ch = avsBimestre.find(a => String(a.parent_id) === String(av.id) && isSecondCall(a.tipo));
-      const valAv = Number(getNota(alunoId, av.id) ?? 0);
-      const valCh = ch ? Number(getNota(alunoId, ch.id) ?? 0) : 0;
-      const valRp = rp ? Number(getNota(alunoId, rp.id) ?? 0) : 0;
-      soma += Math.max(valAv, valCh, valRp);
+      const rawAv = getNota(alunoId, av.id);
+      const rawCh = ch ? getNota(alunoId, ch.id) : null;
+      const rawRp = rp ? getNota(alunoId, rp.id) : null;
+      if (rawAv !== null || rawCh !== null || rawRp !== null) {
+        temNotaLocal = true;
+      }
+      soma += Math.max(Number(rawAv ?? 0), Number(rawCh ?? 0), Number(rawRp ?? 0));
     });
-    
+
+    if (!temNotaLocal && notasConsolidadas.length > 0) {
+      const transferido = calcularSomaBimestreTransferido(alunoId, bimestre, componenteAtivo, notasConsolidadas);
+      if (transferido !== null) return transferido.soma;
+    }
+
+    if (principalAvs.length === 0) return null;
+
     const bimNumber = parseInt(bimestre[0]);
     const maxLimit = (bimNumber === 1 || bimNumber === 2) ? 20 : 30;
-    
+
     return Math.min(soma, maxLimit);
   };
 
