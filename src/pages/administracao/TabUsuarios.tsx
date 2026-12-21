@@ -16,11 +16,15 @@ import {
   ChevronRight,
   ArrowLeft,
   Network,
+  KeyRound,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import CampoSenha from '../../components/CampoSenha';
 import { readAllRows } from '../../services/pagination';
 import { getEscolaLogo } from '../../utils/escolaUtils';
+import { gerarSenhaTemporaria } from '../../utils/senhaTemporaria';
 import { EmptyPanel, Modal, Skeleton, StatusBadge, TableSkeleton, type Tone } from '../../components/ui/UIPrimitives';
 
 interface UsuarioRow {
@@ -47,11 +51,28 @@ function isUsuarioSemEscola(u: UsuarioRow) {
 }
 
 export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
-  const { user: _user } = useAuth();
+  const { user } = useAuth();
   const { showError, showSuccess } = useToast();
   const [cadastroAberto, setCadastroAberto] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [formSemec, setFormSemec] = useState({ nome: '', email: '', senha: '' });
+  const [redefinindoId, setRedefinindoId] = useState<string | null>(null);
+  const [usuarioParaRedefinir, setUsuarioParaRedefinir] = useState<UsuarioRow | null>(null);
+  const [credenciaisTemporarias, setCredenciaisTemporarias] = useState<{
+    nome: string;
+    email: string;
+    cargo: string;
+    senha: string;
+  } | null>(null);
+  const [copiado, setCopiado] = useState(false);
+
+  const podeGerirSenhas = user?.role === 'ADMIN' || user?.role === 'GESTOR_SEMEC';
+  const podeRedefinirUsuario = (u: UsuarioRow) => {
+    if (!podeGerirSenhas || !u.email) return false;
+    if (u.id === user?.id || u.cargo === 'ADMIN') return false;
+    if (user?.role === 'GESTOR_SEMEC' && u.cargo === 'GESTOR_SEMEC') return false;
+    return true;
+  };
 
   const [usuarios, setUsuarios] = useState<UsuarioRow[]>([]);
   const [escolas, setEscolas] = useState<EscolaRow[]>([]);
@@ -174,6 +195,58 @@ export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
     fetchData();
   };
 
+  const confirmarRedefinicaoSenha = async () => {
+    const alvo = usuarioParaRedefinir;
+    if (!alvo?.email) return;
+    const novaSenha = gerarSenhaTemporaria(alvo.cargo === 'ALUNO' ? 12 : 10);
+    setRedefinindoId(alvo.id);
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-create-user', {
+        body: { action: 'reset-user-password', email: alvo.email.trim().toLowerCase(), senha: novaSenha },
+      });
+      if (error || data?.error) {
+        let detail = data?.error || '';
+        if (!detail && error && typeof error === 'object' && 'context' in error) {
+          try {
+            const body = await (error as { context?: Response }).context?.json();
+            if (body?.error && typeof body.error === 'string') detail = body.error;
+          } catch {
+            // ignora erro de parse
+          }
+        }
+        showError(detail || error?.message || 'Não foi possível gerar nova senha temporária.');
+        return;
+      }
+      setUsuarioParaRedefinir(null);
+      setCopiado(false);
+      setCredenciaisTemporarias({
+        nome: alvo.nome_completo || alvo.email,
+        email: alvo.email.trim().toLowerCase(),
+        cargo: alvo.cargo,
+        senha: novaSenha,
+      });
+      showSuccess('Nova senha temporária gerada. Ela será exibida apenas uma vez.');
+    } catch (err: unknown) {
+      console.error('Erro ao redefinir senha:', err);
+      showError('Não foi possível gerar nova senha temporária.');
+    } finally {
+      setRedefinindoId(null);
+    }
+  };
+
+  const copiarCredenciais = async () => {
+    if (!credenciaisTemporarias) return;
+    const texto = `Acesso DC Digital\nNome: ${credenciaisTemporarias.nome}\nPerfil: ${credenciaisTemporarias.cargo}\nE-mail: ${credenciaisTemporarias.email}\nSenha temporária: ${credenciaisTemporarias.senha}\n(No primeiro acesso será solicitada a troca da senha.)`;
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      showSuccess('Credenciais copiadas.');
+      setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      showError('Não foi possível copiar automaticamente.');
+    }
+  };
+
   const getEscolaNome = (escolaId?: string, cargo?: string) => {
     if (cargo === 'GESTOR_SEMEC') return 'Rede municipal';
     if (cargo === 'ADMIN') return 'Sistema';
@@ -255,9 +328,22 @@ export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
                     </span>
                   )}
                 </div>
-                <p className="text-xs dd-tabular text-[var(--dd-ink-subtle)]">
-                  Criado em {new Date(u.criado_em).toLocaleDateString('pt-BR')}
-                </p>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <p className="text-xs dd-tabular text-[var(--dd-ink-subtle)]">
+                    Criado em {new Date(u.criado_em).toLocaleDateString('pt-BR')}
+                  </p>
+                  {podeRedefinirUsuario(u) && (
+                    <button
+                      type="button"
+                      onClick={() => setUsuarioParaRedefinir(u)}
+                      disabled={redefinindoId === u.id}
+                      className="dd-btn-secondary h-8 gap-1.5 px-2.5 text-xs"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      Nova senha
+                    </button>
+                  )}
+                </div>
               </article>
             );
           })}
@@ -273,6 +359,7 @@ export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
                   <th>Perfil</th>
                   {selecao === 'GERAL' && <th>Escopo</th>}
                   <th>Data de criação</th>
+                  {podeGerirSenhas && <th className="text-right">Ações</th>}
                 </tr>
               </thead>
               <tbody>
@@ -317,6 +404,24 @@ export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
                           {new Date(u.criado_em).toLocaleDateString('pt-BR')}
                         </span>
                       </td>
+                      {podeGerirSenhas && (
+                        <td className="text-right">
+                          {podeRedefinirUsuario(u) ? (
+                            <button
+                              type="button"
+                              onClick={() => setUsuarioParaRedefinir(u)}
+                              disabled={redefinindoId === u.id}
+                              className="dd-btn-secondary inline-flex h-8 items-center gap-1.5 px-2.5 text-xs"
+                              title="Gerar nova senha temporária"
+                            >
+                              <KeyRound className="h-3.5 w-3.5" />
+                              Nova senha
+                            </button>
+                          ) : (
+                            <span className="text-xs text-[var(--dd-ink-subtle)]">—</span>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -637,6 +742,101 @@ export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
             />
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={!!usuarioParaRedefinir}
+        onClose={() => {
+          if (!redefinindoId) setUsuarioParaRedefinir(null);
+        }}
+        title="Gerar nova senha temporária"
+        description="A senha atual desta conta será substituída imediatamente e o usuário precisará trocá-la no próximo login."
+        icon={<KeyRound className="h-5 w-5" />}
+        size="md"
+        footer={
+          <div className="flex w-full justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setUsuarioParaRedefinir(null)}
+              disabled={!!redefinindoId}
+              className="dd-btn-secondary h-9 px-4 text-xs"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={confirmarRedefinicaoSenha}
+              disabled={!!redefinindoId}
+              className="dd-btn-primary h-9 px-4 text-xs"
+            >
+              {redefinindoId ? 'Gerando...' : 'Gerar nova senha'}
+            </button>
+          </div>
+        }
+      >
+        {usuarioParaRedefinir && (
+          <div className="space-y-2 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-4 text-sm">
+            <p className="font-semibold text-[var(--dd-ink)]">
+              {usuarioParaRedefinir.nome_completo || 'Sem nome'}
+            </p>
+            <p className="text-xs text-[var(--dd-ink-muted)]">{usuarioParaRedefinir.email}</p>
+            <p className="text-xs font-medium text-[var(--dd-ink-subtle)]">
+              Perfil: {usuarioParaRedefinir.cargo}
+            </p>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={!!credenciaisTemporarias}
+        onClose={() => setCredenciaisTemporarias(null)}
+        title="Nova senha temporária gerada"
+        description="Anote ou copie agora — por segurança, esta senha não será exibida novamente."
+        icon={<KeyRound className="h-5 w-5" />}
+        size="md"
+        footer={
+          <div className="flex w-full flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={copiarCredenciais}
+              className="dd-btn-secondary h-9 gap-1.5 px-4 text-xs"
+            >
+              {copiado ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiado ? 'Copiado' : 'Copiar credenciais'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCredenciaisTemporarias(null)}
+              className="dd-btn-primary h-9 px-4 text-xs"
+            >
+              Fechar
+            </button>
+          </div>
+        }
+      >
+        {credenciaisTemporarias && (
+          <div className="space-y-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-alt)] p-4 text-sm">
+            <div>
+              <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Usuário</span>
+              <span className="font-semibold text-[var(--dd-ink)]">
+                {credenciaisTemporarias.nome} ({credenciaisTemporarias.cargo})
+              </span>
+            </div>
+            <div>
+              <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">E-mail de acesso</span>
+              <span className="font-mono text-xs text-[var(--dd-ink)]">{credenciaisTemporarias.email}</span>
+            </div>
+            <div>
+              <span className="block text-[11px] font-medium text-[var(--dd-ink-subtle)]">Senha temporária</span>
+              <span className="inline-block rounded-lg border border-[var(--dd-border)] bg-white px-3 py-1.5 font-mono text-base font-bold tracking-wider text-[var(--dd-primary)] select-all">
+                {credenciaisTemporarias.senha}
+              </span>
+            </div>
+            <p className="text-xs text-[var(--dd-ink-muted)]">
+              No primeiro acesso com esta senha, o sistema solicitará a definição de uma nova senha pessoal.
+            </p>
+          </div>
+        )}
       </Modal>
     </div>
   );

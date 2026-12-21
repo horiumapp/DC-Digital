@@ -162,6 +162,7 @@ Deno.serve(async (req: Request) => {
       "change-own-password",
       "reset-student-password",
       "reset-professor-password",
+      "reset-user-password",
       "delete-user",
     ]);
     if (typeof bodyRecord.action === "string" && rateLimitedActions.has(bodyRecord.action)) {
@@ -284,6 +285,59 @@ Deno.serve(async (req: Request) => {
       if (passwordError) throw passwordError;
       // Garante sincronia relacional em professores apenas quando usuario_id ainda está nulo
       await supabaseAdmin.from("professores").update({ usuario_id: target.id }).eq("email", targetEmail).is("usuario_id", null);
+      return new Response(JSON.stringify({ success: true }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    // 2.3 Redefinição segura de senha de usuário pela aba Usuários (ADMIN / GESTOR_SEMEC)
+    if (bodyRecord.action === "reset-user-password") {
+      if (!["ADMIN", "GESTOR_SEMEC"].includes(effectiveRole as string)) {
+        return new Response(JSON.stringify({ error: "Apenas Administrador ou Gestor SEMEC pode redefinir senhas por esta tela." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const targetEmail = typeof bodyRecord.email === "string" ? bodyRecord.email.trim().toLowerCase() : "";
+      const novaSenha = typeof bodyRecord.senha === "string" ? bodyRecord.senha : "";
+      const hasLetter = /[a-zA-Z]/.test(novaSenha);
+      const hasDigit = /\d/.test(novaSenha);
+      if (!EMAIL_REGEX.test(targetEmail)) {
+        return new Response(JSON.stringify({ error: "E-mail inválido." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const { data: target } = await supabaseAdmin
+        .from("usuarios")
+        .select("id,cargo,escola_id,rede_id")
+        .eq("email", targetEmail)
+        .maybeSingle();
+      if (!target) {
+        return new Response(JSON.stringify({ error: "Conta de usuário não encontrada." }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (target.id === callerUser.id || target.cargo === "ADMIN") {
+        return new Response(JSON.stringify({ error: "Não é permitido redefinir a senha deste perfil por aqui." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const minLen = target.cargo === "ALUNO" ? 10 : 8;
+      if (novaSenha.length < minLen || novaSenha.length > 128 || !hasLetter || !hasDigit) {
+        return new Response(JSON.stringify({ error: `A senha deve ter no mínimo ${minLen} e no máximo 128 caracteres, incluindo letras e números.` }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (effectiveRole === "GESTOR_SEMEC") {
+        if (!["GESTOR", "SECRETARIO", "PROFESSOR", "ALUNO"].includes(target.cargo)) {
+          return new Response(JSON.stringify({ error: "Gestor SEMEC não pode redefinir senha deste perfil." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+        const { data: callerProfile } = await supabaseAdmin
+          .from("usuarios")
+          .select("rede_id")
+          .eq("id", callerUser.id)
+          .maybeSingle();
+        let targetRedeId = target.rede_id;
+        if (!targetRedeId && target.escola_id) {
+          const { data: escRow } = await supabaseAdmin
+            .from("escolas")
+            .select("rede_id")
+            .eq("id", target.escola_id)
+            .maybeSingle();
+          targetRedeId = escRow?.rede_id ?? null;
+        }
+        if (!callerProfile?.rede_id || !targetRedeId || callerProfile.rede_id !== targetRedeId) {
+          return new Response(JSON.stringify({ error: "Você só pode redefinir senhas de usuários da sua própria rede." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+      }
+      const { error: passwordError } = await withMustChangePassword(supabaseAdmin, target.id, { password: novaSenha }, true);
+      if (passwordError) throw passwordError;
       return new Response(JSON.stringify({ success: true }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     // 2.1 Ação de exclusão / revogação de usuário
