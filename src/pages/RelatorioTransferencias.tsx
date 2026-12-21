@@ -72,9 +72,22 @@ export default function RelatorioTransferencias() {
           .in('id', escolaIds);
 
         const mapa = new Map<string, EscolaInfo>();
-        for (const e of (escolasData || []) as EscolaInfo[]) {
-          mapa.set(e.id, e);
-        }
+        const escolasList = (escolasData || []) as EscolaInfo[];
+        await Promise.all(
+          escolasList.map(async (e) => {
+            const { diretorNome, secretarioNome } = await obterEquipeEscolar(
+              supabase,
+              e.id,
+              e.diretor,
+              e.secretario
+            );
+            mapa.set(e.id, {
+              ...e,
+              diretor: diretorNome || e.diretor || '',
+              secretario: secretarioNome || e.secretario || '',
+            });
+          })
+        );
         setEscolasMap(mapa);
       } else {
         setEscolasMap(new Map());
@@ -124,12 +137,8 @@ export default function RelatorioTransferencias() {
   };
 
   const escolaOrigem = docAtivo ? escolasMap.get(docAtivo.escola_origem_id) : undefined;
-  const { diretorNome, secretarioNome } = obterEquipeEscolar(
-    escolaOrigem?.diretor,
-    escolaOrigem?.secretario
-  );
-  const diretorExibicao = isNomeValido(diretorNome || '') ? (diretorNome || '').trim() : '';
-  const secretarioExibicao = isNomeValido(secretarioNome || '') ? (secretarioNome || '').trim() : '';
+  const diretorExibicao = isNomeValido(escolaOrigem?.diretor || '') ? (escolaOrigem?.diretor || '').trim() : '';
+  const secretarioExibicao = isNomeValido(escolaOrigem?.secretario || '') ? (escolaOrigem?.secretario || '').trim() : '';
   const logoEscola = getEscolaLogo({
     logo_url: escolaOrigem?.logo_url,
     nome: escolaOrigem?.nome || docAtivo?.escola_origem_nome,
@@ -330,13 +339,13 @@ export default function RelatorioTransferencias() {
                 <span>Turma de origem</span>
                 <strong>{docAtivo.turma_origem_nome || '—'}</strong>
               </div>
-              <div className="cell w-turma">
+              <div className="cell" style={{ width: '165px', flexShrink: 0 }}>
                 <span>Protocolo</span>
-                <strong>{docAtivo.protocolo}</strong>
+                <strong style={{ whiteSpace: 'nowrap' }}>{docAtivo.protocolo}</strong>
               </div>
-              <div className="cell w-turno">
+              <div className="cell" style={{ width: '195px', flexShrink: 0 }}>
                 <span>Situação</span>
-                <strong>{labelStatus(docAtivo.status)}</strong>
+                <strong style={{ whiteSpace: 'nowrap' }}>{labelStatus(docAtivo.status)}</strong>
               </div>
             </div>
           </div>
