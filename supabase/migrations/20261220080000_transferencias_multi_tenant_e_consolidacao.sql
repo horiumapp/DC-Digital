@@ -206,8 +206,11 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF v_role = 'GESTOR_SEMEC' AND NOT public.p_escola_rede_permitida(v_destino.escola_id) THEN
-    RAISE EXCEPTION 'O Gestor SEMEC só pode receber alunos em escolas da própria rede'
+  IF v_role = 'GESTOR_SEMEC' AND NOT (
+    public.p_escola_rede_permitida(v_t.escola_origem_id)
+    AND public.p_escola_rede_permitida(v_destino.escola_id)
+  ) THEN
+    RAISE EXCEPTION 'O Gestor SEMEC só pode receber transferências entre escolas da própria rede'
       USING ERRCODE = '42501';
   END IF;
 
