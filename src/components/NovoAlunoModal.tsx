@@ -5,7 +5,7 @@ import { useToast } from './common/Toast';
 import { validarCPF } from '../utils/cpfUtils';
 import { Modal } from './ui/UIPrimitives';
 
-export const TIPOS_PCD_OPTIONS = [
+const TIPOS_PCD_OPTIONS = [
   'Deficiência física',
   'Deficiência visual',
   'Deficiência auditiva / surdez',
