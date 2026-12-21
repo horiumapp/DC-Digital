@@ -107,13 +107,15 @@ export default function RelatorioMedias() {
       const componente = (rawComp || turmaObj?.componente || '').trim();
       const tid = turmaId.split('||')[0];
       
-      const alunosData = await OfflineTurmaService.fetchAlunos(tid);
-      setAlunos(alunosData);
       setComponenteAtivo(componente);
 
-      const { avaliacoes: avsData, notasData } = await OfflineTurmaService.fetchAvaliacoes(tid, componente);
-      setAvaliacoes(avsData);
-      setNotas(notasData);
+      const [alunosData, avRes] = await Promise.all([
+        OfflineTurmaService.fetchAlunos(tid),
+        OfflineTurmaService.fetchAvaliacoes(tid, componente),
+      ]);
+      setAlunos(alunosData);
+      setAvaliacoes(avRes.avaliacoes);
+      setNotas(avRes.notasData);
 
       try {
         const consolidado = await obterHistoricoConsolidadoTurma(tid, alunosData.map(a => a.id));

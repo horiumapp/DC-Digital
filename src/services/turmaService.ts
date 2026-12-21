@@ -115,6 +115,14 @@ function normalizarComponenteChave(v?: string | null): string {
 
 import { getTid, normalizarDataISO } from '../utils/turmaUtils';
 
+const TURMAS_RELATORIO_TTL_MS = 60_000;
+const turmasRelatorioCache = new Map<string, { ts: number; data: TurmaRelatorioInfo[] }>();
+const turmasRelatorioInflight = new Map<string, Promise<TurmaRelatorioInfo[]>>();
+
+export function invalidarCacheTurmasRelatorio(): void {
+  turmasRelatorioCache.clear();
+}
+
 export const TurmaService = {
   fetchHorario: async (turmaId: string | number, disciplina: string): Promise<Horario[]> => {
     const tid = getTid(turmaId);
@@ -666,6 +674,17 @@ export const TurmaService = {
   fetchTurmasRelatorio: async (user: { id: string; role: string; name?: string; email?: string; escola_id?: string }): Promise<TurmaRelatorioInfo[]> => {
     if (!user) return [];
 
+    const cacheKey = `${user.id || ''}|${user.role || ''}|${user.escola_id || ''}`;
+    const cached = turmasRelatorioCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < TURMAS_RELATORIO_TTL_MS) {
+      return cached.data;
+    }
+    const inflight = turmasRelatorioInflight.get(cacheKey);
+    if (inflight) {
+      return inflight;
+    }
+
+    const executar = async (): Promise<TurmaRelatorioInfo[]> => {
     if (user.role === 'ADMIN' || user.role === 'GESTOR' || user.role === 'SECRETARIO') {
       let query = supabase
         .from('turmas')
@@ -865,7 +884,7 @@ export const TurmaService = {
           const orConditions = alocs.map(a => `and(escola_id.eq.${a.escola_id},turno.eq.${a.turno})`).join(',');
           const { data: turmasAlocadas, error: turmasError } = await supabase
             .from('turmas')
-            .select('*, escolas(nome, logo_url, diretor, secretario)')
+            .select('id, nome, turno, ensino, turma_codigo, escola_id, escolas(nome, logo_url, diretor, secretario)')
             .or(orConditions)
             .order('nome');
 
@@ -913,6 +932,18 @@ export const TurmaService = {
       }
       return [];
     }
+    };
+
+    const promise = executar()
+      .then((res) => {
+        turmasRelatorioCache.set(cacheKey, { ts: Date.now(), data: res });
+        return res;
+      })
+      .finally(() => {
+        turmasRelatorioInflight.delete(cacheKey);
+      });
+    turmasRelatorioInflight.set(cacheKey, promise);
+    return promise;
   }
 };
 

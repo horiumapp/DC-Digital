@@ -60,6 +60,7 @@ export default function RelatorioFrequencia() {
   const [turmas, setTurmas] = useState<TurmaRelatorioInfo[]>([]);
   const [escolaFiltro, setEscolaFiltro] = useState('');
   const [selectedTurmaId, setSelectedTurmaId] = useState('');
+  const [loadingTurmas, setLoadingTurmas] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [alunosRelatorio, setAlunosRelatorio] = useState<AlunoFrequencia[]>([]);
   const [colunasDatas, setColunasDatas] = useState<string[]>([]);
@@ -83,7 +84,7 @@ export default function RelatorioFrequencia() {
   }, [opcaoFiltro]);
 
   const fetchTurmasProfessor = async () => {
-    setDataLoading(true);
+    setLoadingTurmas(true);
     try {
       if (!user) return;
       const finalTurmas = await OfflineTurmaService.fetchTurmasRelatorio(user);
@@ -103,7 +104,7 @@ export default function RelatorioFrequencia() {
       console.error('Erro ao buscar turmas:', err);
       showError('Não foi possível carregar as turmas.');
     } finally {
-      setDataLoading(false);
+      setLoadingTurmas(false);
     }
   };
 
@@ -179,37 +180,35 @@ export default function RelatorioFrequencia() {
             freqQuery = freqQuery.eq('disciplina', componente);
           }
 
-          const { data } = await readAllRows<typeof rawFreqs[0]>(freqQuery.order('id'));
+          const [{ data }, consolidadoRes] = await Promise.all([
+            readAllRows<typeof rawFreqs[0]>(freqQuery.order('id')),
+            obterHistoricoConsolidadoTurma(tid, alunosList.map(a => a.id)).catch(() => null),
+          ]);
           rawFreqs = (data || []) as typeof rawFreqs;
 
           // Mescla frequências de alunos transferidos vindas da escola de origem no mesmo ano letivo
-          try {
-            const consolidado = await obterHistoricoConsolidadoTurma(tid, alunosList.map(a => a.id));
-            const freqsOrigem = ((consolidado?.frequencias || []) as FrequenciaConsolidadaItem[]).filter(
-              f => f.origem_transferida && f.tempo
+          const freqsOrigem = ((consolidadoRes?.frequencias || []) as FrequenciaConsolidadaItem[]).filter(
+            f => f.origem_transferida && f.tempo
+          );
+          if (freqsOrigem.length > 0) {
+            const chavesExistentes = new Set(
+              rawFreqs.map(f => `${f.aluno_id}|${formatarDataParaISO(f.data)}|${f.tempo}`)
             );
-            if (freqsOrigem.length > 0) {
-              const chavesExistentes = new Set(
-                rawFreqs.map(f => `${f.aluno_id}|${formatarDataParaISO(f.data)}|${f.tempo}`)
-              );
-              for (const f of freqsOrigem) {
-                const chave = `${f.aluno_id}|${formatarDataParaISO(f.data)}|${f.tempo}`;
-                if (!chavesExistentes.has(chave)) {
-                  chavesExistentes.add(chave);
-                  rawFreqs.push({
-                    turma_id: f.turma_id || tid,
-                    aluno_id: f.aluno_id,
-                    data: f.data,
-                    tempo: f.tempo || '',
-                    status: f.status,
-                    participacao: f.participacao,
-                    disciplina: f.disciplina,
-                  });
-                }
+            for (const f of freqsOrigem) {
+              const chave = `${f.aluno_id}|${formatarDataParaISO(f.data)}|${f.tempo}`;
+              if (!chavesExistentes.has(chave)) {
+                chavesExistentes.add(chave);
+                rawFreqs.push({
+                  turma_id: f.turma_id || tid,
+                  aluno_id: f.aluno_id,
+                  data: f.data,
+                  tempo: f.tempo || '',
+                  status: f.status,
+                  participacao: f.participacao,
+                  disciplina: f.disciplina,
+                });
               }
             }
-          } catch {
-            // Ignora falha de consolidação e mantém frequências da turma atual
           }
         } catch (netErr) {
           console.warn('[RelatorioFrequencia] Falha ao consultar Supabase, usando dados locais:', netErr);
@@ -389,9 +388,12 @@ export default function RelatorioFrequencia() {
                   <select
                     value={selectedTurmaId}
                     onChange={(e) => setSelectedTurmaId(e.target.value)}
+                    disabled={loadingTurmas}
                     className="dd-select appearance-none h-10 pr-10 text-sm font-medium"
                   >
-                    {turmasVisiveis.length > 0 ? (
+                    {loadingTurmas ? (
+                      <option value="">Carregando turmas...</option>
+                    ) : turmasVisiveis.length > 0 ? (
                       turmasVisiveis.map(t => (
                         <option key={`${t.id}-${t.componente}`} value={`${t.id}|${t.componente}`}>
                           {t.ensino} - {t.fase} {t.numero} - {t.componente}

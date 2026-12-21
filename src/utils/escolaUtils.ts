@@ -97,65 +97,103 @@ export type EquipeEscolarClient = {
   rpc?: (fn: string, args?: Record<string, unknown>) => any;
 };
 
+const EQUIPE_CACHE_TTL_MS = 2 * 60_000;
+const equipeCache = new Map<string, { ts: number; value: { diretorNome: string; secretarioNome: string } }>();
+const equipeInflight = new Map<string, Promise<{ diretorNome: string; secretarioNome: string }>>();
+
 export async function obterEquipeEscolar(
   supabaseClient: EquipeEscolarClient | null | undefined,
   escolaId?: string | null,
   fallbackDiretor?: string | null,
   fallbackSecretario?: string | null
 ): Promise<{ diretorNome: string; secretarioNome: string }> {
-  let diretorNome = '';
-  let secretarioNome = '';
-
-  if (escolaId && supabaseClient) {
-    try {
-      const res = await supabaseClient
-        .from('usuarios')
-        .select('nome_completo, cargo')
-        .eq('escola_id', escolaId)
-        .in('cargo', ['GESTOR', 'SECRETARIO'])
-        .order('criado_em', { ascending: true });
-
-      const equipeUsers = (res?.data || []) as Array<{ cargo?: string | null; nome_completo?: string | null }>;
-      if (equipeUsers.length > 0) {
-        const gestorUser = equipeUsers.find(u => u.cargo === 'GESTOR');
-        if (gestorUser?.nome_completo && isNomeValido(gestorUser.nome_completo)) {
-          diretorNome = gestorUser.nome_completo.trim();
-        }
-
-        const secUser = equipeUsers.find(u => u.cargo === 'SECRETARIO');
-        if (secUser?.nome_completo && isNomeValido(secUser.nome_completo)) {
-          secretarioNome = secUser.nome_completo.trim();
-        }
-      }
-    } catch (err) {
-      console.warn('Erro ao consultar usuarios da equipe escolar:', err);
+  const cacheKey = escolaId ? String(escolaId) : '';
+  if (cacheKey && supabaseClient) {
+    const cached = equipeCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < EQUIPE_CACHE_TTL_MS) {
+      return {
+        diretorNome: cached.value.diretorNome || (isNomeValido(fallbackDiretor) ? fallbackDiretor!.trim() : ''),
+        secretarioNome: cached.value.secretarioNome || (isNomeValido(fallbackSecretario) ? fallbackSecretario!.trim() : ''),
+      };
     }
+    const inflight = equipeInflight.get(cacheKey);
+    if (inflight) {
+      const resolved = await inflight;
+      return {
+        diretorNome: resolved.diretorNome || (isNomeValido(fallbackDiretor) ? fallbackDiretor!.trim() : ''),
+        secretarioNome: resolved.secretarioNome || (isNomeValido(fallbackSecretario) ? fallbackSecretario!.trim() : ''),
+      };
+    }
+  }
 
-    if ((!secretarioNome || !diretorNome) && typeof supabaseClient.rpc === 'function') {
+  const carregar = async (): Promise<{ diretorNome: string; secretarioNome: string }> => {
+    let diretorNome = '';
+    let secretarioNome = '';
+
+    if (escolaId && supabaseClient) {
       try {
-        const [secRpc, dirRpc] = await Promise.all([
-          !secretarioNome ? supabaseClient.rpc('get_secretario_escola', { p_escola_id: escolaId }) : Promise.resolve({ data: null, error: null }),
-          !diretorNome ? supabaseClient.rpc('get_diretor_escola', { p_escola_id: escolaId }) : Promise.resolve({ data: null, error: null }),
-        ]);
+        const res = await supabaseClient
+          .from('usuarios')
+          .select('nome_completo, cargo')
+          .eq('escola_id', escolaId)
+          .in('cargo', ['GESTOR', 'SECRETARIO'])
+          .order('criado_em', { ascending: true });
 
-        if (!secretarioNome && secRpc?.data && typeof secRpc.data === 'string' && isNomeValido(secRpc.data)) {
-          secretarioNome = secRpc.data.trim();
+        const equipeUsers = (res?.data || []) as Array<{ cargo?: string | null; nome_completo?: string | null }>;
+        if (equipeUsers.length > 0) {
+          const gestorUser = equipeUsers.find(u => u.cargo === 'GESTOR');
+          if (gestorUser?.nome_completo && isNomeValido(gestorUser.nome_completo)) {
+            diretorNome = gestorUser.nome_completo.trim();
+          }
+
+          const secUser = equipeUsers.find(u => u.cargo === 'SECRETARIO');
+          if (secUser?.nome_completo && isNomeValido(secUser.nome_completo)) {
+            secretarioNome = secUser.nome_completo.trim();
+          }
         }
-        if (!diretorNome && dirRpc?.data && typeof dirRpc.data === 'string' && isNomeValido(dirRpc.data)) {
-          diretorNome = dirRpc.data.trim();
+      } catch (err) {
+        console.warn('Erro ao consultar usuarios da equipe escolar:', err);
+      }
+
+      if ((!secretarioNome || !diretorNome) && typeof supabaseClient.rpc === 'function') {
+        try {
+          const [secRpc, dirRpc] = await Promise.all([
+            !secretarioNome ? supabaseClient.rpc('get_secretario_escola', { p_escola_id: escolaId }) : Promise.resolve({ data: null, error: null }),
+            !diretorNome ? supabaseClient.rpc('get_diretor_escola', { p_escola_id: escolaId }) : Promise.resolve({ data: null, error: null }),
+          ]);
+
+          if (!secretarioNome && secRpc?.data && typeof secRpc.data === 'string' && isNomeValido(secRpc.data)) {
+            secretarioNome = secRpc.data.trim();
+          }
+          if (!diretorNome && dirRpc?.data && typeof dirRpc.data === 'string' && isNomeValido(dirRpc.data)) {
+            diretorNome = dirRpc.data.trim();
+          }
+        } catch {
+          // Fallback silencioso
         }
-      } catch {
-        // Fallback silencioso
       }
     }
+
+    const base = { diretorNome, secretarioNome };
+    if (cacheKey && supabaseClient) {
+      equipeCache.set(cacheKey, { ts: Date.now(), value: base });
+    }
+    return base;
+  };
+
+  let resultado: { diretorNome: string; secretarioNome: string };
+  if (cacheKey && supabaseClient) {
+    const promise = carregar().finally(() => {
+      equipeInflight.delete(cacheKey);
+    });
+    equipeInflight.set(cacheKey, promise);
+    resultado = await promise;
+  } else {
+    resultado = await carregar();
   }
 
-  if (!diretorNome && isNomeValido(fallbackDiretor)) {
-    diretorNome = fallbackDiretor!.trim();
-  }
-  if (!secretarioNome && isNomeValido(fallbackSecretario)) {
-    secretarioNome = fallbackSecretario!.trim();
-  }
-
-  return { diretorNome, secretarioNome };
+  return {
+    diretorNome: resultado.diretorNome || (isNomeValido(fallbackDiretor) ? fallbackDiretor!.trim() : ''),
+    secretarioNome: resultado.secretarioNome || (isNomeValido(fallbackSecretario) ? fallbackSecretario!.trim() : ''),
+  };
 }
