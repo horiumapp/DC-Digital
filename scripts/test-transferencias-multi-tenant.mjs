@@ -36,8 +36,8 @@ const ids = {
   turmaDestino: '20000000-0000-0000-0000-000000000002',
   turmaRedeB: '20000000-0000-0000-0000-000000000003',
   aluno: '40000000-0000-0000-0000-000000000001',
-  avOrigem: '50000000-0000-0000-0000-000000000001',
-  avDestino: '50000000-0000-0000-0000-000000000002',
+  avOrigem: 9001,
+  avDestino: 9002,
 };
 
 const asUser = async (sub, email, role) => {
@@ -63,9 +63,9 @@ await db.exec(`
   INSERT INTO public.alunos(id, nome, matricula, data_nascimento, nome_responsavel, telefone, endereco, escola_id, turma_id, status) VALUES
     ('${ids.aluno}', 'Maria Silva', '2026/0000001', '2019-05-10', 'Ana Silva', '97999990000', 'Rua Teste, 10', '${ids.escolaOrigem}', '${ids.turmaOrigem}', 'Ativo');
   INSERT INTO public.avaliacoes(id, turma_id, disciplina, bimestre, tipo, valor_maximo, data) VALUES
-    ('${ids.avOrigem}', '${ids.turmaOrigem}', 'Matemática', '1º', 'PROVA', 10, '2026-03-10');
+    (${ids.avOrigem}, '${ids.turmaOrigem}', 'Matemática', '1º', 'PROVA', 10, '2026-03-10');
   INSERT INTO public.notas(avaliacao_id, aluno_id, valor) VALUES
-    ('${ids.avOrigem}', '${ids.aluno}', 8.5);
+    (${ids.avOrigem}, '${ids.aluno}', 8.5);
   INSERT INTO public.frequencias(turma_id, aluno_id, data, disciplina, status) VALUES
     ('${ids.turmaOrigem}', '${ids.aluno}', '2026-03-10', 'Matemática', 'P');
 
@@ -122,9 +122,9 @@ await db.query(`SELECT public.receber_transferencia_aluno('${protocolo2}', '2026
 await db.exec('RESET ROLE');
 await db.exec(`
   INSERT INTO public.avaliacoes(id, turma_id, disciplina, bimestre, tipo, valor_maximo, data) VALUES
-    ('${ids.avDestino}', '${ids.turmaDestino}', 'Matemática', '2º', 'PROVA', 10, CURRENT_DATE);
+    (${ids.avDestino}, '${ids.turmaDestino}', 'Matemática', '2º', 'PROVA', 10, CURRENT_DATE);
   INSERT INTO public.notas(avaliacao_id, aluno_id, valor) VALUES
-    ('${ids.avDestino}', '${ids.aluno}', 9.0);
+    (${ids.avDestino}, '${ids.aluno}', 9.0);
   INSERT INTO public.frequencias(turma_id, aluno_id, data, disciplina, status) VALUES
     ('${ids.turmaDestino}', '${ids.aluno}', CURRENT_DATE, 'Matemática', 'P');
 `);
