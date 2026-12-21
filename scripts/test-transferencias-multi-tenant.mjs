@@ -66,8 +66,8 @@ await db.exec(`
     (${ids.avOrigem}, '${ids.turmaOrigem}', 'Matemática', '1º', 'PROVA', 10, '2026-03-10');
   INSERT INTO public.notas(avaliacao_id, aluno_id, valor) VALUES
     (${ids.avOrigem}, '${ids.aluno}', 8.5);
-  INSERT INTO public.frequencias(turma_id, aluno_id, data, tempo, disciplina, status) VALUES
-    ('${ids.turmaOrigem}', '${ids.aluno}', '2026-03-10', '1º Tempo', 'Matemática', 'P');
+  INSERT INTO public.frequencias(turma_id, aluno_id, data, tempo, disciplina, status, participacao) VALUES
+    ('${ids.turmaOrigem}', '${ids.aluno}', '2026-03-10', '1º Tempo', 'Matemática', 'P', 'Presencial');
 
   INSERT INTO auth.users(id, email, raw_app_meta_data) VALUES
     ('${ids.secOrigem}', 'sec.origem@test.local', '{"role":"SECRETARIO"}'),
@@ -125,8 +125,8 @@ await db.exec(`
     (${ids.avDestino}, '${ids.turmaDestino}', 'Matemática', '2º', 'PROVA', 10, CURRENT_DATE);
   INSERT INTO public.notas(avaliacao_id, aluno_id, valor) VALUES
     (${ids.avDestino}, '${ids.aluno}', 9.0);
-  INSERT INTO public.frequencias(turma_id, aluno_id, data, tempo, disciplina, status) VALUES
-    ('${ids.turmaDestino}', '${ids.aluno}', CURRENT_DATE, '1º Tempo', 'Matemática', 'P');
+  INSERT INTO public.frequencias(turma_id, aluno_id, data, tempo, disciplina, status, participacao) VALUES
+    ('${ids.turmaDestino}', '${ids.aluno}', CURRENT_DATE, '1º Tempo', 'Matemática', 'P', 'Presencial');
 `);
 
 // 5. Secretário do Centro Esperança consulta o histórico consolidado e recebe AMBAS escolas!
