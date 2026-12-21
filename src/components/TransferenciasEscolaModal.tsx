@@ -4,6 +4,7 @@ import { useToast } from './common/Toast';
 import { Modal, StatusBadge } from './ui/UIPrimitives';
 import {
   cancelarTransferenciaAluno,
+  extrairMensagemErroTransferencia,
   listarTransferenciasAluno,
   receberTransferenciaAluno,
   type TransferenciaResumo,
@@ -75,7 +76,8 @@ export default function TransferenciasEscolaModal({
       const dados = await listarTransferenciasAluno({ escolaId: escola.id });
       setLista(dados);
     } catch (err) {
-      showError(translateSupabaseError(err));
+      console.error('[Transferencias] Operação falhou:', err);
+      showError(extrairMensagemErroTransferencia(err) || translateSupabaseError(err));
     } finally {
       setCarregandoLista(false);
     }
@@ -114,7 +116,8 @@ export default function TransferenciasEscolaModal({
       onChanged();
       setAba('historico');
     } catch (err) {
-      showError(translateSupabaseError(err));
+      console.error('[Transferencias] Operação falhou:', err);
+      showError(extrairMensagemErroTransferencia(err) || translateSupabaseError(err));
     } finally {
       setSalvando(false);
     }
@@ -128,7 +131,8 @@ export default function TransferenciasEscolaModal({
       await carregarLista();
       onChanged();
     } catch (err) {
-      showError(translateSupabaseError(err));
+      console.error('[Transferencias] Operação falhou:', err);
+      showError(extrairMensagemErroTransferencia(err) || translateSupabaseError(err));
     } finally {
       setCancelandoId(null);
     }
