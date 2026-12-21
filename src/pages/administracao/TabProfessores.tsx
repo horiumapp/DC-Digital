@@ -180,11 +180,21 @@ export default function TabProfessores({ redeId }: { redeId?: string } = {}) {
     };
 
     if (professorParaEditar) {
+      // `email` e `cpf` não possuem GRANT UPDATE para authenticated (segurança);
+      // atualizamos apenas os campos editáveis e selecionamos colunas permitidas.
+      const updatePayload = {
+        nome: professorData.nome,
+        telefone: professorData.telefone,
+        vinculo: professorData.vinculo,
+        status: professorData.status,
+        departamento: professorData.departamento,
+        disciplinas: professorData.disciplinas,
+      };
       const { data: updatedData, error } = await supabase
         .from('professores')
-        .update(professorData)
+        .update(updatePayload)
         .eq('id', professorParaEditar.id)
-        .select();
+        .select('id, nome, email, telefone, vinculo, status, departamento, disciplinas, usuario_id');
 
       if (error) {
         console.error("Erro ao atualizar:", error);
@@ -277,7 +287,16 @@ export default function TabProfessores({ redeId }: { redeId?: string } = {}) {
               });
 
               if (authError || authData?.error) {
-                let msg = authData?.error || authError?.message || 'Erro desconhecido';
+                let detail = authData?.error || '';
+                if (!detail && authError && typeof authError === 'object' && 'context' in authError) {
+                  try {
+                    const body = await (authError as { context?: Response }).context?.json();
+                    if (body?.error && typeof body.error === 'string') detail = body.error;
+                  } catch {
+                    // ignore parse error
+                  }
+                }
+                let msg = detail || authError?.message || 'Erro desconhecido';
                 if (authData?.details) msg += ` - Detalhes: ${JSON.stringify(authData.details)}`;
                 showWarning(`Professor cadastrado, mas não foi possível criar a conta de acesso: ${msg}`);
               } else {
