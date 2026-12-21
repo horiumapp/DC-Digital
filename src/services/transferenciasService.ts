@@ -67,6 +67,30 @@ export async function liberarTransferenciaAluno(
   };
 }
 
+export function normalizarProtocolo(valor: string): string {
+  return valor
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(/[‐‑‒–—]/g, '-')
+    .toUpperCase();
+}
+
+export function normalizarMatricula(valor: string): string {
+  return valor.trim().replace(/\s+/g, '');
+}
+
+export function extrairMensagemErroTransferencia(err: unknown): string | null {
+  if (!err || typeof err !== 'object') return null;
+  const { code, message } = err as { code?: string; message?: string };
+  if (typeof message === 'string' && message.trim()) {
+    // Repassa mensagens de regra de negócio em português vindas das RPCs de transferência
+    if (code === 'P0001' || code === '42501') {
+      return message.trim();
+    }
+  }
+  return null;
+}
+
 export async function receberTransferenciaAluno(params: {
   protocolo: string;
   matricula: string;
@@ -74,9 +98,9 @@ export async function receberTransferenciaAluno(params: {
   turmaDestinoId: string;
 }): Promise<string> {
   const { data, error } = await supabase.rpc('receber_transferencia_aluno', {
-    p_protocolo: params.protocolo.trim().toUpperCase(),
-    p_matricula: params.matricula.trim(),
-    p_data_nascimento: params.dataNascimento,
+    p_protocolo: normalizarProtocolo(params.protocolo),
+    p_matricula: normalizarMatricula(params.matricula),
+    p_data_nascimento: params.dataNascimento.trim(),
     p_turma_destino_id: params.turmaDestinoId,
   });
 

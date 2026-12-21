@@ -3,6 +3,7 @@ import { Check, Copy, Send } from 'lucide-react';
 import { useToast } from './common/Toast';
 import { Modal } from './ui/UIPrimitives';
 import {
+  extrairMensagemErroTransferencia,
   liberarTransferenciaAluno,
   type LiberarTransferenciaResult,
 } from '../services/transferenciasService';
@@ -49,7 +50,8 @@ export default function TransferirEscolaModal({
       showSuccess(`Transferência liberada. Protocolo: ${res.protocolo}`);
       onSuccess();
     } catch (err) {
-      showError(translateSupabaseError(err));
+      console.error('[Transferencias] Falha ao liberar transferência:', err);
+      showError(extrairMensagemErroTransferencia(err) || translateSupabaseError(err));
     } finally {
       setSaving(false);
     }
