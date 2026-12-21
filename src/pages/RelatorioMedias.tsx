@@ -6,6 +6,7 @@ import type { NotaRecord, TurmaRelatorioInfo } from '../services/turmaService';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
 import { obterHistoricoConsolidadoTurma } from '../services/transferenciasService';
 import {
+  calcularRecuperacaoFinalTransferida,
   calcularSomaBimestreTransferido,
   type NotaConsolidadaItem,
 } from '../utils/consolidacaoTransferencia';
@@ -175,6 +176,16 @@ export default function RelatorioMedias() {
     return Math.min(soma, maxLimit);
   };
 
+  const obterRecupFinal = (alunoId: string) => {
+    const recupLocal = calcularNotaRecuperacaoFinal(alunoId, avaliacoes, getNota);
+    if (recupLocal.nota !== null) return recupLocal;
+    if (notasConsolidadas.length > 0) {
+      const recupTransferida = calcularRecuperacaoFinalTransferida(alunoId, componenteAtivo, notasConsolidadas);
+      if (recupTransferida.nota !== null) return recupTransferida;
+    }
+    return recupLocal;
+  };
+
   const selectedTurmaObj = turmas.find(t => `${t.id}|${t.componente}` === selectedTurma) || turmas.find(t => t.id === selectedTurma);
   const logoEscola = getEscolaLogo({
     nome: selectedTurmaObj?.escolaNome,
@@ -301,7 +312,7 @@ export default function RelatorioMedias() {
                         const m2 = calcularSomaBimestre(aluno.id, '2. BIMESTRE');
                         const m3 = calcularSomaBimestre(aluno.id, '3. BIMESTRE');
                         const m4 = calcularSomaBimestre(aluno.id, '4. BIMESTRE');
-                        const recup = calcularNotaRecuperacaoFinal(aluno.id, avaliacoes, getNota);
+                        const recup = obterRecupFinal(aluno.id);
 
                         const validMedias = [m1, m2, m3, m4, recup.nota].filter(m => m !== null) as number[];
                         const somaFinal = validMedias.length > 0 ? validMedias.reduce((a, b) => a + b, 0) : null;
@@ -472,7 +483,7 @@ export default function RelatorioMedias() {
                   const m2 = calcularSomaBimestre(aluno.id, '2. BIMESTRE');
                   const m3 = calcularSomaBimestre(aluno.id, '3. BIMESTRE');
                   const m4 = calcularSomaBimestre(aluno.id, '4. BIMESTRE');
-                  const recup = calcularNotaRecuperacaoFinal(aluno.id, avaliacoes, getNota);
+                  const recup = obterRecupFinal(aluno.id);
                   
                   const validMedias = [m1, m2, m3, m4, recup.nota].filter(m => m !== null) as number[];
                   const somaFinal = validMedias.length > 0 ? validMedias.reduce((a, b) => a + b, 0) : null;

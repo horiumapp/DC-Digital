@@ -1,3 +1,5 @@
+import type { Avaliacao } from '../contexts/TurmaContext';
+import { calcularNotaRecuperacaoFinal } from './recuperacaoPeriodo';
 import { avaliacaoNoPeriodo } from './relatorioFiltro';
 
 export interface AvaliacaoConsolidada {
@@ -124,6 +126,56 @@ export function calcularSomaBimestreTransferido(
     soma: Math.min(soma, maxLimit),
     escolaOrigem: principais[0]?.escola_nome || doAluno[0]?.avaliacoes?.escola_nome,
   };
+}
+
+/**
+ * Calcula a nota de Recuperação Final vinda da escola de origem
+ * (transferência recebida) para o mesmo componente.
+ */
+export function calcularRecuperacaoFinalTransferida(
+  alunoId: string,
+  componente: string,
+  notasConsolidadas: NotaConsolidadaItem[]
+): { nota: number | null; maximo: number } {
+  const compNorm = normalizarTexto(componente);
+  const doAluno = notasConsolidadas.filter((n) => {
+    const av = n.avaliacoes;
+    if (!av || !av.origem_transferida) return false;
+    if (String(n.aluno_id) !== String(alunoId)) return false;
+    if (compNorm && compNorm !== 'TODAS' && compNorm !== 'GERAL' && normalizarTexto(av.disciplina) !== compNorm) {
+      return false;
+    }
+    return true;
+  });
+
+  if (doAluno.length === 0) return { nota: null, maximo: 10 };
+
+  const avsMap = new Map<string, Avaliacao>();
+  const notasMap = new Map<string, number>();
+
+  for (const item of doAluno) {
+    const av = item.avaliacoes;
+    if (!av) continue;
+    const key = String(av.id);
+    if (!avsMap.has(key)) {
+      avsMap.set(key, {
+        id: key,
+        tipo: av.tipo,
+        disciplina: av.disciplina || '',
+        bimestre: av.bimestre || '',
+        valorMaximo: Number(av.valor_maximo) || 10,
+        parent_id: av.parent_id ? String(av.parent_id) : null,
+        data: av.data || '',
+      } as Avaliacao);
+    }
+    notasMap.set(key, Number(item.valor) || 0);
+  }
+
+  return calcularNotaRecuperacaoFinal(
+    alunoId,
+    Array.from(avsMap.values()),
+    (_aid, avId) => (notasMap.has(String(avId)) ? notasMap.get(String(avId))! : null)
+  );
 }
 
 /**
