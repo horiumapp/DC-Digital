@@ -390,7 +390,16 @@ export default function TabProfessores({ redeId }: { redeId?: string } = {}) {
         });
 
         if (createError || createData?.error) {
-          const msg = createData?.error || createError?.message || 'Erro desconhecido';
+          let detail = createData?.error || '';
+          if (!detail && createError && typeof createError === 'object' && 'context' in createError) {
+            try {
+              const body = await (createError as { context?: Response }).context?.json();
+              if (body?.error && typeof body.error === 'string') detail = body.error;
+            } catch {
+              // ignore parse error
+            }
+          }
+          const msg = detail || createError?.message || 'Erro desconhecido';
           showError(`Não foi possível criar a conta de acesso: ${msg}`);
           return;
         }
