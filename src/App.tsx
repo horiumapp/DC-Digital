@@ -29,6 +29,7 @@ const RelatorioConteudos = React.lazy(() => import('./pages/RelatorioConteudos')
 const RelatorioFrequencia = React.lazy(() => import('./pages/RelatorioFrequencia'));
 const RelatorioBoletins = React.lazy(() => import('./pages/RelatorioBoletins'));
 const RelatorioListaAlunos = React.lazy(() => import('./pages/RelatorioListaAlunos'));
+const RelatorioTransferencias = React.lazy(() => import('./pages/RelatorioTransferencias'));
 const Frequencia = React.lazy(() => import('./pages/Frequencia'));
 const Estatisticas = React.lazy(() => import('./pages/Estatisticas'));
 const PendenciasLancamento = React.lazy(() => import('./pages/PendenciasLancamento'));
@@ -166,6 +167,7 @@ const router = createBrowserRouter([
                         element: <ProtectedRoute allowedRoles={[...ADMIN_ROLES, SEMEC_ROLE]} />,
                         children: [
                           { path: '/administracao', element: <RouteErrorBoundary><Administracao /></RouteErrorBoundary> },
+                          { path: '/relatorio-transferencias', element: <RouteErrorBoundary><RelatorioTransferencias /></RouteErrorBoundary> },
                         ],
                       },
                       {
