@@ -8,6 +8,7 @@ import { db } from '../lib/db';
 import { readAllRows } from '../services/pagination';
 import { anexarCpfAlunos } from '../services/alunoCpfService';
 import { getCachedAlunos } from '../services/offlineStorage';
+import { obterHistoricoConsolidadoTurma } from '../services/transferenciasService';
 import * as OfflineTurmaService from '../services/turmaServiceOffline';
 import BoletimDocumento, { AlunoBoletimData, NotaBoletimItem, FrequenciaBoletimItem } from '../components/boletim/BoletimDocumento';
 import { formatMatriculaCpf } from '../utils/formatters';
@@ -260,20 +261,36 @@ export default function RelatorioBoletins() {
 
       const alunoIds = alunosLista.map(a => a.id);
 
-      // 3. Buscar Notas de todos os alunos da turma
+      // 3 & 4. Buscar Notas e Frequências consolidando alunos transferidos no mesmo ano letivo
       let notasLista: NotaRow[] = [];
+      let frequenciasLista: FrequenciaRow[] = [];
+      let usouConsolidado = false;
+
       try {
-        const { data: notasDb } = await readAllRows(
-          supabase
-            .from('notas')
-            .select('valor, aluno_id, avaliacao_id, avaliacoes(id, tipo, disciplina, bimestre, valor_maximo, turma_id, parent_id, data)')
-            .in('aluno_id', alunoIds)
-        );
-        if (notasDb) {
-          notasLista = notasDb as unknown as NotaRow[];
+        const consolidadoRpc = await obterHistoricoConsolidadoTurma(turmaId, alunoIds);
+        if (consolidadoRpc) {
+          notasLista = consolidadoRpc.notas as NotaRow[];
+          frequenciasLista = consolidadoRpc.frequencias as FrequenciaRow[];
+          usouConsolidado = true;
         }
-      } catch {
-        // Fallback offline
+      } catch (rpcErr) {
+        console.warn('Falha ao obter histórico consolidado de transferências:', rpcErr);
+      }
+
+      if (!usouConsolidado) {
+        try {
+          const { data: notasDb } = await readAllRows(
+            supabase
+              .from('notas')
+              .select('valor, aluno_id, avaliacao_id, avaliacoes(id, tipo, disciplina, bimestre, valor_maximo, turma_id, parent_id, data)')
+              .in('aluno_id', alunoIds)
+          );
+          if (notasDb) {
+            notasLista = notasDb as unknown as NotaRow[];
+          }
+        } catch {
+          // Fallback offline
+        }
       }
 
       if (notasLista.length === 0) {
@@ -299,20 +316,20 @@ export default function RelatorioBoletins() {
         }
       }
 
-      // 4. Buscar Frequências de todos os alunos da turma
-      let frequenciasLista: FrequenciaRow[] = [];
-      try {
-        const { data: freqDb } = await readAllRows<FrequenciaRow>(
-          supabase
-            .from('frequencias')
-            .select('data, disciplina, status, participacao, aluno_id')
-            .eq('turma_id', turmaId)
-        );
-        if (freqDb) {
-          frequenciasLista = freqDb;
+      if (!usouConsolidado) {
+        try {
+          const { data: freqDb } = await readAllRows<FrequenciaRow>(
+            supabase
+              .from('frequencias')
+              .select('data, disciplina, status, participacao, aluno_id')
+              .eq('turma_id', turmaId)
+          );
+          if (freqDb) {
+            frequenciasLista = freqDb;
+          }
+        } catch {
+          // Fallback offline
         }
-      } catch {
-        // Fallback offline
       }
 
       if (frequenciasLista.length === 0) {

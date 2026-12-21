@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { BOLETIM_ROLES } from '../../constants/authConstants';
 import { supabase } from '../../lib/supabase';
-import { Search, Edit2, Trash2, Building2, Users, ChevronRight, ArrowLeft, ArrowRightLeft, KeyRound, Download, Upload, Printer, FileHeart, ScrollText } from 'lucide-react';
+import { Search, Edit2, Trash2, Building2, Users, ChevronRight, ArrowLeft, ArrowRightLeft, KeyRound, Download, Upload, Printer, FileHeart, ScrollText, Send } from 'lucide-react';
 import AtestadoMedicoModal from '../../components/AtestadoMedicoModal';
 import RemanejarAlunoModal from '../../components/RemanejarAlunoModal';
+import TransferirEscolaModal from '../../components/TransferirEscolaModal';
+import TransferenciasEscolaModal from '../../components/TransferenciasEscolaModal';
 import HistoricoAlunoModal from '../../components/HistoricoAlunoModal';
 import NovoAlunoModal from '../../components/NovoAlunoModal';
 import ConfirmActionModal from '../../components/ConfirmActionModal';
@@ -68,10 +70,13 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
   const [alunoParaEditar, setAlunoParaEditar] = useState<AlunoRow | null>(null);
   const [alunoParaExcluir, setAlunoParaExcluir] = useState<AlunoRow | null>(null);
   const [alunoParaRemanejar, setAlunoParaRemanejar] = useState<AlunoRow | null>(null);
+  const [alunoParaTransferir, setAlunoParaTransferir] = useState<AlunoRow | null>(null);
+  const [isTransferenciasModalOpen, setIsTransferenciasModalOpen] = useState(false);
   const [alunoParaAtestado, setAlunoParaAtestado] = useState<AlunoRow | null>(null);
   const [alunoParaHistorico, setAlunoParaHistorico] = useState<AlunoRow | null>(null);
   const podeLancarAtestado = user?.role === 'ADMIN' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO';
   const podeGerirHistorico = user?.role === 'ADMIN' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO';
+  const podeTransferirEscola = user?.role === 'ADMIN' || user?.role === 'GESTOR_SEMEC' || user?.role === 'SECRETARIO';
   const [alunos, setAlunos] = useState<AlunoRow[]>([]);
   const [escolas, setEscolas] = useState<EscolaItem[]>([]);
   const [selectedEscola, setSelectedEscola] = useState<EscolaItem | null>(null);
@@ -753,6 +758,17 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
                 <Upload className="h-4 w-4 text-[var(--dd-primary)]" />
                 Importar TXT / Planilha
               </button>
+              {(user?.role === 'ADMIN' || user?.role === 'GESTOR_SEMEC' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO') && (
+                <button
+                  type="button"
+                  onClick={() => setIsTransferenciasModalOpen(true)}
+                  className="dd-btn-secondary h-10 gap-2 px-3.5 text-xs"
+                  title="Receber aluno transferido ou consultar histórico de transferências"
+                >
+                  <ArrowRightLeft className="h-4 w-4 text-[var(--dd-warning)]" />
+                  Transferências
+                </button>
+              )}
 
               {(user?.role === 'ADMIN' || user?.role === 'GESTOR' || user?.role === 'SECRETARIO') && (
                 <button
@@ -996,11 +1012,21 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
                                                 type="button"
                                                 onClick={() => setAlunoParaRemanejar(aluno)}
                                                 className="inline-flex h-8 items-center gap-1 rounded-lg bg-[var(--dd-warning-soft)] px-2 text-xs font-medium text-[var(--dd-warning)] transition-opacity hover:opacity-85"
-                                                title="Remanejar aluno"
+                                                title="Remanejar aluno para outra turma da mesma escola"
                                               >
                                                 <ArrowRightLeft className="h-3.5 w-3.5" />
                                                 <span className="hidden xl:inline">Remanejar</span>
                                               </button>
+                                              {podeTransferirEscola && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setAlunoParaTransferir(aluno)}
+                                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--dd-ink-muted)] transition-colors hover:bg-[var(--dd-info-soft)] hover:text-[var(--dd-info)]"
+                                                  title="Transferir para outra escola"
+                                                >
+                                                  <Send className="h-3.5 w-3.5" />
+                                                </button>
+                                              )}
                                               <button
                                                 type="button"
                                                 onClick={() => handleEditAluno(aluno)}
@@ -1169,6 +1195,38 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
       />
 
       <RemanejarAlunoModal aluno={alunoParaRemanejar} onClose={() => setAlunoParaRemanejar(null)} onSuccess={() => { fetchAlunos(); fetchEscolas(); }} />
+      <TransferirEscolaModal
+        aluno={
+          alunoParaTransferir
+            ? {
+                id: alunoParaTransferir.id,
+                nome: alunoParaTransferir.nome,
+                escola_nome: selectedEscola?.nome,
+                turma_nome: Array.isArray(alunoParaTransferir.turmas)
+                  ? alunoParaTransferir.turmas[0]?.nome
+                  : alunoParaTransferir.turmas?.nome,
+              }
+            : null
+        }
+        onClose={() => setAlunoParaTransferir(null)}
+        onSuccess={() => {
+          fetchAlunos();
+          fetchEscolas();
+        }}
+      />
+      {selectedEscola && (
+        <TransferenciasEscolaModal
+          isOpen={isTransferenciasModalOpen}
+          escola={{ id: selectedEscola.id, nome: selectedEscola.nome }}
+          turmas={todasTurmas}
+          podeGerirTransferencia={podeTransferirEscola}
+          onClose={() => setIsTransferenciasModalOpen(false)}
+          onChanged={() => {
+            fetchAlunos();
+            fetchEscolas();
+          }}
+        />
+      )}
       <AtestadoMedicoModal
         aluno={alunoParaAtestado && selectedEscola ? { id: alunoParaAtestado.id, nome: alunoParaAtestado.nome, escolaId: alunoParaAtestado.escola_id || selectedEscola.id } : null}
         onClose={() => setAlunoParaAtestado(null)}
