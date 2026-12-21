@@ -82,8 +82,10 @@ BEGIN
   END IF;
 
   -- Fallback legado: compara o prefixo numérico do nome da turma (ex.: "1º Ano")
-  v_serie_origem := public.serie_da_turma(v_origem.id);
-  v_serie_destino := public.serie_da_turma(v_destino.id);
+  -- Calculado diretamente de v_origem.nome / v_destino.nome porque serie_da_turma()
+  -- exige escopo da escola de origem e retornaria NULL para o Secretário de destino.
+  v_serie_origem := substring(coalesce(v_origem.nome, '') FROM '^\s*([0-9]+[º°ª]?)');
+  v_serie_destino := substring(coalesce(v_destino.nome, '') FROM '^\s*([0-9]+[º°ª]?)');
   RETURN v_serie_origem IS NOT NULL AND v_serie_origem = v_serie_destino;
 END;
 $$;
@@ -574,8 +576,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.turma_destino_compativel_transferencia(uuid, uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.turma_destino_compativel_transferencia(uuid, uuid, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.turma_destino_compativel_transferencia(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
 
 REVOKE ALL ON FUNCTION public.liberar_transferencia_aluno(uuid, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.liberar_transferencia_aluno(uuid, text) TO authenticated;
