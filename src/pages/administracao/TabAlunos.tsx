@@ -40,6 +40,9 @@ export interface AlunoRow {
   data_nascimento?: string;
   sexo?: string;
   raca_cor?: string | null;
+  possui_pcd?: boolean | null;
+  tipos_pcd?: string[] | null;
+  pcd_observacao?: string | null;
   nome_responsavel?: string;
   telefone?: string;
   endereco?: string;
@@ -181,7 +184,7 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
     const targetEscolaId = escolaId || selectedEscola?.id;
     let query = supabase
       .from('alunos')
-      .select('id, nome, matricula, turma_id, escola_id, data_nascimento, sexo, raca_cor, nome_responsavel, telefone, endereco, status, escolas(nome), turmas(nome, turno)')
+      .select('id, nome, matricula, turma_id, escola_id, data_nascimento, sexo, raca_cor, possui_pcd, tipos_pcd, pcd_observacao, nome_responsavel, telefone, endereco, status, escolas(nome), turmas(nome, turno)')
       .order('nome');
 
     if (targetEscolaId) {
@@ -205,7 +208,8 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
     }
   }
 
-  const handleSaveAluno = async (novoAluno: { escola_id: string; turma_id: string; nome: string; dataNascimento?: string; data_nascimento?: string; cpf?: string; sexo?: string; raca_cor?: string; nomeResponsavel?: string; nome_responsavel?: string; telefone?: string; status?: string; endereco?: string }) => {
+  const handleSaveAluno = async (novoAluno: { escola_id: string; turma_id: string; nome: string; dataNascimento?: string; data_nascimento?: string; cpf?: string; sexo?: string; raca_cor?: string; possui_pcd?: boolean; tipos_pcd?: string[]; pcd_observacao?: string; nomeResponsavel?: string; nome_responsavel?: string; telefone?: string; status?: string; endereco?: string }) => {
+    const possuiPcd = Boolean(novoAluno.possui_pcd);
     const alunoData = {
       escola_id: novoAluno.escola_id,
       turma_id: novoAluno.turma_id,
@@ -214,6 +218,9 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
       cpf: novoAluno.cpf,
       sexo: novoAluno.sexo,
       raca_cor: novoAluno.raca_cor || null,
+      possui_pcd: possuiPcd,
+      tipos_pcd: possuiPcd && Array.isArray(novoAluno.tipos_pcd) ? novoAluno.tipos_pcd : [],
+      pcd_observacao: possuiPcd && novoAluno.pcd_observacao?.trim() ? novoAluno.pcd_observacao.trim() : null,
       nome_responsavel: novoAluno.nomeResponsavel || novoAluno.nome_responsavel,
       telefone: novoAluno.telefone,
       endereco: novoAluno.endereco,

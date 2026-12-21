@@ -1,9 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { User, Calendar, CreditCard, Users, Phone, MapPin, Activity, Building2, BookOpen } from 'lucide-react';
+import { User, Calendar, CreditCard, Users, Phone, MapPin, Activity, Building2, BookOpen, Accessibility } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useToast } from './common/Toast';
 import { validarCPF } from '../utils/cpfUtils';
 import { Modal } from './ui/UIPrimitives';
+
+export const TIPOS_PCD_OPTIONS = [
+  'Deficiência física',
+  'Deficiência visual',
+  'Deficiência auditiva / surdez',
+  'Surdocegueira',
+  'Deficiência intelectual',
+  'Deficiência múltipla',
+  'Transtorno do Espectro Autista (TEA)',
+  'Altas habilidades / Superdotação',
+  'Outra',
+] as const;
 
 export interface NovoAlunoFormData {
   escola_id: string;
@@ -14,6 +26,9 @@ export interface NovoAlunoFormData {
   cpf: string;
   sexo: string;
   raca_cor: string;
+  possui_pcd: boolean;
+  tipos_pcd: string[];
+  pcd_observacao: string;
   nomeResponsavel?: string;
   nome_responsavel?: string;
   telefone: string;
@@ -31,6 +46,9 @@ export interface AlunoEditTarget {
   cpf?: string;
   sexo?: string;
   raca_cor?: string | null;
+  possui_pcd?: boolean | null;
+  tipos_pcd?: string[] | null;
+  pcd_observacao?: string | null;
   nomeResponsavel?: string;
   nome_responsavel?: string;
   telefone?: string;
@@ -67,6 +85,9 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
     cpf: '',
     sexo: '',
     raca_cor: '',
+    possui_pcd: false,
+    tipos_pcd: [] as string[],
+    pcd_observacao: '',
     nomeResponsavel: '',
     telefone: '',
     endereco: '',
@@ -111,6 +132,9 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
         cpf: alunoParaEditar.cpf || '',
         sexo: alunoParaEditar.sexo || '',
         raca_cor: alunoParaEditar.raca_cor || '',
+        possui_pcd: Boolean(alunoParaEditar.possui_pcd),
+        tipos_pcd: Array.isArray(alunoParaEditar.tipos_pcd) ? alunoParaEditar.tipos_pcd : [],
+        pcd_observacao: alunoParaEditar.pcd_observacao || '',
         nomeResponsavel: alunoParaEditar.nomeResponsavel || alunoParaEditar.nome_responsavel || '',
         telefone: alunoParaEditar.telefone || '',
         endereco: alunoParaEditar.endereco || '',
@@ -125,6 +149,9 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
         cpf: '',
         sexo: '',
         raca_cor: '',
+        possui_pcd: false,
+        tipos_pcd: [],
+        pcd_observacao: '',
         nomeResponsavel: '',
         telefone: '',
         endereco: '',
@@ -166,11 +193,26 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
       showError('CPF inválido. Verifique os dígitos e tente novamente.');
       return;
     }
+    if (formData.possui_pcd && formData.tipos_pcd.length === 0) {
+      showError('Selecione pelo menos um tipo de PCD ou desmarque a opção.');
+      return;
+    }
     onSave({
       ...formData,
+      tipos_pcd: formData.possui_pcd ? formData.tipos_pcd : [],
+      pcd_observacao: formData.possui_pcd ? formData.pcd_observacao.trim() : '',
       data_nascimento: formData.dataNascimento,
       nome_responsavel: formData.nomeResponsavel,
     });
+  };
+
+  const toggleTipoPcd = (tipo: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      tipos_pcd: prev.tipos_pcd.includes(tipo)
+        ? prev.tipos_pcd.filter((item) => item !== tipo)
+        : [...prev.tipos_pcd, tipo],
+    }));
   };
 
   return (
@@ -343,6 +385,76 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
               </label>
             </div>
           </div>
+        </div>
+
+        <div className="space-y-3 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-subtle)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-[var(--dd-ink)]">
+              <input
+                type="checkbox"
+                checked={formData.possui_pcd}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    possui_pcd: e.target.checked,
+                    tipos_pcd: e.target.checked ? prev.tipos_pcd : [],
+                    pcd_observacao: e.target.checked ? prev.pcd_observacao : '',
+                  }))
+                }
+                className="h-4 w-4 rounded accent-[var(--dd-primary)]"
+              />
+              <Accessibility className="h-4 w-4 text-[var(--dd-primary)]" />
+              <span>Aluno é PCD (deficiência, TEA ou altas habilidades)?</span>
+            </label>
+            <span className="text-[11px] text-[var(--dd-ink-muted)]">Opcional · Dado sensível (LGPD)</span>
+          </div>
+
+          {formData.possui_pcd && (
+            <div className="space-y-3 border-t border-[var(--dd-border)] pt-3">
+              <div>
+                <p className="mb-2 text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                  Selecione o(s) tipo(s) (padrão Censo Escolar / INEP):
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {TIPOS_PCD_OPTIONS.map((tipo) => {
+                    const checked = formData.tipos_pcd.includes(tipo);
+                    return (
+                      <label
+                        key={tipo}
+                        className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                          checked
+                            ? 'border-[var(--dd-primary)] bg-[var(--dd-primary-soft)] font-semibold text-[var(--dd-primary)]'
+                            : 'border-[var(--dd-border)] bg-[var(--dd-surface)] text-[var(--dd-ink)] hover:border-[var(--dd-primary)]'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleTipoPcd(tipo)}
+                          className="h-3.5 w-3.5 rounded accent-[var(--dd-primary)]"
+                        />
+                        <span>{tipo}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[var(--dd-ink-secondary)]">
+                  Especificação / Observação de acessibilidade <span className="font-normal text-[var(--dd-ink-muted)]">(Opcional)</span>
+                </label>
+                <input
+                  type="text"
+                  maxLength={250}
+                  value={formData.pcd_observacao}
+                  onChange={(e) => setFormData({ ...formData, pcd_observacao: e.target.value })}
+                  className="dd-input text-sm"
+                  placeholder="Ex: uso de leitor de tela, intérprete de Libras, outra especificação..."
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="space-y-4 pt-4 border-t border-[var(--dd-border)]">
