@@ -33,6 +33,10 @@ interface TurmaBD {
   };
 }
 
+const TURMAS_CACHE_TTL_MS = 60_000;
+const turmasEscolaTurnoCache = new Map<string, { ts: number; data: TurmaBD[] }>();
+const turmasEscolaTurnoInflight = new Map<string, Promise<TurmaBD[]>>();
+
 export default function Turmas() {
   const { user, definirEscolaDeTrabalho } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
@@ -156,15 +160,35 @@ export default function Turmas() {
         })
         .catch(() => {});
 
-      // Se online, faz fetch no Supabase
-      const { data, error } = await supabase
-        .from('turmas')
-        .select('*, escolas(nome)')
-        .eq('escola_id', alocacaoAtiva.escola_id)
-        .eq('turno', alocacaoAtiva.turno)
-        .order('nome');
+      // Se online, faz fetch no Supabase (com deduplicação em andamento e colunas explícitas)
+      const cacheKey = `${alocacaoAtiva.escola_id}|${alocacaoAtiva.turno}`;
+      const mem = turmasEscolaTurnoCache.get(cacheKey);
+      let data: TurmaBD[] | null = null;
 
-      if (error) throw error;
+      if (mem && Date.now() - mem.ts < TURMAS_CACHE_TTL_MS) {
+        data = mem.data;
+      } else {
+        let inflight = turmasEscolaTurnoInflight.get(cacheKey);
+        if (!inflight) {
+          inflight = (async () => {
+            const { data: rows, error } = await supabase
+              .from('turmas')
+              .select('id, nome, turno, ensino, etapa_id, modalidade_id, regra_avaliacao_id, regime_multisseriado, escola_id, escolas(nome)')
+              .eq('escola_id', alocacaoAtiva.escola_id)
+              .eq('turno', alocacaoAtiva.turno)
+              .order('nome');
+            if (error) throw error;
+            const list = (rows || []) as TurmaBD[];
+            turmasEscolaTurnoCache.set(cacheKey, { ts: Date.now(), data: list });
+            return list;
+          })().finally(() => {
+            turmasEscolaTurnoInflight.delete(cacheKey);
+          });
+          turmasEscolaTurnoInflight.set(cacheKey, inflight);
+        }
+        data = await inflight;
+      }
+
       liveResolved = true;
       if (data && isMounted.current) {
         setTurmasBD(data);

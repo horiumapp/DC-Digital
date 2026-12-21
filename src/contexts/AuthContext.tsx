@@ -78,6 +78,38 @@ interface LogoutModalState {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const usuarioPerfilInflight = new Map<string, Promise<{ data: unknown; error: unknown }>>();
+
+function buscarPerfilUsuarioUnico(userId: string): Promise<{ data: unknown; error: unknown }> {
+  const existing = usuarioPerfilInflight.get(userId);
+  if (existing) return existing;
+
+  const p = (async () => {
+    try {
+      const res = await supabase
+        .from('usuarios')
+        .select('escola_id, cargo, rede_id')
+        .eq('id', userId)
+        .maybeSingle();
+      if (res.error && (res.error as { code?: string }).code === '42703') {
+        return await supabase
+          .from('usuarios')
+          .select('escola_id, cargo')
+          .eq('id', userId)
+          .maybeSingle();
+      }
+      return res;
+    } catch {
+      return { data: null, error: null };
+    }
+  })().finally(() => {
+    usuarioPerfilInflight.delete(userId);
+  });
+
+  usuarioPerfilInflight.set(userId, p);
+  return p;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -181,27 +213,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return undefined;
         }),
         pingInternet(3000),
-        // Busca escola_id/cargo/rede_id em paralelo com fallback seguro caso rede_id
-        // ainda não exista no banco (evita lockout em deploys graduais).
-        (async () => {
-          try {
-            const res = await supabase
-              .from('usuarios')
-              .select('escola_id, cargo, rede_id')
-              .eq('id', authUser.id)
-              .maybeSingle();
-            if (res.error && (res.error as { code?: string }).code === '42703') {
-              return await supabase
-                .from('usuarios')
-                .select('escola_id, cargo')
-                .eq('id', authUser.id)
-                .maybeSingle();
-            }
-            return res;
-          } catch {
-            return { data: null, error: null };
-          }
-        })(),
+        // Busca escola_id/cargo/rede_id em paralelo com deduplicação em andamento
+        buscarPerfilUsuarioUnico(authUser.id) as Promise<{ data: { escola_id?: string | null; cargo?: string | null; rede_id?: string | null } | null; error: unknown }>,
       ]);
       if (isCancelled()) return;
 

@@ -10,40 +10,62 @@ export function isoParaDataLocal(isoStr: string): Date {
   const [y, m, d] = isoStr.split('T')[0].split('-').map(Number);
   return new Date(y, m - 1, d);
 }
+const calendarCache = new Map<string, { ts: number; periods: PeriodoLetivo[] }>();
+const calendarInflight = new Map<string, Promise<void>>();
+const CALENDAR_TTL_MS = 2 * 60_000;
+
 /** Calendar data is presentation/validation guidance; the database enforces closures. */
 export async function loadAcademicCalendar(escolaId?: string): Promise<void> {
   const key = `dc_calendar_${APP_CONFIG.YEAR}_${escolaId || 'global'}`;
-  let periods: PeriodoLetivo[] = APP_CONFIG.YEAR === 2026 ? bundled.map(p => ({...p})) : [];
-  try {
-    const cached = JSON.parse(localStorage.getItem(key) || 'null') as PeriodoLetivo[] | null;
-    if (Array.isArray(cached) && cached.every(p => typeof p.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.dataInicio) && /^\d{4}-\d{2}-\d{2}$/.test(p.dataFim))) periods=cached;
-  } catch { /* A corrupt cache does not replace the bundled calendar. */ }
-  try {
-    let query = supabase.from('periodos_letivos').select('escola_id, periodo, data_inicio, data_fim').eq('ano', APP_CONFIG.YEAR);
-    const q = query as unknown as Record<string, unknown>;
-    query = (escolaId && typeof q.or === 'function')
-      ? (q.or as (arg: string) => typeof query)(`escola_id.is.null,escola_id.eq.${escolaId}`)
-      : (typeof q.is === 'function' ? (q.is as (col: string, val: unknown) => typeof query)('escola_id', null) : query);
-    const orderedQuery = typeof (query as unknown as Record<string, unknown>).order === 'function'
-      ? query.order('periodo').order('id')
-      : query;
-    const qObj = orderedQuery as unknown as Record<string, unknown>;
-    if (typeof qObj?.range === 'function') {
-      const { data } = await readAllRows<CalendarRow>(orderedQuery);
-      if (data.length) {
-        const byPeriod = new Map<string, CalendarRow>();
-        for (const row of data.filter(r => !r.escola_id)) byPeriod.set(row.periodo, row);
-        for (const row of data.filter(r => r.escola_id === escolaId)) byPeriod.set(row.periodo, row);
-        periods = [...byPeriod.values()].map(row => ({
-          id: row.periodo, label: row.periodo, nome: bundled.find(p => p.id === row.periodo)?.nome || row.periodo,
-          dataInicio: row.data_inicio, dataFim: row.data_fim,
-        })).sort((a, b) => Number(!a.id.includes('BIMESTRE')) - Number(!b.id.includes('BIMESTRE')) || a.dataInicio.localeCompare(b.dataInicio) || a.id.localeCompare(b.id));
-        localStorage.setItem(key, JSON.stringify(periods));
+  const mem = calendarCache.get(key);
+  if (mem && Date.now() - mem.ts < CALENDAR_TTL_MS) {
+    APP_CONFIG.PERIODOS = mem.periods;
+    return;
+  }
+  const inflight = calendarInflight.get(key);
+  if (inflight) {
+    await inflight;
+    return;
+  }
+
+  const run = async (): Promise<void> => {
+    let periods: PeriodoLetivo[] = APP_CONFIG.YEAR === 2026 ? bundled.map(p => ({...p})) : [];
+    try {
+      const cached = JSON.parse(localStorage.getItem(key) || 'null') as PeriodoLetivo[] | null;
+      if (Array.isArray(cached) && cached.every(p => typeof p.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.dataInicio) && /^\d{4}-\d{2}-\d{2}$/.test(p.dataFim))) periods=cached;
+    } catch { /* A corrupt cache does not replace the bundled calendar. */ }
+    try {
+      let query = supabase.from('periodos_letivos').select('escola_id, periodo, data_inicio, data_fim', { count: 'exact' }).eq('ano', APP_CONFIG.YEAR);
+      const q = query as unknown as Record<string, unknown>;
+      query = (escolaId && typeof q.or === 'function')
+        ? (q.or as (arg: string) => typeof query)(`escola_id.is.null,escola_id.eq.${escolaId}`)
+        : (typeof q.is === 'function' ? (q.is as (col: string, val: unknown) => typeof query)('escola_id', null) : query);
+      const orderedQuery = typeof (query as unknown as Record<string, unknown>).order === 'function'
+        ? query.order('periodo').order('id')
+        : query;
+      const qObj = orderedQuery as unknown as Record<string, unknown>;
+      if (typeof qObj?.range === 'function') {
+        const { data } = await readAllRows<CalendarRow>(orderedQuery);
+        if (data.length) {
+          const byPeriod = new Map<string, CalendarRow>();
+          for (const row of data.filter(r => !r.escola_id)) byPeriod.set(row.periodo, row);
+          for (const row of data.filter(r => r.escola_id === escolaId)) byPeriod.set(row.periodo, row);
+          periods = [...byPeriod.values()].map(row => ({
+            id: row.periodo, label: row.periodo, nome: bundled.find(p => p.id === row.periodo)?.nome || row.periodo,
+            dataInicio: row.data_inicio, dataFim: row.data_fim,
+          })).sort((a, b) => Number(!a.id.includes('BIMESTRE')) - Number(!b.id.includes('BIMESTRE')) || a.dataInicio.localeCompare(b.dataInicio) || a.id.localeCompare(b.id));
+          localStorage.setItem(key, JSON.stringify(periods));
+        }
       }
-    }
-  } catch (error) { console.warn('[Calendário] Usando calendário local:',error); }
-  APP_CONFIG.PERIODOS = periods;
-  void sincronizarCalendariosLetivos(String(APP_CONFIG.YEAR)).catch(() => {});
+    } catch (error) { console.warn('[Calendário] Usando calendário local:',error); }
+    APP_CONFIG.PERIODOS = periods;
+    calendarCache.set(key, { ts: Date.now(), periods });
+    void sincronizarCalendariosLetivos(String(APP_CONFIG.YEAR)).catch(() => {});
+  };
+
+  const p = run().finally(() => { calendarInflight.delete(key); });
+  calendarInflight.set(key, p);
+  await p;
 }
 
 export interface CalendarPeriodItem {
