@@ -12,19 +12,56 @@ function SchoolMark({name,source}:{name:string;source:string}) {
   const initials=name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'ES';
   return <div className="portal-school-mark">{currentSource?<img src={currentSource} alt={`Logo da ${name}`} onError={()=>setFailedSources(previous=>[...previous,currentSource])} referrerPolicy="no-referrer"/>:<span title="Identificação da escola — logo indisponível" aria-hidden="true">{initials}</span>}</div>;
 }
+const SCHOOL_CACHE_TTL_MS = 5 * 60_000;
+const schoolInfoCache = new Map<string, { ts: number; data: SchoolInfo }>();
+const schoolInfoInflight = new Map<string, Promise<SchoolInfo | null>>();
+
+function fetchSchoolInfoCached(schoolId: string): Promise<SchoolInfo | null> {
+  const cached = schoolInfoCache.get(schoolId);
+  if (cached && Date.now() - cached.ts < SCHOOL_CACHE_TTL_MS) {
+    return Promise.resolve(cached.data);
+  }
+  const existing = schoolInfoInflight.get(schoolId);
+  if (existing) return existing;
+
+  const p = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from('escolas')
+        .select('id,nome,logo_url,inep,distrito')
+        .eq('id', schoolId)
+        .maybeSingle();
+      if (!error && data) {
+        const info = { ...data, id: schoolId } as SchoolInfo;
+        schoolInfoCache.set(schoolId, { ts: Date.now(), data: info });
+        return info;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    schoolInfoInflight.delete(schoolId);
+  });
+
+  schoolInfoInflight.set(schoolId, p);
+  return p;
+}
+
 /** Reads the existing school registration; no record is created or changed. */
 export default function SchoolIdentity({schoolId,name,year,turn,variant='banner'}:SchoolIdentityProps) {
-  const [record,setRecord]=useState<SchoolInfo|null>(null);
+  const [record,setRecord]=useState<SchoolInfo|null>(()=>(schoolId?schoolInfoCache.get(schoolId)?.data||null:null));
   useEffect(()=>{
     let active=true;
     if(!schoolId)return;
-    async function load(){
-      try{
-        const {data,error}=await supabase.from('escolas').select('id,nome,logo_url,inep,distrito').eq('id',schoolId!).maybeSingle();
-        if(active&&!error&&data)setRecord({...data,id:schoolId!} as SchoolInfo);
-      }catch{/* Keep the class name and packaged logo when the registration cannot be read. */}
+    const cached=schoolInfoCache.get(schoolId);
+    if(cached&&Date.now()-cached.ts<SCHOOL_CACHE_TTL_MS){
+      setRecord(cached.data);
+      return;
     }
-    void load();
+    void fetchSchoolInfoCached(schoolId).then(info=>{
+      if(active&&info)setRecord(info);
+    });
     return()=>{active=false};
   },[schoolId]);
   // Prevent a previous school's name or logo from appearing while another loads.

@@ -36,6 +36,8 @@ interface TurmaBD {
 const TURMAS_CACHE_TTL_MS = 60_000;
 const turmasEscolaTurnoCache = new Map<string, { ts: number; data: TurmaBD[] }>();
 const turmasEscolaTurnoInflight = new Map<string, Promise<TurmaBD[]>>();
+const profAlocsCache = new Map<string, { ts: number; disciplinas: string; alocs: EscolaAlocacao[] }>();
+const profAlocsInflight = new Map<string, Promise<{ disciplinas: string; alocs: EscolaAlocacao[] } | null>>();
 
 export default function Turmas() {
   const { user, definirEscolaDeTrabalho } = useAuth();
@@ -292,75 +294,89 @@ export default function Turmas() {
           .catch(() => {});
       }
 
-      // 1. Encontrar o(s) registro(s) do professor vinculado ao usuário logado
-      // FIX REG-01: Usar usuario_id (UUID do Auth) com fallback para email
-      let queryProf = supabase
-        .from('professores')
-        .select('id, disciplinas');
+      const profKey = `${user.id || ''}|${emailLimpo}`;
+      const profMem = profAlocsCache.get(profKey);
+      let resolvedProf: { disciplinas: string; alocs: EscolaAlocacao[] } | null = null;
 
-      if (user.id) {
-        queryProf = queryProf.or(`usuario_id.eq.${user.id},email.eq.${emailLimpo}`);
+      if (profMem && Date.now() - profMem.ts < TURMAS_CACHE_TTL_MS) {
+        resolvedProf = { disciplinas: profMem.disciplinas, alocs: profMem.alocs };
       } else {
-        queryProf = queryProf.eq('email', emailLimpo);
+        let inflight = profAlocsInflight.get(profKey);
+        if (!inflight) {
+          inflight = (async () => {
+            let queryProf = supabase
+              .from('professores')
+              .select('id, disciplinas');
+
+            if (user.id) {
+              queryProf = queryProf.or(`usuario_id.eq.${user.id},email.eq.${emailLimpo}`);
+            } else {
+              queryProf = queryProf.eq('email', emailLimpo);
+            }
+
+            const { data: professorDataResult, error: profError } = await queryProf;
+            if (profError) throw profError;
+            if (!professorDataResult || professorDataResult.length === 0) return null;
+
+            let allDisciplinas: string[] = [];
+            professorDataResult.forEach(p => {
+              if (p.disciplinas && Array.isArray(p.disciplinas)) {
+                allDisciplinas = [...allDisciplinas, ...p.disciplinas];
+              }
+            });
+            allDisciplinas = [...new Set(allDisciplinas)];
+            const disciplinasStr = allDisciplinas.length > 0 ? allDisciplinas.join(', ') : 'POLIVALENTE';
+
+            const profIds = professorDataResult.map(p => p.id);
+            const { data: alocData, error: alocError } = await supabase
+              .from('professor_alocacoes')
+              .select('id, escola_id, turno, escolas(nome)')
+              .in('professor_id', profIds);
+
+            if (alocError) throw alocError;
+            if (!alocData || alocData.length === 0) {
+              return { disciplinas: disciplinasStr, alocs: [] };
+            }
+
+            const uniqueAlocs = alocData.filter((v, i, a) =>
+              a.findIndex(t => (t.escola_id === v.escola_id && t.turno === v.turno)) === i
+            );
+
+            const mappedAlocs: EscolaAlocacao[] = uniqueAlocs.map((item: { id: string; escola_id: string; turno: string; escolas?: { nome: string } | { nome: string }[] }) => {
+              const escolaObj = Array.isArray(item.escolas)
+                ? item.escolas[0]
+                : item.escolas;
+              return {
+                id: item.id,
+                escola_id: item.escola_id,
+                turno: item.turno,
+                escolas: escolaObj ? { nome: escolaObj.nome } : undefined
+              };
+            });
+
+            profAlocsCache.set(profKey, { ts: Date.now(), disciplinas: disciplinasStr, alocs: mappedAlocs });
+            return { disciplinas: disciplinasStr, alocs: mappedAlocs };
+          })().finally(() => {
+            profAlocsInflight.delete(profKey);
+          });
+          profAlocsInflight.set(profKey, inflight);
+        }
+        resolvedProf = await inflight;
       }
 
-      const { data: professorDataResult, error: profError } = await queryProf;
-
-      if (profError) throw profError;
-
-      if (professorDataResult && professorDataResult.length > 0 && isMounted.current) {
-        // Pegar todas as disciplinas de todos os perfis encontrados e unificar (caso um tenha e outro não)
-        let allDisciplinas: string[] = [];
-        professorDataResult.forEach(p => {
-          if (p.disciplinas && Array.isArray(p.disciplinas)) {
-            allDisciplinas = [...allDisciplinas, ...p.disciplinas];
-          }
-        });
-        // Remover duplicatas
-        allDisciplinas = [...new Set(allDisciplinas)];
-        const disciplinasStr = allDisciplinas.length > 0 ? allDisciplinas.join(', ') : 'POLIVALENTE';
-        setProfessorDisciplinas(disciplinasStr);
-
-        // Pegar array com os IDs de todos os cadastros possíveis desse professor
-        const profIds = professorDataResult.map(p => p.id);
-        
-        // 2. Buscar as alocações (escolas e turnos) vinculadas a QUALQUER UM desses IDs
-        const { data: alocData, error: alocError } = await supabase
-          .from('professor_alocacoes')
-          .select('id, escola_id, turno, escolas(nome)')
-          .in('professor_id', profIds);
-
-        if (alocError) throw alocError;
-
-        if (alocData && alocData.length > 0 && isMounted.current) {
+      if (resolvedProf && isMounted.current) {
+        setProfessorDisciplinas(resolvedProf.disciplinas);
+        if (resolvedProf.alocs.length > 0) {
           liveProfResolved = true;
-          // Remove duplicadas reais (mesma escola & mesmo turno) se houver
-          const uniqueAlocs = alocData.filter((v, i, a) => 
-            a.findIndex(t => (t.escola_id === v.escola_id && t.turno === v.turno)) === i
-          );
-          
-          const mappedAlocs: EscolaAlocacao[] = uniqueAlocs.map((item: { id: string; escola_id: string; turno: string; escolas?: { nome: string } | { nome: string }[] }) => {
-            const escolaObj = Array.isArray(item.escolas)
-              ? item.escolas[0]
-              : item.escolas;
-            return {
-              id: item.id,
-              escola_id: item.escola_id,
-              turno: item.turno,
-              escolas: escolaObj ? { nome: escolaObj.nome } : undefined
-            };
-          });
+          publicarLotacoes(resolvedProf.alocs);
 
-          publicarLotacoes(mappedAlocs);
-
-          // Atualizar o cache local do usuário em segundo plano
           void getCachedUser(user.id)
             .then(cached => {
               if (cached && cached.id === user.id) {
                 return cacheUser({
                   ...cached,
-                  alocacoes: mappedAlocs,
-                  professorDisciplinas: disciplinasStr,
+                  alocacoes: resolvedProf!.alocs,
+                  professorDisciplinas: resolvedProf!.disciplinas,
                 });
               }
             })
