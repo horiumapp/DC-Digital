@@ -136,21 +136,18 @@ export default function RelatorioNotas() {
       
       setComponenteAtivo(componente);
 
-      const [alunosData, avRes] = await Promise.all([
-        OfflineTurmaService.fetchAlunos(tid),
-        OfflineTurmaService.fetchAvaliacoes(tid, componente),
-      ]);
-      setAlunos(alunosData);
+      const alunosPromise = OfflineTurmaService.fetchAlunos(tid).then(async (alunosData) => {
+        setAlunos(alunosData);
+        const consolidado = await obterHistoricoConsolidadoTurma(tid, alunosData.map(a => a.id)).catch(() => null);
+        return consolidado;
+      });
+      const avPromise = OfflineTurmaService.fetchAvaliacoes(tid, componente);
+
+      const [consolidado, avRes] = await Promise.all([alunosPromise, avPromise]);
       const filteredAvs = avRes.avaliacoes.filter(a => avaliacaoNoPeriodo(a.bimestre, periodo));
       setAvaliacoes(filteredAvs);
       setNotas(avRes.notasData);
-
-      try {
-        const consolidado = await obterHistoricoConsolidadoTurma(tid, alunosData.map(a => a.id));
-        setNotasConsolidadas((consolidado?.notas || []) as NotaConsolidadaItem[]);
-      } catch {
-        setNotasConsolidadas([]);
-      }
+      setNotasConsolidadas((consolidado?.notas || []) as NotaConsolidadaItem[]);
     } catch (err) {
       console.error(err);
       showError('Erro ao buscar dados do relatório.');

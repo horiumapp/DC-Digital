@@ -115,7 +115,7 @@ function normalizarComponenteChave(v?: string | null): string {
 
 import { getTid, normalizarDataISO } from '../utils/turmaUtils';
 
-const TURMAS_RELATORIO_TTL_MS = 60_000;
+const TURMAS_RELATORIO_TTL_MS = 5 * 60_000;
 const turmasRelatorioCache = new Map<string, { ts: number; data: TurmaRelatorioInfo[] }>();
 const turmasRelatorioInflight = new Map<string, Promise<TurmaRelatorioInfo[]>>();
 
