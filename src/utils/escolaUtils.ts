@@ -101,6 +101,11 @@ const EQUIPE_CACHE_TTL_MS = 2 * 60_000;
 const equipeCache = new Map<string, { ts: number; value: { diretorNome: string; secretarioNome: string } }>();
 const equipeInflight = new Map<string, Promise<{ diretorNome: string; secretarioNome: string }>>();
 
+export function invalidarCacheEquipeEscolar(): void {
+  equipeCache.clear();
+  equipeInflight.clear();
+}
+
 export async function obterEquipeEscolar(
   supabaseClient: EquipeEscolarClient | null | undefined,
   escolaId?: string | null,

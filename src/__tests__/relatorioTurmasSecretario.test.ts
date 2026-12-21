@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { TurmaService } from '../services/turmaService';
+import { invalidarCacheTurmasRelatorio, TurmaService } from '../services/turmaService';
+import { invalidarCacheEquipeEscolar } from '../utils/escolaUtils';
 import {
   nomeProfessorRelatorio,
   nomeSecretarioRelatorio,
@@ -23,6 +24,8 @@ describe('Relatórios: fetchTurmasRelatorio e fetchAvaliacoes para SECRETARIO/GE
 
   beforeEach(() => {
     vi.clearAllMocks();
+    invalidarCacheTurmasRelatorio();
+    invalidarCacheEquipeEscolar();
   });
 
   it('deve filtrar pela escola do secretário e mapear componentes reais de horários e avaliações', async () => {
