@@ -13,6 +13,7 @@ export interface NovoAlunoFormData {
   data_nascimento?: string;
   cpf: string;
   sexo: string;
+  raca_cor: string;
   nomeResponsavel?: string;
   nome_responsavel?: string;
   telefone: string;
@@ -29,6 +30,7 @@ export interface AlunoEditTarget {
   data_nascimento?: string;
   cpf?: string;
   sexo?: string;
+  raca_cor?: string | null;
   nomeResponsavel?: string;
   nome_responsavel?: string;
   telefone?: string;
@@ -64,6 +66,7 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
     dataNascimento: '',
     cpf: '',
     sexo: '',
+    raca_cor: '',
     nomeResponsavel: '',
     telefone: '',
     endereco: '',
@@ -107,6 +110,7 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
         dataNascimento: alunoParaEditar.dataNascimento || alunoParaEditar.data_nascimento || '',
         cpf: alunoParaEditar.cpf || '',
         sexo: alunoParaEditar.sexo || '',
+        raca_cor: alunoParaEditar.raca_cor || '',
         nomeResponsavel: alunoParaEditar.nomeResponsavel || alunoParaEditar.nome_responsavel || '',
         telefone: alunoParaEditar.telefone || '',
         endereco: alunoParaEditar.endereco || '',
@@ -120,6 +124,7 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
         dataNascimento: '',
         cpf: '',
         sexo: '',
+        raca_cor: '',
         nomeResponsavel: '',
         telefone: '',
         endereco: '',
@@ -273,7 +278,7 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
@@ -289,6 +294,26 @@ const NovoAlunoModal = React.memo(function NovoAlunoModal({ isOpen, onClose, onS
               <option value="Masculino">Masculino</option>
               <option value="Outro">Outro</option>
               <option value="Prefiro não informar">Prefiro não informar</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[var(--dd-ink-secondary)] flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[var(--dd-ink-muted)]" />
+              Raça / Cor <span className="font-normal text-[var(--dd-ink-muted)]">(Opcional)</span>
+            </label>
+            <select
+              value={formData.raca_cor}
+              onChange={(e) => setFormData({ ...formData, raca_cor: e.target.value })}
+              className="dd-select"
+            >
+              <option value="">Selecione...</option>
+              <option value="Branca">Branca</option>
+              <option value="Preta">Preta</option>
+              <option value="Parda">Parda</option>
+              <option value="Amarela">Amarela</option>
+              <option value="Indígena">Indígena</option>
+              <option value="Não declarada">Não declarada</option>
             </select>
           </div>
 

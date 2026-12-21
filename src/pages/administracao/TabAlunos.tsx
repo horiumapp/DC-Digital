@@ -39,6 +39,7 @@ export interface AlunoRow {
   escola_id?: string;
   data_nascimento?: string;
   sexo?: string;
+  raca_cor?: string | null;
   nome_responsavel?: string;
   telefone?: string;
   endereco?: string;
@@ -180,7 +181,7 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
     const targetEscolaId = escolaId || selectedEscola?.id;
     let query = supabase
       .from('alunos')
-      .select('id, nome, matricula, turma_id, escola_id, data_nascimento, sexo, nome_responsavel, telefone, endereco, status, escolas(nome), turmas(nome, turno)')
+      .select('id, nome, matricula, turma_id, escola_id, data_nascimento, sexo, raca_cor, nome_responsavel, telefone, endereco, status, escolas(nome), turmas(nome, turno)')
       .order('nome');
 
     if (targetEscolaId) {
@@ -204,7 +205,7 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
     }
   }
 
-  const handleSaveAluno = async (novoAluno: { escola_id: string; turma_id: string; nome: string; dataNascimento?: string; data_nascimento?: string; cpf?: string; sexo?: string; nomeResponsavel?: string; nome_responsavel?: string; telefone?: string; status?: string; endereco?: string }) => {
+  const handleSaveAluno = async (novoAluno: { escola_id: string; turma_id: string; nome: string; dataNascimento?: string; data_nascimento?: string; cpf?: string; sexo?: string; raca_cor?: string; nomeResponsavel?: string; nome_responsavel?: string; telefone?: string; status?: string; endereco?: string }) => {
     const alunoData = {
       escola_id: novoAluno.escola_id,
       turma_id: novoAluno.turma_id,
@@ -212,6 +213,7 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
       data_nascimento: novoAluno.dataNascimento || novoAluno.data_nascimento,
       cpf: novoAluno.cpf,
       sexo: novoAluno.sexo,
+      raca_cor: novoAluno.raca_cor || null,
       nome_responsavel: novoAluno.nomeResponsavel || novoAluno.nome_responsavel,
       telefone: novoAluno.telefone,
       endereco: novoAluno.endereco,
@@ -459,7 +461,7 @@ export default function TabAlunos({ redeId }: { redeId?: string } = {}) {
     if (listToExport.length === 0 && !selectedEscola) {
       const { data } = await supabase
         .from('alunos')
-        .select('id, nome, data_nascimento, sexo, nome_responsavel, telefone, endereco, status, escolas(nome), turmas(nome, turno)')
+        .select('id, nome, data_nascimento, sexo, raca_cor, nome_responsavel, telefone, endereco, status, escolas(nome), turmas(nome, turno)')
         .order('nome');
       if (data && data.length > 0) {
         listToExport = await anexarCpfAlunos(data as AlunoRow[]);
