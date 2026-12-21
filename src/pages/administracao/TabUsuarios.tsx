@@ -77,10 +77,15 @@ export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
 
       let usuQuery = supabase
         .from('usuarios')
-        .select('id, nome_completo, email, cargo, escola_id, criado_em')
+        .select('id, nome_completo, email, cargo, escola_id, rede_id, criado_em')
         .order('id');
       if (redeId) {
-        usuQuery = usuQuery.or(`rede_id.eq.${redeId},cargo.eq.ADMIN`);
+        const escolaIdsDaRede = (escData || []).map((e) => e.id).filter(Boolean);
+        const filtros = [`rede_id.eq.${redeId}`, 'cargo.eq.ADMIN'];
+        if (escolaIdsDaRede.length > 0) {
+          filtros.push(`escola_id.in.(${escolaIdsDaRede.join(',')})`);
+        }
+        usuQuery = usuQuery.or(filtros.join(','));
       }
 
       const { data: usuData } = await readAllRows<UsuarioRow>(usuQuery);
