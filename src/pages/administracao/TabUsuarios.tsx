@@ -29,6 +29,7 @@ interface UsuarioRow {
   email?: string;
   cargo: string;
   escola_id?: string;
+  rede_id?: string | null;
   criado_em: string;
 }
 
@@ -80,18 +81,24 @@ export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
         .select('id, nome_completo, email, cargo, escola_id, rede_id, criado_em')
         .order('id');
       if (redeId) {
-        const escolaIdsDaRede = (escData || []).map((e) => e.id).filter(Boolean);
-        const filtros = [`rede_id.eq.${redeId}`, 'cargo.eq.ADMIN'];
-        if (escolaIdsDaRede.length > 0) {
-          filtros.push(`escola_id.in.(${escolaIdsDaRede.join(',')})`);
-        }
-        usuQuery = usuQuery.or(filtros.join(','));
+        // Inclui rede_id nulo para filtrar em memória por escola_id da rede
+        // sem risco de URL longa com centenas de escolas no PostgREST.
+        usuQuery = usuQuery.or(`rede_id.eq.${redeId},cargo.eq.ADMIN,rede_id.is.null`);
       }
 
       const { data: usuData } = await readAllRows<UsuarioRow>(usuQuery);
       if (usuData) {
-        usuData.sort((a, b) => new Date(b.criado_em || 0).getTime() - new Date(a.criado_em || 0).getTime());
-        setUsuarios(usuData);
+        const escolaIdsDaRede = new Set((escData || []).map((e) => e.id).filter(Boolean));
+        const filtrados = redeId
+          ? usuData.filter(
+              (u) =>
+                u.cargo === 'ADMIN' ||
+                u.rede_id === redeId ||
+                (Boolean(u.escola_id) && escolaIdsDaRede.has(u.escola_id as string)),
+            )
+          : usuData;
+        filtrados.sort((a, b) => new Date(b.criado_em || 0).getTime() - new Date(a.criado_em || 0).getTime());
+        setUsuarios(filtrados);
       }
     } catch (err: unknown) {
       console.error(err);
