@@ -87,6 +87,9 @@ export default function BoletimDocumento({
   const regraEfetiva =
     regraAvaliacao ?? resolverRegraPorNomeLegado(alunoData.turma_nome, alunoData.ensino_modalidade);
   const modoParecerDescritivo = !exigeNotaNumerica(regraEfetiva);
+  const ehAnosIniciais = !modoParecerDescritivo && regraEfetiva.etapa_id === 'FUNDAMENTAL_I';
+  const colunasPorBimestre = ehAnosIniciais ? 3 : 2;
+  const tfootColSpanEsquerda = 2 + 4 * colunasPorBimestre;
   const bimestres = ['1º', '2º', '3º', '4º'];
   const etapaFrequencia = classificarEtapaFrequencia(alunoData.ensino_modalidade, alunoData.turma_nome);
   const fimAnoLetivo = APP_CONFIG.PERIODOS.find(periodo => periodo.id === 'ÚNICO')?.dataFim || '';
@@ -250,24 +253,27 @@ export default function BoletimDocumento({
       ) : (
       /* Tabela de Notas e Faltas */
       <div className="border border-black">
-        <table className="boletim-tabela w-full text-[10px] border-collapse">
+        <table className={`boletim-tabela w-full border-collapse ${ehAnosIniciais ? 'text-[9px]' : 'text-[10px]'}`}>
           <thead className="bg-transparent">
             {/* Bordas e fundo apenas nos <th>, nunca no <tr>: em html2canvas, tr com border-b ou bg-* pinta sobre a metade inferior das células com rowSpan */}
             <tr>
-              <th rowSpan={2} className="boletim-th-disciplina bg-slate-50 print:bg-transparent border-r border-b border-black p-2 text-left uppercase w-48 align-middle leading-tight">Área / Componente Curricular</th>
-              <th rowSpan={2} className="boletim-th-sm bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center w-12 text-[8px] align-middle leading-tight">CH Anual</th>
+              <th rowSpan={2} className={`boletim-th-disciplina bg-slate-50 print:bg-transparent border-r border-b border-black p-2 text-left uppercase align-middle leading-tight ${ehAnosIniciais ? 'w-36' : 'w-48'}`}>Área / Componente Curricular</th>
+              <th rowSpan={2} className={`boletim-th-sm bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center text-[8px] align-middle leading-tight ${ehAnosIniciais ? 'w-10' : 'w-12'}`}>CH Anual</th>
               {bimestres.map(bim => (
-                <th key={bim} colSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center uppercase align-middle">{bim} Bimestre</th>
+                <th key={bim} colSpan={colunasPorBimestre} className="bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center uppercase align-middle">{bim} Bimestre</th>
               ))}
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center uppercase w-14 align-middle leading-tight">Recup.<br />Final</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center uppercase w-14 align-middle leading-tight">Total<br />Final</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-b border-black p-1 text-center uppercase w-16 align-middle leading-tight">Resultado</th>
+              <th rowSpan={2} className={`bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center uppercase align-middle leading-tight ${ehAnosIniciais ? 'w-11 text-[8px]' : 'w-14'}`}>Recup.<br />Final</th>
+              <th rowSpan={2} className={`bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center uppercase align-middle leading-tight ${ehAnosIniciais ? 'w-11 text-[8px]' : 'w-14'}`}>Total<br />Final</th>
+              <th rowSpan={2} className={`bg-slate-50 print:bg-transparent border-b border-black p-1 text-center uppercase align-middle leading-tight ${ehAnosIniciais ? 'w-14 text-[8px]' : 'w-16'}`}>Resultado</th>
             </tr>
             <tr className="text-[8px]">
               {bimestres.map(bim => (
                 <React.Fragment key={`${bim}-sub`}>
-                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black p-1 text-center">Nota</th>
-                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black p-1 text-center">Faltas</th>
+                  <th className={`boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black text-center ${ehAnosIniciais ? 'px-0.5 py-1 text-[7px]' : 'p-1'}`}>Nota</th>
+                  <th className={`boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black text-center ${ehAnosIniciais ? 'px-0.5 py-1 text-[7px]' : 'p-1'}`}>Faltas</th>
+                  {ehAnosIniciais && (
+                    <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center text-[7px]">Conceito</th>
+                  )}
                 </React.Fragment>
               ))}
             </tr>
@@ -310,6 +316,11 @@ export default function BoletimDocumento({
                         <td className="border-r border-black px-1 py-0.5 text-center text-slate-500">
                           {!isEmpty && faltasBim > 0 ? faltasBim : ''}
                         </td>
+                        {ehAnosIniciais && (
+                          <td className="border-r border-black px-0.5 py-0.5 text-center text-slate-500">
+                            {''}
+                          </td>
+                        )}
                       </React.Fragment>
                     );
                   })}
@@ -338,7 +349,7 @@ export default function BoletimDocumento({
           <tfoot>
             <tr>
               <td
-                colSpan={10}
+                colSpan={tfootColSpanEsquerda}
                 className="bg-slate-50 print:bg-transparent border-t border-r border-black p-0"
               />
               <td
