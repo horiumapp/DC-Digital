@@ -176,7 +176,8 @@ export default function Turmas() {
         .catch(() => {});
 
       // Se online, faz fetch no Supabase (com deduplicação em andamento e colunas explícitas)
-      const cacheKey = `${alocacaoAtiva.escola_id}|${alocacaoAtiva.turno}`;
+      const uid = userRef.current?.id || '';
+      const cacheKey = `${uid}|${alocacaoAtiva.escola_id}|${alocacaoAtiva.turno}`;
       const mem = turmasEscolaTurnoCache.get(cacheKey);
       const turmasPromise = (mem && Date.now() - mem.ts < TURMAS_CACHE_TTL_MS)
         ? Promise.resolve(mem.data)
@@ -205,7 +206,7 @@ export default function Turmas() {
       const horariosPromise: Promise<HorarioLotacao[]> = professorIds.length === 0
         ? Promise.resolve([])
         : (() => {
-            const hKey = `${alocacaoAtiva.escola_id}|${[...professorIds].sort().join(',')}`;
+            const hKey = `${uid}|${alocacaoAtiva.escola_id}|${[...professorIds].sort().join(',')}`;
             const hMem = horariosLotacaoCache.get(hKey);
             if (hMem && Date.now() - hMem.ts < TURMAS_CACHE_TTL_MS) {
               return Promise.resolve(hMem.data);

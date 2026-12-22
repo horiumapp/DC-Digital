@@ -9,6 +9,8 @@ import { supabase } from '../lib/supabase';
 import LoadingFallback from '../components/common/LoadingFallback';
 import { cacheUser, getCachedUser, clearAllLocalData, getLocalPendingCount, getPendingCountForOwner } from '../services/offlineStorage';
 import { setOfflineOwner } from '../services/offlineIdentity';
+import { invalidarCacheTurmasRelatorio } from '../services/turmaService';
+import { invalidarCacheEquipeEscolar } from '../utils/escolaUtils';
 import { syncAll, cancelSync } from '../services/syncEngine';
 import { clearKeyCache } from '../lib/crypto';
 import { pingInternet } from '../utils/network';
@@ -77,6 +79,18 @@ interface LogoutModalState {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const ADMIN_REDE_STORAGE_KEY = 'dc_admin_rede_id';
+
+function limparEstadoSessaoLocal() {
+  invalidarCacheTurmasRelatorio();
+  invalidarCacheEquipeEscolar();
+  sessionStorage.removeItem('activeEscolaId');
+  sessionStorage.removeItem('activeTurno');
+  sessionStorage.removeItem(ADMIN_REDE_STORAGE_KEY);
+  sessionStorage.removeItem(CHAVE_LOTACAO_CONFIRMADA);
+  sessionStorage.removeItem(CHAVE_LOTACAO_QUANTIDADE);
+}
 
 const usuarioPerfilInflight = new Map<string, Promise<{ data: unknown; error: unknown }>>();
 
@@ -484,10 +498,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearKeyCache();
         setOfflineOwner(null);
         clearLocalSessaoAtivaId();
-        sessionStorage.removeItem('activeEscolaId');
-        sessionStorage.removeItem('activeTurno');
-        sessionStorage.removeItem(CHAVE_LOTACAO_CONFIRMADA);
-        sessionStorage.removeItem(CHAVE_LOTACAO_QUANTIDADE);
+        limparEstadoSessaoLocal();
         void clearAllLocalData(false, false).catch(() => {});
         activeAbortController?.abort();
         setUser(null);
@@ -545,10 +556,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const pending = await getLocalPendingCount().catch(() => 0);
           await clearAllLocalData(false, pending === 0).catch(() => {});
           await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-          sessionStorage.removeItem('activeEscolaId');
-          sessionStorage.removeItem('activeTurno');
-          sessionStorage.removeItem(CHAVE_LOTACAO_CONFIRMADA);
-          sessionStorage.removeItem(CHAVE_LOTACAO_QUANTIDADE);
+          limparEstadoSessaoLocal();
           localStorage.removeItem('dc_last_user_id');
           clearLocalSessaoAtivaId();
           setUser(null);
@@ -621,10 +629,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Limpa dados locais, chaves criptográficas e cache em memória
         clearKeyCache();
         await clearAllLocalData(true, true);
-        sessionStorage.removeItem('activeEscolaId');
-        sessionStorage.removeItem('activeTurno');
-        sessionStorage.removeItem(CHAVE_LOTACAO_CONFIRMADA);
-        sessionStorage.removeItem(CHAVE_LOTACAO_QUANTIDADE);
+        limparEstadoSessaoLocal();
         localStorage.removeItem('dc_last_user_id');
         clearLocalSessaoAtivaId();
       }

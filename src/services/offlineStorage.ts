@@ -1354,6 +1354,17 @@ export async function clearAllLocalData(
     db.syncLogs.clear(),
     db.cachedUsers.clear(),
     db.files.clear(),
+    db.pareceres_descritivos.clear(),
+    db.ofertas_escola.clear(),
+    db.regras_avaliacao.clear(),
+    db.calendarios_letivos.clear(),
+    db.calendario_periodos.clear(),
+    db.turma_series_anos.clear(),
+    db.etapas_ensino.clear(),
+    db.fases_ensino.clear(),
+    db.series_anos.clear(),
+    db.modalidades_ensino.clear(),
+    db.anos_letivos.clear(),
   ];
   // FIX #11: userSalts contém chaves CryptoKey não-exportáveis.
   // Apagar no logout impediria descriptografar dados cacheados após re-login.
