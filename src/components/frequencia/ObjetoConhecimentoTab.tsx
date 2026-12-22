@@ -92,11 +92,28 @@ export default function ObjetoConhecimentoTab({
 
       const modalidadeRaw = turmaAtiva.ensino || '';
       // Extract prefix before '(' to avoid mismatches between '°' and 'º'.
-      const modalidade = modalidadeRaw.split('(')[0].trim();
+      let modalidade = modalidadeRaw.split('(')[0].trim();
       let ano = turmaAtiva.fase || '';
       // Extract leading digit from phase (e.g. "1° ANO A" -> "1º Ano") to match curriculum format.
       const matchAno = ano.match(/^(\d+)/);
+      const numeroAno = matchAno ? parseInt(matchAno[1], 10) : NaN;
       if (matchAno) ano = `${matchAno[1]}º Ano`;
+
+      // Quando a turma vem da etapa genérica "Ensino Fundamental" (nova arquitetura),
+      // mapeia para o rótulo usado em curriculo_unidades ("Fundamental Anos Iniciais/Finais").
+      const modNormalizada = modalidade
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      if (
+        modNormalizada === 'ensino fundamental' ||
+        modNormalizada === 'fundamental'
+      ) {
+        modalidade =
+          !Number.isNaN(numeroAno) && numeroAno >= 6
+            ? 'Fundamental Anos Finais'
+            : 'Fundamental Anos Iniciais';
+      }
 
       const chave = {
         modalidade,

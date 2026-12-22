@@ -515,13 +515,21 @@ export default function Turmas() {
       let faseCalculada = t.nome;
 
       // Extrair o Ano (ex: "1º Ano" de "1º Ano A")
-      const matchAno = t.nome.match(/\dº Ano/i);
+      const matchAno = t.nome.match(/(\d+)\s*[º°]?\s*Ano/i);
+      const numeroAno = matchAno ? parseInt(matchAno[1], 10) : NaN;
       if (matchAno) {
-        faseCalculada = matchAno[0];
-        const numeroAno = parseInt(matchAno[0]);
-        if (!ensinoExplicito && numeroAno >= 6) {
-          ensinoCalculado = "Fundamental Anos Finais (6° ao 9° ANO)";
-        }
+        faseCalculada = `${numeroAno}º Ano`;
+      }
+
+      // Quando etapa_id é a etapa genérica "ENSINO_FUNDAMENTAL", distingue Anos Iniciais vs Finais
+      // para manter compatibilidade com curriculo_unidades.
+      if (t.etapa_id === 'ENSINO_FUNDAMENTAL') {
+        ensinoCalculado =
+          !Number.isNaN(numeroAno) && numeroAno >= 6
+            ? "Fundamental Anos Finais (6° ao 9° ANO)"
+            : "Fundamental Anos Iniciais (1° ao 5° ANO)";
+      } else if (matchAno && !ensinoExplicito && numeroAno >= 6) {
+        ensinoCalculado = "Fundamental Anos Finais (6° ao 9° ANO)";
       } else if (!ensinoExplicito) {
         if (t.modalidade_id === 'EJA' || nomeUpper.includes("EJA")) {
           ensinoCalculado = "EJA (Educação de Jovens e Adultos)";
