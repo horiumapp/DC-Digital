@@ -14,10 +14,19 @@ const STATIC_ALLOWED_ORIGINS = [
   "https://www.diariodigitalbr.online",
   "https://diariodigitalbr.online",
   "https://ddigital-lbr.vercel.app",
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:5173",
 ];
-const ALLOWED_ORIGINS = ENV_ALLOWED_ORIGINS
-  ? ENV_ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean)
-  : STATIC_ALLOWED_ORIGINS;
+const ALLOWED_ORIGINS = Array.from(
+  new Set([
+    ...STATIC_ALLOWED_ORIGINS,
+    ...(ENV_ALLOWED_ORIGINS
+      ? ENV_ALLOWED_ORIGINS.split(",").map((o) => o.trim().replace(/\/$/, "")).filter(Boolean)
+      : []),
+  ]),
+);
 
 function getCorsHeaders(req: Request): Record<string, string> | null {
   const origin = req.headers.get("Origin") || "";
