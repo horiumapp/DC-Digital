@@ -432,7 +432,7 @@ export default function BoletimDocumento({
             </tr>
           </thead>
           <tbody>
-            {disciplinasPadded.map((disc, rowIdx) => {
+            {disciplinasPadded.map((disc) => {
               const isEmpty = disc.startsWith('EMPTY_');
               const notasDisc = isEmpty ? [] : notas.filter(n => n.disciplina === disc);
               const freqDisc = isEmpty ? [] : frequencias.filter(f => f.disciplina === disc);
