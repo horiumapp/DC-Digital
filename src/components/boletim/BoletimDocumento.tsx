@@ -177,10 +177,17 @@ export default function BoletimDocumento({
           <div className="flex items-center flex-1 justify-end min-w-0">
             <div className="text-[10px] space-y-1 text-right">
               <p><strong className="text-[9px]">ESCOLA:</strong> {alunoData.escola_nome}</p>
+              {ehAnosIniciais && (
+                <p><strong className="text-[9px]">CÓDIGO INEP:</strong> {alunoData.escola_inep || '---'}</p>
+              )}
               <p><strong className="text-[9px]">ENDEREÇO:</strong> {alunoData.escola_endereco}</p>
-              <p><strong className="text-[9px]">DIRETOR(A):</strong> {diretorExibicao || '---'}</p>
-              {secretarioExibicao && (
-                <p><strong className="text-[9px]">SECRETÁRIO(A):</strong> {secretarioExibicao}</p>
+              {!ehAnosIniciais && (
+                <>
+                  <p><strong className="text-[9px]">DIRETOR(A):</strong> {diretorExibicao || '---'}</p>
+                  {secretarioExibicao && (
+                    <p><strong className="text-[9px]">SECRETÁRIO(A):</strong> {secretarioExibicao}</p>
+                  )}
+                </>
               )}
               <p><strong className="text-[9px]">DATA EMISSÃO:</strong> {new Date().toLocaleDateString('pt-BR')}</p>
             </div>
