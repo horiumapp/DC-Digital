@@ -621,6 +621,15 @@
 .boletim-doc table.boletim-tabela.boletim-tabela-iniciais td.boletim-td-resultado {
   font-size: 6.5px;
 }
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais tbody tr {
+  border-bottom: 1px dashed #000;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais tbody tr:not(:last-child) td {
+  border-bottom: 1px dashed #000;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais tbody tr:last-child {
+  border-bottom: 0;
+}
 .boletim-doc .aluno-doc-assinaturas { margin-top: 28px; }
 .boletim-doc .aluno-doc-assinaturas-linhas { margin-top: 24px; }
 
