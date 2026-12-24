@@ -321,7 +321,8 @@ export default function BoletimDocumento({
           </div>
         </div>
       ) : ehAnosIniciais ? (
-      /* Tabela de Notas, Conceitos e Faltas — Ensino Fundamental Anos Iniciais (1º ao 5º ano) */
+      <>
+      {/* Tabela de Notas, Conceitos e Faltas — Ensino Fundamental Anos Iniciais (1º ao 5º ano) */}
       <div className="border border-black">
         <table className="boletim-tabela boletim-tabela-iniciais w-full table-fixed border-collapse">
           <colgroup>
@@ -493,6 +494,26 @@ export default function BoletimDocumento({
           </tfoot>
         </table>
       </div>
+      {/* Assinatura dos Pais ou Responsáveis e Legenda — Fundamental Anos Iniciais */}
+      <div className="border border-black mt-2 text-slate-900">
+        <div className="border-b border-black bg-slate-50 print:bg-transparent px-2 py-1 text-center text-[8px] font-bold uppercase">
+          ASSINATURA DOS PAIS OU RESPONSÁVEIS:
+        </div>
+        {bimestres.map(bim => (
+          <div
+            key={`assinatura-resp-${bim}`}
+            className="border-b border-black px-2 py-1.5 text-[8px] font-bold uppercase h-[26px] flex items-center"
+          >
+            {bim} BIMESTRE:
+          </div>
+        ))}
+        <div className="px-2 py-1.5 text-[8.5px] leading-snug space-y-0.5">
+          <p>Média mínima para aprovação: 5,0</p>
+          <p>Regime de Progressão Continuada (Ciclos) - Resolução 001/2020 de 30 de janeiro de 2020 do CME/Lábrea ( Só há retenção no 3º e 5º ano, término de Ciclo ).</p>
+          <p className="font-bold">AS - Aprendizagem Satisfatória &nbsp; ANS - Aprendizagem não Satisfatória</p>
+        </div>
+      </div>
+      </>
       ) : (
       /* Tabela de Notas e Faltas (Anos Finais e demais modalidades numéricas — preservada) */
       <div className="border border-black">
