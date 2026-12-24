@@ -139,6 +139,22 @@ const DADOS_FICTICIOS_ANOS_INICIAIS: FicticioAnosIniciaisRow[] = [
   },
 ];
 
+const TURNO_ANOS_INICIAIS_MAP: Record<string, string> = {
+  MANHA: 'MATUTINO',
+  TARDE: 'VESPERTINO',
+  NOITE: 'NOTURNO',
+};
+
+const formatarTurnoAnosIniciais = (turno?: string): string => {
+  const bruto = (turno || '').trim();
+  if (!bruto) return '---';
+  const chave = bruto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
+  return TURNO_ANOS_INICIAIS_MAP[chave] || bruto.toUpperCase();
+};
+
 export default function BoletimDocumento({
   alunoData,
   notas,
@@ -285,7 +301,7 @@ export default function BoletimDocumento({
           </div>
           <div className="border-r border-b border-black p-2 w-[20%] text-center">
             <p className="font-bold text-[8px] text-slate-500 uppercase leading-none mb-1">Turno</p>
-            <p className="font-bold text-[10px] uppercase leading-none">{alunoData.turma_turno}</p>
+            <p className="font-bold text-[10px] uppercase leading-none">{ehAnosIniciais ? formatarTurnoAnosIniciais(alunoData.turma_turno) : alunoData.turma_turno}</p>
           </div>
         </div>
       </div>
