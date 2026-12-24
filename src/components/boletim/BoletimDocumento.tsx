@@ -295,7 +295,7 @@ export default function BoletimDocumento({
           </colgroup>
           <thead className="bg-transparent">
             <tr>
-              <th rowSpan={2} className="boletim-th-disciplina bg-slate-50 print:bg-transparent border-r border-b border-black px-1 py-1 text-left uppercase align-middle leading-tight">Componente<br />Curricular</th>
+              <th rowSpan={2} className="boletim-th-disciplina bg-slate-50 print:bg-transparent border-r border-b border-black px-1 py-1 text-center uppercase align-middle leading-tight">Componente<br />Curricular</th>
               {bimestres.map(bim => (
                 <th key={bim} colSpan={3} className="boletim-th-bimestre bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle">{bim} Bimestre</th>
               ))}
