@@ -74,6 +74,25 @@ export interface BoletimDocumentoProps {
   className?: string;
 }
 
+const normalizarDisciplina = (valor: string): string =>
+  valor
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, ' ')
+    .trim()
+    .toUpperCase();
+
+const COMPONENTES_ANOS_INICIAIS: { label: string; aliases: string[] }[] = [
+  { label: 'LÍNGUA PORTUGUESA', aliases: ['LINGUA PORTUGUESA', 'PORTUGUES'] },
+  { label: 'MATEMÁTICA', aliases: ['MATEMATICA'] },
+  { label: 'CIÊNCIAS', aliases: ['CIENCIAS'] },
+  { label: 'HISTÓRIA', aliases: ['HISTORIA'] },
+  { label: 'GEOGRAFIA', aliases: ['GEOGRAFIA'] },
+  { label: 'ED. FÍSICA', aliases: ['ED FISICA', 'EDUCACAO FISICA'] },
+  { label: 'ARTE', aliases: ['ARTE', 'ARTES'] },
+  { label: 'ENS. RELIGIOSO', aliases: ['ENS RELIGIOSO', 'ENSINO RELIGIOSO'] },
+];
+
 export default function BoletimDocumento({
   alunoData,
   notas,
@@ -317,10 +336,9 @@ export default function BoletimDocumento({
             </tr>
           </thead>
           <tbody>
-            {disciplinasPadded.map((disc, rowIdx) => {
-              const isEmpty = disc.startsWith('EMPTY_');
-              const notasDisc = isEmpty ? [] : notas.filter(n => n.disciplina === disc);
-              const freqDisc = isEmpty ? [] : frequencias.filter(f => f.disciplina === disc);
+            {COMPONENTES_ANOS_INICIAIS.map((comp, rowIdx) => {
+              const notasDisc = notas.filter(n => comp.aliases.includes(normalizarDisciplina(n.disciplina || '')));
+              const freqDisc = frequencias.filter(f => comp.aliases.includes(normalizarDisciplina(f.disciplina || '')));
 
               const {
                 bimestresNotas,
@@ -331,13 +349,15 @@ export default function BoletimDocumento({
                 totalFinal,
               } = calcularNotasDisciplinaBoletim(notasDisc);
 
+              const possuiRegistros = notasDisc.length > 0 || freqDisc.length > 0;
+
               return (
-                <tr key={disc} className="border-b border-[#e5e5e0] last:border-0 h-[25px]">
+                <tr key={comp.label} className="border-b border-[#e5e5e0] last:border-0 h-[25px]">
                   <td className="boletim-td-disciplina border-r border-black px-1 py-0.5 text-[7.5px] font-bold uppercase truncate">
-                    {isEmpty ? '' : disc}
+                    {comp.label}
                   </td>
                   {bimestres.map(bim => {
-                    const somaBim = isEmpty ? null : bimestresNotas[bim] ?? null;
+                    const somaBim = bimestresNotas[bim] ?? null;
 
                     const faltasBim = freqDisc.filter(f =>
                       faltaNaCarga(f.status) &&
@@ -345,33 +365,33 @@ export default function BoletimDocumento({
                     ).length;
 
                     return (
-                      <React.Fragment key={`${disc}-${bim}`}>
-                        <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={!isEmpty && somaBim !== null ? { color: corNota(somaBim, limitePontosBimestre(bim)) } : undefined}>
-                          {!isEmpty && somaBim !== null ? somaBim.toFixed(1) : ''}
+                      <React.Fragment key={`${comp.label}-${bim}`}>
+                        <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={somaBim !== null ? { color: corNota(somaBim, limitePontosBimestre(bim)) } : undefined}>
+                          {somaBim !== null ? somaBim.toFixed(1) : ''}
                         </td>
                         <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center text-slate-500">
                           {rowIdx === 0 && bim === '1º' ? 'ANS' : ''}
                         </td>
                         <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center text-slate-500">
-                          {!isEmpty && faltasBim > 0 ? faltasBim : ''}
+                          {faltasBim > 0 ? faltasBim : ''}
                         </td>
                       </React.Fragment>
                     );
                   })}
-                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={!isEmpty && bimestresComNota >= 4 ? { color: corNota(somaBimestres, 100) } : undefined}>
-                    {!isEmpty && bimestresComNota > 0 ? somaBimestres.toFixed(1) : ''}
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={bimestresComNota >= 4 ? { color: corNota(somaBimestres, 100) } : undefined}>
+                    {bimestresComNota > 0 ? somaBimestres.toFixed(1) : ''}
                   </td>
-                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={!isEmpty && recupFinal !== null ? { color: corNota(recupFinal, recupMaximo) } : undefined}>
-                    {!isEmpty && recupFinal !== null ? recupFinal.toFixed(1) : ''}
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={recupFinal !== null ? { color: corNota(recupFinal, recupMaximo) } : undefined}>
+                    {recupFinal !== null ? recupFinal.toFixed(1) : ''}
                   </td>
-                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-black" style={!isEmpty && totalFinal !== null ? { color: corNota(totalFinal, 100) } : undefined}>
-                    {!isEmpty && totalFinal !== null ? totalFinal.toFixed(1) : ''}
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-black" style={totalFinal !== null ? { color: corNota(totalFinal, 100) } : undefined}>
+                    {totalFinal !== null ? totalFinal.toFixed(1) : ''}
                   </td>
                   <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center text-slate-500">
                     {''}
                   </td>
                   <td className="boletim-td-resultado px-0.5 py-0.5 text-center text-[6.5px] font-bold break-words">
-                    {!isEmpty ? definirSituacaoPeriodo({
+                    {possuiRegistros ? definirSituacaoPeriodo({
                       etapa: etapaFrequencia,
                       avaliacao: calcularFrequenciaLdb({
                         etapa: etapaFrequencia,
