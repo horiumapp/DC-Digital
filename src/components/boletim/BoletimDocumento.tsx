@@ -317,7 +317,7 @@ export default function BoletimDocumento({
             </tr>
           </thead>
           <tbody>
-            {disciplinasPadded.map((disc) => {
+            {disciplinasPadded.map((disc, rowIdx) => {
               const isEmpty = disc.startsWith('EMPTY_');
               const notasDisc = isEmpty ? [] : notas.filter(n => n.disciplina === disc);
               const freqDisc = isEmpty ? [] : frequencias.filter(f => f.disciplina === disc);
@@ -350,7 +350,7 @@ export default function BoletimDocumento({
                           {!isEmpty && somaBim !== null ? somaBim.toFixed(1) : ''}
                         </td>
                         <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center text-slate-500">
-                          {''}
+                          {rowIdx === 0 && bim === '1º' ? 'ANS' : ''}
                         </td>
                         <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center text-slate-500">
                           {!isEmpty && faltasBim > 0 ? faltasBim : ''}
@@ -432,7 +432,7 @@ export default function BoletimDocumento({
             </tr>
           </thead>
           <tbody>
-            {disciplinasPadded.map((disc) => {
+            {disciplinasPadded.map((disc, rowIdx) => {
               const isEmpty = disc.startsWith('EMPTY_');
               const notasDisc = isEmpty ? [] : notas.filter(n => n.disciplina === disc);
               const freqDisc = isEmpty ? [] : frequencias.filter(f => f.disciplina === disc);
