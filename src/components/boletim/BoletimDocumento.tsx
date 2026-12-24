@@ -511,7 +511,12 @@ export default function BoletimDocumento({
         </table>
       </div>
       {/* Assinatura dos Pais ou Responsáveis e Legenda — Fundamental Anos Iniciais */}
-      <div className="border border-black mt-2 text-slate-900">
+      <div className="relative border border-black mt-2 text-slate-900">
+        <img
+          src="/Selo.png"
+          alt="Selo"
+          className="pointer-events-none select-none absolute right-6 top-[42%] -translate-y-1/2 w-24 h-24 object-contain opacity-85 -rotate-12 mix-blend-multiply"
+        />
         <div className="border-b border-black bg-slate-50 print:bg-transparent px-2 py-1 text-center text-[8px] font-bold uppercase">
           ASSINATURA DOS PAIS OU RESPONSÁVEIS:
         </div>
