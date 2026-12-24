@@ -269,7 +269,7 @@ export default function BoletimDocumento({
         <div className="flex w-full">
           <div className="border-r border-b border-black p-2 w-[40%]">
             <p className="font-bold text-[8px] text-slate-500 uppercase leading-none mb-1">Ensino / Modalidade</p>
-            <p className="font-bold text-[10px] leading-none">{alunoData.ensino_modalidade}</p>
+            <p className="font-bold text-[10px] leading-none">{ehAnosIniciais ? 'Ensino Fundamental Anos Iniciais (1º ao 5º ano)' : alunoData.ensino_modalidade}</p>
           </div>
           <div className="border-r border-b border-black p-2 w-[15%] text-center">
             <p className="font-bold text-[8px] text-slate-500 uppercase leading-none mb-1">Ano Letivo</p>
