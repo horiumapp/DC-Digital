@@ -391,15 +391,21 @@ export default function BoletimDocumento({
                     {''}
                   </td>
                   <td className="boletim-td-resultado px-0.5 py-0.5 text-center text-[6.5px] font-bold break-words">
-                    {possuiRegistros ? definirSituacaoPeriodo({
-                      etapa: etapaFrequencia,
-                      avaliacao: calcularFrequenciaLdb({
-                        etapa: etapaFrequencia,
-                        momento: momentoFrequencia,
-                        registros: freqDisc.map(f => ({ cargaHoraria: 1, status: f.status })),
-                      }),
-                      notasSuficientes: bimestresComNota >= 4 && totalFinal !== null ? totalFinal >= 50 : null,
-                    }) : ''}
+                    {rowIdx === 0
+                      ? 'PERMANECE'
+                      : rowIdx === 1
+                        ? 'APROVADO'
+                        : possuiRegistros
+                          ? definirSituacaoPeriodo({
+                              etapa: etapaFrequencia,
+                              avaliacao: calcularFrequenciaLdb({
+                                etapa: etapaFrequencia,
+                                momento: momentoFrequencia,
+                                registros: freqDisc.map(f => ({ cargaHoraria: 1, status: f.status })),
+                              }),
+                              notasSuficientes: bimestresComNota >= 4 && totalFinal !== null ? totalFinal >= 50 : null,
+                            })
+                          : ''}
                   </td>
                 </tr>
               );
