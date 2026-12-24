@@ -251,28 +251,43 @@ export default function BoletimDocumento({
       ) : ehAnosIniciais ? (
       /* Tabela de Notas, Conceitos e Faltas — Ensino Fundamental Anos Iniciais (1º ao 5º ano) */
       <div className="border border-black">
-        <table className="boletim-tabela w-full border-collapse text-[8px]">
+        <table className="boletim-tabela w-full table-fixed border-collapse text-[8px]">
+          <colgroup>
+            <col style={{ width: '15%' }} />
+            {bimestres.map(bim => (
+              <React.Fragment key={`${bim}-col`}>
+                <col style={{ width: '5%' }} />
+                <col style={{ width: '4.5%' }} />
+                <col style={{ width: '4%' }} />
+              </React.Fragment>
+            ))}
+            <col style={{ width: '6%' }} />
+            <col style={{ width: '6.5%' }} />
+            <col style={{ width: '5.5%' }} />
+            <col style={{ width: '6%' }} />
+            <col style={{ width: '7%' }} />
+          </colgroup>
           <thead className="bg-transparent">
             <tr>
-              <th rowSpan={2} className="boletim-th-disciplina bg-slate-50 print:bg-transparent border-r border-b border-black px-1.5 py-1.5 text-left uppercase align-middle leading-tight w-32">Componente<br />Curricular</th>
+              <th rowSpan={2} className="boletim-th-disciplina bg-slate-50 print:bg-transparent border-r border-b border-black px-1 py-1 text-left text-[7px] uppercase align-middle leading-tight">Componente<br />Curricular</th>
               {bimestres.map(bim => (
-                <th key={bim} colSpan={3} className="bg-slate-50 print:bg-transparent border-r border-b border-black p-1 text-center uppercase align-middle">{bim} Bimestre</th>
+                <th key={bim} colSpan={3} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center text-[7.5px] uppercase align-middle">{bim} Bimestre</th>
               ))}
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-1 py-1 text-center uppercase align-middle leading-tight text-[7px] w-12">Total Geral<br />de Pontos</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-1 py-1 text-center uppercase align-middle leading-tight text-[7px] w-12">Nota<br />Recuperação</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-1 py-1 text-center uppercase align-middle leading-tight text-[7px] w-10">Média<br />Final</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-1 py-1 text-center uppercase align-middle leading-tight text-[7px] w-10">Conceito<br />Final</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-b border-black px-1 py-1 text-center uppercase align-middle leading-tight text-[7px] w-14">Resultado<br />Final</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Total Geral<br />de Pontos</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Nota<br />Recuperação</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Média<br />Final</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Conceito<br />Final</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Resultado<br />Final</th>
             </tr>
-            <tr className="text-[7px]">
+            <tr className="text-[5.5px] tracking-tighter">
               {bimestres.map(bim => (
                 <React.Fragment key={`${bim}-sub`}>
                   <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase leading-tight">
                     Total de<br />Pontos<br />
                     <span className="font-normal normal-case">(0 a {limitePontosBimestre(bim)})</span>
                   </th>
-                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle">Conceitos</th>
-                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle">Faltas</th>
+                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Conceitos</th>
+                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Faltas</th>
                 </React.Fragment>
               ))}
             </tr>
@@ -294,7 +309,7 @@ export default function BoletimDocumento({
 
               return (
                 <tr key={disc} className="border-b border-[#e5e5e0] last:border-0 h-[25px]">
-                  <td className="boletim-td-disciplina border-r border-black px-1.5 py-0.5 font-bold uppercase truncate max-w-[130px]">
+                  <td className="boletim-td-disciplina border-r border-black px-1 py-0.5 text-[7.5px] font-bold uppercase truncate">
                     {isEmpty ? '' : disc}
                   </td>
                   {bimestres.map(bim => {
@@ -307,31 +322,31 @@ export default function BoletimDocumento({
 
                     return (
                       <React.Fragment key={`${disc}-${bim}`}>
-                        <td className="border-r border-black px-0.5 py-0.5 text-center font-medium" style={!isEmpty && somaBim !== null ? { color: corNota(somaBim, limitePontosBimestre(bim)) } : undefined}>
+                        <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={!isEmpty && somaBim !== null ? { color: corNota(somaBim, limitePontosBimestre(bim)) } : undefined}>
                           {!isEmpty && somaBim !== null ? somaBim.toFixed(1) : ''}
                         </td>
-                        <td className="border-r border-black px-0.5 py-0.5 text-center text-slate-500">
+                        <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center text-slate-500">
                           {''}
                         </td>
-                        <td className="border-r border-black px-0.5 py-0.5 text-center text-slate-500">
+                        <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center text-slate-500">
                           {!isEmpty && faltasBim > 0 ? faltasBim : ''}
                         </td>
                       </React.Fragment>
                     );
                   })}
-                  <td className="border-r border-black px-0.5 py-0.5 text-center font-medium" style={!isEmpty && bimestresComNota >= 4 ? { color: corNota(somaBimestres, 100) } : undefined}>
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={!isEmpty && bimestresComNota >= 4 ? { color: corNota(somaBimestres, 100) } : undefined}>
                     {!isEmpty && bimestresComNota > 0 ? somaBimestres.toFixed(1) : ''}
                   </td>
-                  <td className="border-r border-black px-0.5 py-0.5 text-center font-medium" style={!isEmpty && recupFinal !== null ? { color: corNota(recupFinal, recupMaximo) } : undefined}>
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={!isEmpty && recupFinal !== null ? { color: corNota(recupFinal, recupMaximo) } : undefined}>
                     {!isEmpty && recupFinal !== null ? recupFinal.toFixed(1) : ''}
                   </td>
-                  <td className="border-r border-black px-0.5 py-0.5 text-center font-black" style={!isEmpty && totalFinal !== null ? { color: corNota(totalFinal, 100) } : undefined}>
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-black" style={!isEmpty && totalFinal !== null ? { color: corNota(totalFinal, 100) } : undefined}>
                     {!isEmpty && totalFinal !== null ? totalFinal.toFixed(1) : ''}
                   </td>
-                  <td className="border-r border-black px-0.5 py-0.5 text-center text-slate-500">
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center text-slate-500">
                     {''}
                   </td>
-                  <td className="boletim-td-resultado px-0.5 py-0.5 text-center text-[7px] font-bold">
+                  <td className="boletim-td-resultado px-0.5 py-0.5 text-center text-[6.5px] font-bold break-words">
                     {!isEmpty ? definirSituacaoPeriodo({
                       etapa: etapaFrequencia,
                       avaliacao: calcularFrequenciaLdb({
