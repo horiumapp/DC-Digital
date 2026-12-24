@@ -150,7 +150,7 @@ export default function BoletimDocumento({
       } ${className}`}
     >
       {/* Header Documento Oficial */}
-      <div className="border-b-2 border-black pb-4 mb-6">
+      <div className={`border-b-2 border-black ${ehAnosIniciais ? 'pb-2 mb-3' : 'pb-4 mb-6'}`}>
         <div className="flex items-center justify-between gap-4">
           {/* Lado Esquerdo: Escola do aluno */}
           <div className="flex items-center gap-4 min-w-0">
@@ -195,14 +195,14 @@ export default function BoletimDocumento({
         </div>
       </div>
 
-      <div className="text-center border-y border-black py-2 mb-6 bg-slate-50 print:bg-transparent">
+      <div className={`text-center border-y border-black py-2 ${ehAnosIniciais ? 'mb-3' : 'mb-6'} bg-slate-50 print:bg-transparent`}>
         <h1 className="text-sm font-black uppercase tracking-[0.2em]">
           {modoParecerDescritivo ? 'Relatório de Acompanhamento / Parecer Descritivo' : 'Boletim Individual'}
         </h1>
       </div>
 
       {/* Informações Aluno - Layout Totalmente Padronizado */}
-      <div className="border-t border-l border-black mb-6">
+      <div className={`border-t border-l border-black ${ehAnosIniciais ? 'mb-3' : 'mb-6'}`}>
         {/* Linha 1 */}
         <div className="flex w-full">
           <div className="border-r border-b border-black p-2 w-[20%]">
