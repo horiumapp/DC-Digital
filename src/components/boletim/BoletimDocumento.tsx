@@ -253,19 +253,19 @@ export default function BoletimDocumento({
       <div className="border border-black">
         <table className="boletim-tabela boletim-tabela-iniciais w-full table-fixed border-collapse">
           <colgroup>
-            <col style={{ width: '18.4%' }} />
+            <col style={{ width: '16.5%' }} />
             {bimestres.map(bim => (
               <React.Fragment key={`${bim}-col`}>
                 <col style={{ width: '5.8%' }} />
-                <col style={{ width: '3.2%' }} />
-                <col style={{ width: '3.2%' }} />
+                <col style={{ width: '3.6%' }} />
+                <col style={{ width: '3.5%' }} />
               </React.Fragment>
             ))}
             <col style={{ width: '4.6%' }} />
             <col style={{ width: '4.6%' }} />
             <col style={{ width: '4.2%' }} />
-            <col style={{ width: '4.2%' }} />
-            <col style={{ width: '15.2%' }} />
+            <col style={{ width: '5.0%' }} />
+            <col style={{ width: '13.5%' }} />
           </colgroup>
           <thead className="bg-transparent">
             <tr>
