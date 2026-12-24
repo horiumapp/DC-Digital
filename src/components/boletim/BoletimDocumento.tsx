@@ -253,7 +253,7 @@ export default function BoletimDocumento({
       <div className="border border-black">
         <table className="boletim-tabela boletim-tabela-iniciais w-full table-fixed border-collapse">
           <colgroup>
-            <col style={{ width: '17%' }} />
+            <col style={{ width: '18.4%' }} />
             {bimestres.map(bim => (
               <React.Fragment key={`${bim}-col`}>
                 <col style={{ width: '5.8%' }} />
@@ -261,11 +261,11 @@ export default function BoletimDocumento({
                 <col style={{ width: '3.2%' }} />
               </React.Fragment>
             ))}
-            <col style={{ width: '7%' }} />
+            <col style={{ width: '4.6%' }} />
             <col style={{ width: '4.6%' }} />
             <col style={{ width: '4.2%' }} />
             <col style={{ width: '4.2%' }} />
-            <col style={{ width: '14.2%' }} />
+            <col style={{ width: '15.2%' }} />
           </colgroup>
           <thead className="bg-transparent">
             <tr>
@@ -273,7 +273,11 @@ export default function BoletimDocumento({
               {bimestres.map(bim => (
                 <th key={bim} colSpan={3} className="boletim-th-bimestre bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle">{bim} Bimestre</th>
               ))}
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Total Geral<br />de Pontos</th>
+              <th rowSpan={2} className="boletim-th-vertical-rowspan bg-slate-50 print:bg-transparent border-r border-b border-black uppercase">
+                <div className="boletim-th-vertical-wrap-tall">
+                  <span className="boletim-texto-vertical-multi">Total Geral<br />de Pontos</span>
+                </div>
+              </th>
               <th rowSpan={2} className="boletim-th-vertical-rowspan bg-slate-50 print:bg-transparent border-r border-b border-black uppercase">
                 <div className="boletim-th-vertical-wrap-tall">
                   <span className="boletim-texto-vertical-multi">Nota<br />Recuperação</span>
