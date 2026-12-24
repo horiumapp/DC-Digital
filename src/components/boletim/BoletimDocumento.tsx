@@ -251,43 +251,51 @@ export default function BoletimDocumento({
       ) : ehAnosIniciais ? (
       /* Tabela de Notas, Conceitos e Faltas — Ensino Fundamental Anos Iniciais (1º ao 5º ano) */
       <div className="border border-black">
-        <table className="boletim-tabela w-full table-fixed border-collapse text-[8px]">
+        <table className="boletim-tabela boletim-tabela-iniciais w-full table-fixed border-collapse">
           <colgroup>
             <col style={{ width: '15%' }} />
             {bimestres.map(bim => (
               <React.Fragment key={`${bim}-col`}>
-                <col style={{ width: '5%' }} />
-                <col style={{ width: '4.5%' }} />
-                <col style={{ width: '4%' }} />
+                <col style={{ width: '5.8%' }} />
+                <col style={{ width: '3.2%' }} />
+                <col style={{ width: '3.2%' }} />
               </React.Fragment>
             ))}
-            <col style={{ width: '6%' }} />
-            <col style={{ width: '6.5%' }} />
-            <col style={{ width: '5.5%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '8.2%' }} />
             <col style={{ width: '6%' }} />
             <col style={{ width: '7%' }} />
+            <col style={{ width: '8%' }} />
           </colgroup>
           <thead className="bg-transparent">
             <tr>
-              <th rowSpan={2} className="boletim-th-disciplina bg-slate-50 print:bg-transparent border-r border-b border-black px-1 py-1 text-left text-[7px] uppercase align-middle leading-tight">Componente<br />Curricular</th>
+              <th rowSpan={2} className="boletim-th-disciplina bg-slate-50 print:bg-transparent border-r border-b border-black px-1 py-1 text-left uppercase align-middle leading-tight">Componente<br />Curricular</th>
               {bimestres.map(bim => (
-                <th key={bim} colSpan={3} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center text-[7.5px] uppercase align-middle">{bim} Bimestre</th>
+                <th key={bim} colSpan={3} className="boletim-th-bimestre bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle">{bim} Bimestre</th>
               ))}
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Total Geral<br />de Pontos</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Nota<br />Recuperação</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Média<br />Final</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Conceito<br />Final</th>
-              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight text-[5.5px] tracking-tighter break-words">Resultado<br />Final</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Total Geral<br />de Pontos</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Nota<br />Recuperação</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Média<br />Final</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Conceito<br />Final</th>
+              <th rowSpan={2} className="bg-slate-50 print:bg-transparent border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Resultado<br />Final</th>
             </tr>
-            <tr className="text-[5.5px] tracking-tighter">
+            <tr>
               {bimestres.map(bim => (
                 <React.Fragment key={`${bim}-sub`}>
                   <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase leading-tight">
                     Total de<br />Pontos<br />
                     <span className="font-normal normal-case">(0 a {limitePontosBimestre(bim)})</span>
                   </th>
-                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Conceitos</th>
-                  <th className="boletim-th-sm bg-slate-50/50 print:bg-transparent border-r border-b border-black px-0.5 py-1 text-center uppercase align-middle leading-tight">Faltas</th>
+                  <th className="boletim-th-vertical bg-slate-50/50 print:bg-transparent border-r border-b border-black uppercase">
+                    <div className="boletim-th-vertical-wrap">
+                      <span className="boletim-texto-vertical">Conceitos</span>
+                    </div>
+                  </th>
+                  <th className="boletim-th-vertical bg-slate-50/50 print:bg-transparent border-r border-b border-black uppercase">
+                    <div className="boletim-th-vertical-wrap">
+                      <span className="boletim-texto-vertical">Faltas</span>
+                    </div>
+                  </th>
                 </React.Fragment>
               ))}
             </tr>

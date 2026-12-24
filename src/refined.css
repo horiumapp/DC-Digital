@@ -537,6 +537,66 @@
 .boletim-doc table.boletim-tabela tbody tr { border-color: #e5e5e0; }
 .boletim-doc table.boletim-tabela tbody tr:hover { background: transparent; }
 .boletim-doc table.boletim-tabela td.boletim-total-faltas-box { padding: 6px; border-color: #000; }
+
+/* Ajustes compactos e cabeçalhos verticais exclusivos do Fundamental Anos Iniciais */
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais {
+  table-layout: fixed;
+  font-size: 8px;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais th {
+  font-size: 6.5px;
+  padding: 2px 1.5px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais th.boletim-th-disciplina {
+  font-size: 7.5px;
+  padding: 4px;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais th.boletim-th-bimestre {
+  font-size: 7.5px;
+  padding: 3px 2px;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais th.boletim-th-sm {
+  font-size: 6px;
+  padding: 2px 1px;
+  line-height: 1.1;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais th.boletim-th-vertical {
+  padding: 2px 0;
+  height: 48px;
+  vertical-align: middle;
+  text-align: center;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais .boletim-th-vertical-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  overflow: visible;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais .boletim-texto-vertical {
+  display: inline-block;
+  transform: rotate(-90deg);
+  transform-origin: center center;
+  white-space: nowrap;
+  font-size: 6.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais td {
+  padding: 2px 2px;
+  font-size: 8px;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais td.boletim-td-disciplina {
+  padding: 2px 4px;
+  font-size: 7.5px;
+}
+.boletim-doc table.boletim-tabela.boletim-tabela-iniciais td.boletim-td-resultado {
+  font-size: 6.5px;
+}
 .boletim-doc .aluno-doc-assinaturas { margin-top: 28px; }
 .boletim-doc .aluno-doc-assinaturas-linhas { margin-top: 24px; }
 
