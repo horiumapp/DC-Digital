@@ -13,7 +13,7 @@ function generateCaptchaCode(): string {
 
 export function useCaptcha() {
   const [generatedCaptcha, setGeneratedCaptcha] = useState<string>(generateCaptchaCode);
-  const [captchaInput, setCaptchaInput] = useState('');
+  const [captchaInput, setCaptchaInputState] = useState('');
   const [captchaError, setCaptchaError] = useState(false);
   const codeRef = useRef<string>('');
 
@@ -21,11 +21,15 @@ export function useCaptcha() {
     codeRef.current = generatedCaptcha;
   }, [generatedCaptcha]);
 
+  const setCaptchaInput = useCallback((value: string) => {
+    setCaptchaInputState(value.replace(/\D/g, '').slice(0, 4));
+  }, []);
+
   const generateNewCaptcha = useCallback(() => {
     const newCode = generateCaptchaCode();
     codeRef.current = newCode;
     setGeneratedCaptcha(newCode);
-    setCaptchaInput('');
+    setCaptchaInputState('');
     setCaptchaError(false);
   }, []);
 

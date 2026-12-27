@@ -59,9 +59,12 @@ export default function Captcha({
         </label>
         <input
           type="text"
+          inputMode="numeric"
+          pattern="\d{4}"
+          maxLength={4}
           value={captchaInput}
-          onChange={(e) => setCaptchaInput(e.target.value)}
-          placeholder="Digite o código exibido acima"
+          onChange={(e) => setCaptchaInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+          placeholder="Digite os 4 números exibidos acima"
           className={`dd-input ${captchaError ? '!border-[var(--dd-status-pending)]' : ''}`}
         />
       </div>

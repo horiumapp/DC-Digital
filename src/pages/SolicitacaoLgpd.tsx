@@ -320,11 +320,13 @@ export default function SolicitacaoLgpd() {
                   </button>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    pattern="\d{4}"
                     required
                     placeholder="Digite os 4 números"
                     maxLength={4}
                     value={captcha.captchaInput}
-                    onChange={(e) => captcha.setCaptchaInput(e.target.value)}
+                    onChange={(e) => captcha.setCaptchaInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     className="dd-input flex-1"
                   />
                 </div>
