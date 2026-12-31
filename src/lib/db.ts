@@ -39,6 +39,7 @@ export interface LocalAnoLetivo {
   ano: string;
   status: 'ABERTO' | 'EM_ENCERRAMENTO' | 'ENCERRADO';
   encerrado_em?: string | null;
+  perfis_edicao_liberada?: string[];
   updatedAt?: string;
 }
 

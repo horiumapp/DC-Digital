@@ -68,16 +68,39 @@ export function sugerirProximaTurma(nomeTurma: string): { nomeDestino: string; c
   return { nomeDestino: `${num + 1}${suf} ${label}${resto}`, concluinte: false };
 }
 
+export const PERFIS_EDICAO_ANO_ENCERRADO = [
+  'GESTOR_SEMEC',
+  'GESTOR',
+  'SECRETARIO',
+  'PROFESSOR',
+] as const;
+
+export type PerfilEdicaoAnoEncerrado = (typeof PERFIS_EDICAO_ANO_ENCERRADO)[number];
+
+export function usuarioPodeEditarAnoEncerrado(
+  role?: string | null,
+  perfisLiberados?: string[] | null,
+): boolean {
+  const normalizado = String(role || '').trim().toUpperCase();
+  if (!normalizado) return false;
+  if (normalizado === 'ADMIN') return true;
+  if (!Array.isArray(perfisLiberados) || perfisLiberados.length === 0) return false;
+  return perfisLiberados.some((p) => String(p).trim().toUpperCase() === normalizado);
+}
+
 export async function sincronizarAnosLetivos(): Promise<LocalAnoLetivo[]> {
   if (typeof navigator !== 'undefined' && navigator.onLine) {
     try {
       const { data, error } = await supabase
         .from('anos_letivos')
-        .select('ano, status, encerrado_em')
+        .select('ano, status, encerrado_em, perfis_edicao_liberada')
         .order('ano', { ascending: false });
       if (!error && Array.isArray(data) && data.length > 0) {
         const nowIso = new Date().toISOString();
-        const rows = data as LocalAnoLetivo[];
+        const rows = (data as LocalAnoLetivo[]).map((r) => ({
+          ...r,
+          perfis_edicao_liberada: Array.isArray(r.perfis_edicao_liberada) ? r.perfis_edicao_liberada : [],
+        }));
         void db.anos_letivos.bulkPut(rows.map((r) => ({ ...r, updatedAt: nowIso }))).catch(() => {});
         return rows;
       }
@@ -93,25 +116,65 @@ export async function sincronizarAnosLetivos(): Promise<LocalAnoLetivo[]> {
   }
 }
 
-export async function turmaEstaEmAnoEncerrado(turmaId?: string | null, anoLetivo?: string | null): Promise<boolean> {
+export async function turmaEstaEmAnoEncerrado(
+  turmaId?: string | null,
+  anoLetivo?: string | null,
+  userRole?: string | null,
+): Promise<boolean> {
   try {
     if (anoLetivo) {
       const anoRow = await db.anos_letivos.get(String(anoLetivo));
-      if (anoRow?.status === 'ENCERRADO') return true;
+      if (anoRow?.status === 'ENCERRADO') {
+        if (userRole && usuarioPodeEditarAnoEncerrado(userRole, anoRow.perfis_edicao_liberada)) {
+          return false;
+        }
+        return true;
+      }
     }
     if (turmaId) {
       const tid = String(turmaId).split('||')[0];
       const localTurma = await db.turmas.get(tid);
-      if (localTurma?.ano_encerrado) return true;
       if (localTurma?.ano_letivo) {
         const anoRow = await db.anos_letivos.get(String(localTurma.ano_letivo));
-        if (anoRow?.status === 'ENCERRADO') return true;
+        if (anoRow?.status === 'ENCERRADO') {
+          if (userRole && usuarioPodeEditarAnoEncerrado(userRole, anoRow.perfis_edicao_liberada)) {
+            return false;
+          }
+          return true;
+        }
+      }
+      if (localTurma?.ano_encerrado) {
+        if (userRole && usuarioPodeEditarAnoEncerrado(userRole, [])) {
+          return false;
+        }
+        return true;
       }
     }
   } catch {
     return false;
   }
   return false;
+}
+
+export async function atualizarPermissaoEdicaoAnoEncerrado(
+  ano: string,
+  perfis: string[],
+): Promise<LocalAnoLetivo> {
+  const { data, error } = await supabase.rpc('atualizar_permissao_edicao_ano_encerrado', {
+    p_ano: ano,
+    p_perfis: perfis,
+  });
+  if (error) throw error;
+  const row = data as LocalAnoLetivo;
+  const normalizado: LocalAnoLetivo = {
+    ano: row.ano,
+    status: row.status,
+    encerrado_em: row.encerrado_em ?? null,
+    perfis_edicao_liberada: Array.isArray(row.perfis_edicao_liberada) ? row.perfis_edicao_liberada : [],
+    updatedAt: new Date().toISOString(),
+  };
+  await db.anos_letivos.put(normalizado).catch(() => {});
+  return normalizado;
 }
 
 export async function carregarDiagnosticoVirada(
