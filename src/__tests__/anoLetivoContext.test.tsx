@@ -4,12 +4,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { AnoLetivoProvider, useAnoLetivo, ANO_LETIVO_STORAGE_KEY } from '../contexts/AnoLetivoContext';
 import SchoolIdentity from '../components/common/SchoolIdentity';
+import { usuarioPodeEditarAnoEncerrado } from '../services/anoLetivoService';
 
 const mockSincronizarAnos = vi.fn();
 
-vi.mock('../services/anoLetivoService', () => ({
-  sincronizarAnosLetivos: () => mockSincronizarAnos(),
-}));
+vi.mock('../services/anoLetivoService', async () => {
+  const actual = await vi.importActual<typeof import('../services/anoLetivoService')>('../services/anoLetivoService');
+  return {
+    ...actual,
+    sincronizarAnosLetivos: () => mockSincronizarAnos(),
+  };
+});
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
@@ -24,12 +29,15 @@ vi.mock('../lib/supabase', () => ({
 }));
 
 function ConsumerTest() {
-  const { anosDisponiveis, anoSelecionado, anoAtivo, ehAnoEncerrado, selecionarAno } = useAnoLetivo();
+  const { anosDisponiveis, anoSelecionado, anoAtivo, ehAnoEncerrado, podeEditarAnoAtual, selecionarAno } = useAnoLetivo();
   return (
     <div>
       <span data-testid="ano-selecionado">{anoSelecionado}</span>
       <span data-testid="ano-ativo">{anoAtivo}</span>
       <span data-testid="eh-encerrado">{String(ehAnoEncerrado)}</span>
+      <span data-testid="pode-admin">{String(podeEditarAnoAtual('ADMIN'))}</span>
+      <span data-testid="pode-secretario">{String(podeEditarAnoAtual('SECRETARIO'))}</span>
+      <span data-testid="pode-professor">{String(podeEditarAnoAtual('PROFESSOR'))}</span>
       <span data-testid="total-anos">{anosDisponiveis.length}</span>
       <button type="button" onClick={() => selecionarAno('2026')}>
         Ir para 2026
@@ -45,8 +53,8 @@ describe('AnoLetivoContext e Seletor Global de Ano Letivo', () => {
   beforeEach(() => {
     sessionStorage.clear();
     mockSincronizarAnos.mockResolvedValue([
-      { ano: '2027', status: 'ABERTO', encerrado_em: null },
-      { ano: '2026', status: 'ENCERRADO', encerrado_em: '2026-12-31T23:59:59Z' },
+      { ano: '2027', status: 'ABERTO', encerrado_em: null, perfis_edicao_liberada: [] },
+      { ano: '2026', status: 'ENCERRADO', encerrado_em: '2026-12-31T23:59:59Z', perfis_edicao_liberada: ['SECRETARIO'] },
     ]);
   });
 
@@ -74,7 +82,17 @@ describe('AnoLetivoContext e Seletor Global de Ano Letivo', () => {
 
     expect(screen.getByTestId('ano-selecionado').textContent).toBe('2026');
     expect(screen.getByTestId('eh-encerrado').textContent).toBe('true');
+    expect(screen.getByTestId('pode-admin').textContent).toBe('true');
+    expect(screen.getByTestId('pode-secretario').textContent).toBe('true');
+    expect(screen.getByTestId('pode-professor').textContent).toBe('false');
     expect(sessionStorage.getItem(ANO_LETIVO_STORAGE_KEY)).toBe('2026');
+  });
+
+  it('usuarioPodeEditarAnoEncerrado sempre libera ADMIN e respeita perfis habilitados', () => {
+    expect(usuarioPodeEditarAnoEncerrado('ADMIN', [])).toBe(true);
+    expect(usuarioPodeEditarAnoEncerrado('SECRETARIO', ['SECRETARIO', 'GESTOR'])).toBe(true);
+    expect(usuarioPodeEditarAnoEncerrado('PROFESSOR', ['SECRETARIO', 'GESTOR'])).toBe(false);
+    expect(usuarioPodeEditarAnoEncerrado(null, ['ADMIN'])).toBe(false);
   });
 
   it('SchoolIdentity renderiza seletor de ano letivo e dispara onChangeYear', () => {
