@@ -65,8 +65,18 @@ export default function Layout() {
   const location = useLocation();
   const { user, logout } = useAuth();
   const { turmaAtiva, horarioTurma, verificarPeriodoFechado } = useTurma();
-  const { anosDisponiveis, anoSelecionado, anoSelecionadoNum, anoAtivo, ehAnoEncerrado, selecionarAno } = useAnoLetivo();
-  const podeTrocarAno = Boolean(user && user.role !== 'PROFESSOR');
+  const { anosDisponiveis, anoSelecionado, anoSelecionadoNum, anoAtivo, ehAnoEncerrado, podeEditarAnoAtual, selecionarAno } = useAnoLetivo();
+  const professorTemAnoEncerradoLiberado = Boolean(
+    user?.role === 'PROFESSOR' &&
+      anosDisponiveis.some(
+        (a) =>
+          a.status === 'ENCERRADO' &&
+          Array.isArray(a.perfis_edicao_liberada) &&
+          a.perfis_edicao_liberada.includes('PROFESSOR'),
+      ),
+  );
+  const podeTrocarAno = Boolean(user && (user.role !== 'PROFESSOR' || professorTemAnoEncerradoLiberado));
+  const podeEditarAnoEncerrado = podeEditarAnoAtual(user?.role);
 
   useEffect(() => {
     if (user && !podeTrocarAno && anoSelecionado !== anoAtivo) {
@@ -550,18 +560,39 @@ export default function Layout() {
         )}
 
         {ehAnoEncerrado && (
-          <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200" role="status">
+          <div
+            className={`mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-medium ${
+              podeEditarAnoEncerrado
+                ? 'border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-700/60 dark:bg-blue-950/40 dark:text-blue-200'
+                : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200'
+            }`}
+            role="status"
+          >
             <div className="flex items-center gap-2">
-              <Lock size={15} className="shrink-0 text-amber-700 dark:text-amber-400" />
+              {podeEditarAnoEncerrado ? (
+                <Shield size={15} className="shrink-0 text-blue-700 dark:text-blue-400" />
+              ) : (
+                <Lock size={15} className="shrink-0 text-amber-700 dark:text-amber-400" />
+              )}
               <span>
-                <strong>Modo Somente Leitura</strong> — Ano Letivo {anoSelecionado} (Encerrado). Consultas e impressões liberadas; edições bloqueadas.
+                {podeEditarAnoEncerrado ? (
+                  <>
+                    <strong>Edição Liberada</strong> — Ano Letivo {anoSelecionado} (Encerrado). Seu perfil está autorizado a editar registros deste ano.
+                  </>
+                ) : (
+                  <>
+                    <strong>Modo Somente Leitura</strong> — Ano Letivo {anoSelecionado} (Encerrado). Consultas e impressões liberadas; edições bloqueadas.
+                  </>
+                )}
               </span>
             </div>
             {anoAtivo !== anoSelecionado && (
               <button
                 type="button"
                 onClick={() => selecionarAno(anoAtivo)}
-                className="rounded-lg bg-amber-700 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800 transition-colors"
+                className={`rounded-lg px-3 py-1 text-xs font-semibold text-white transition-colors ${
+                  podeEditarAnoEncerrado ? 'bg-blue-700 hover:bg-blue-800' : 'bg-amber-700 hover:bg-amber-800'
+                }`}
               >
                 Voltar para {anoAtivo}
               </button>

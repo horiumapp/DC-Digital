@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { APP_CONFIG } from '../config/appConfig';
 import type { LocalAnoLetivo } from '../lib/db';
-import { sincronizarAnosLetivos } from '../services/anoLetivoService';
+import { sincronizarAnosLetivos, usuarioPodeEditarAnoEncerrado } from '../services/anoLetivoService';
 
 export const ANO_LETIVO_STORAGE_KEY = 'dc_ano_letivo_selecionado';
 
@@ -25,6 +25,8 @@ export interface AnoLetivoContextValue {
   anoSelecionadoNum: number;
   anoAtivo: string;
   ehAnoEncerrado: boolean;
+  perfisEdicaoLiberada: string[];
+  podeEditarAnoAtual: (role?: string | null) => boolean;
   selecionarAno: (ano: string) => void;
   recarregarAnos: () => Promise<void>;
 }
@@ -32,11 +34,13 @@ export interface AnoLetivoContextValue {
 const DEFAULT_ANO = String(APP_CONFIG.YEAR);
 
 const defaultContextValue: AnoLetivoContextValue = {
-  anosDisponiveis: [{ ano: DEFAULT_ANO, status: 'ABERTO', encerrado_em: null }],
+  anosDisponiveis: [{ ano: DEFAULT_ANO, status: 'ABERTO', encerrado_em: null, perfis_edicao_liberada: [] }],
   anoSelecionado: DEFAULT_ANO,
   anoSelecionadoNum: APP_CONFIG.YEAR,
   anoAtivo: DEFAULT_ANO,
   ehAnoEncerrado: false,
+  perfisEdicaoLiberada: [],
+  podeEditarAnoAtual: () => true,
   selecionarAno: () => {},
   recarregarAnos: async () => {},
 };
@@ -111,6 +115,11 @@ export function AnoLetivoProvider({ children }: { children: React.ReactNode }) {
     const anoAtivo = anosDisponiveis.find((a) => a.status === 'ABERTO')?.ano || DEFAULT_ANO;
     const registroAtual = anosDisponiveis.find((a) => a.ano === anoSelecionado);
     const ehAnoEncerrado = registroAtual?.status === 'ENCERRADO';
+    const perfisEdicaoLiberada = Array.isArray(registroAtual?.perfis_edicao_liberada)
+      ? registroAtual.perfis_edicao_liberada
+      : [];
+    const podeEditarAnoAtual = (role?: string | null) =>
+      !ehAnoEncerrado || usuarioPodeEditarAnoEncerrado(role, perfisEdicaoLiberada);
     const parsed = parseInt(anoSelecionado, 10);
     return {
       anosDisponiveis,
@@ -118,6 +127,8 @@ export function AnoLetivoProvider({ children }: { children: React.ReactNode }) {
       anoSelecionadoNum: Number.isFinite(parsed) ? parsed : APP_CONFIG.YEAR,
       anoAtivo,
       ehAnoEncerrado,
+      perfisEdicaoLiberada,
+      podeEditarAnoAtual,
       selecionarAno,
       recarregarAnos,
     };

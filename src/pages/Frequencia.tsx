@@ -2,6 +2,7 @@ import React, { Suspense, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, Lock } from 'lucide-react';
 import { useTurma } from '../contexts/TurmaContext';
+import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
 import { useAnoLetivo } from '../contexts/AnoLetivoContext';
 import { getDayOfWeek, formatarDataParaExibicao, getPeriodoInfoPorData } from '../utils/dateUtils';
@@ -34,6 +35,7 @@ function TabLoading() {
 }
 
 export default function Frequencia() {
+  const { user } = useAuth();
   const { turmaAtiva, horarioTurma, lancamentos, alunos, avaliacoes, verificarPeriodoFechado, loading } = useTurma();
   const { showWarning } = useToast();
   const navigate = useNavigate();
@@ -50,7 +52,7 @@ export default function Frequencia() {
   const [entradaErro, setEntradaErro] = useState<string | null>(null);
   
   const [feriadosVersao, setFeriadosVersao] = useState(0);
-  const { anoSelecionadoNum, ehAnoEncerrado } = useAnoLetivo();
+  const { anoSelecionadoNum, ehAnoEncerrado, podeEditarAnoAtual } = useAnoLetivo();
   const [anoEncerrado, setAnoEncerrado] = useState(false);
   React.useEffect(() => {
     carregarFeriados(anoSelecionadoNum).finally(() => setFeriadosVersao(valor => valor + 1));
@@ -58,12 +60,12 @@ export default function Frequencia() {
   React.useEffect(() => {
     let ativo = true;
     if (turmaAtiva?.id) {
-      turmaEstaEmAnoEncerrado(String(turmaAtiva.id)).then((closed) => {
+      turmaEstaEmAnoEncerrado(String(turmaAtiva.id), null, user?.role).then((closed) => {
         if (ativo) setAnoEncerrado(closed);
       });
     }
     return () => { ativo = false; };
-  }, [turmaAtiva?.id]);
+  }, [turmaAtiva?.id, user?.role]);
 
   // Sem ?date= na URL: abre a última aula do bimestre aberto (não o 1º bimestre fixo).
   React.useEffect(() => {
@@ -111,7 +113,8 @@ export default function Frequencia() {
     void feriadosVersao;
     return nomeFeriado(selectedDate);
   }, [selectedDate, feriadosVersao]);
-  const anoEncerradoEfetivo = ehAnoEncerrado || anoEncerrado;
+  const podeEditarEncerrado = podeEditarAnoAtual(user?.role);
+  const anoEncerradoEfetivo = (ehAnoEncerrado && !podeEditarEncerrado) || anoEncerrado;
   const somenteLeitura = isPeriodoFechado || Boolean(feriadoNome) || anoEncerradoEfetivo;
   
   // Obter tempos válidos para o dia selecionado
@@ -291,6 +294,12 @@ export default function Frequencia() {
             <Lock size={14} className="shrink-0" />
             Ano letivo encerrado — modo somente leitura.
           </span>
+        </AlertBanner>
+      )}
+
+      {!anoEncerradoEfetivo && ehAnoEncerrado && podeEditarEncerrado && (
+        <AlertBanner tone="info" title="Ano encerrado com edição liberada:">
+          Seu perfil possui permissão para editar registros deste ano letivo encerrado.
         </AlertBanner>
       )}
 

@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, CheckCircle2, Copy, Lock, RefreshCw, School, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Copy, Lock, RefreshCw, School, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAnoLetivo } from '../../contexts/AnoLetivoContext';
 import { APP_CONFIG } from '../../config/appConfig';
 import { fetchEscolasAtivasRelatorio } from '../../services/turmaService';
 import {
+  PERFIS_EDICAO_ANO_ENCERRADO,
+  atualizarPermissaoEdicaoAnoEncerrado,
   carregarDiagnosticoVirada,
   executarViradaAnoLetivo,
   sugerirProximaTurma,
@@ -29,8 +31,25 @@ interface MapeamentoTurmaState {
 
 export default function ViradaAnoLetivo() {
   const { user } = useAuth();
-  const { recarregarAnos } = useAnoLetivo();
+  const { anosDisponiveis, recarregarAnos } = useAnoLetivo();
   const { showError, showSuccess, showWarning } = useToast();
+
+  const isAdmin = user?.role === 'ADMIN';
+  const [perfisPorAno, setPerfisPorAno] = useState<Record<string, string[]>>({});
+  const [salvandoPermissaoAno, setSalvandoPermissaoAno] = useState<string | null>(null);
+
+  const anosEncerrados = useMemo(
+    () => anosDisponiveis.filter((a) => a.status === 'ENCERRADO'),
+    [anosDisponiveis],
+  );
+
+  useEffect(() => {
+    const mapa: Record<string, string[]> = {};
+    anosEncerrados.forEach((a) => {
+      mapa[a.ano] = Array.isArray(a.perfis_edicao_liberada) ? [...a.perfis_edicao_liberada] : [];
+    });
+    setPerfisPorAno(mapa);
+  }, [anosEncerrados]);
 
   const [etapa, setEtapa] = useState<1 | 2 | 3 | 4>(1);
   const [anoOrigem, setAnoOrigem] = useState(String(APP_CONFIG.YEAR));
@@ -541,7 +560,7 @@ export default function ViradaAnoLetivo() {
               <AlertBanner tone="warning" title="Modo somente leitura:">
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="h-4 w-4 shrink-0" />
-                  Ao concluir a virada, o ano letivo <strong>{anoOrigem}</strong> será encerrado e ficará estritamente em modo somente leitura para toda a rede.
+                  Ao concluir a virada, o ano letivo <strong>{anoOrigem}</strong> será encerrado e ficará em modo somente leitura para a rede. O <strong>Administrador</strong> continua podendo editar e pode habilitar ou revogar a edição para outros perfis abaixo a qualquer momento.
                 </span>
               </AlertBanner>
 
@@ -608,6 +627,115 @@ export default function ViradaAnoLetivo() {
           )}
         </>
       )}
+
+      <div className="dd-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--dd-border)] pb-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-[var(--dd-primary)]" />
+            <div>
+              <h3 className="text-sm font-bold text-[var(--dd-ink)]">
+                Permissões de edição em anos encerrados
+              </h3>
+              <p className="text-xs text-[var(--dd-ink-muted)]">
+                O perfil <strong>Administrador</strong> sempre pode editar anos encerrados e pode liberar ou revogar o acesso de edição para outros perfis.
+              </p>
+            </div>
+          </div>
+          {!isAdmin && (
+            <StatusBadge tone="neutral">Somente Administrador pode alterar</StatusBadge>
+          )}
+        </div>
+
+        {anosEncerrados.length === 0 ? (
+          <p className="text-xs text-[var(--dd-ink-muted)]">
+            Nenhum ano letivo encerrado no momento. Assim que um ano for encerrado, você poderá habilitar ou revogar aqui quais perfis terão permissão para editá-lo.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {anosEncerrados.map((anoItem) => {
+              const selecionados = perfisPorAno[anoItem.ano] || [];
+              const labelsPerfil: Record<(typeof PERFIS_EDICAO_ANO_ENCERRADO)[number], string> = {
+                GESTOR_SEMEC: 'Gestor SEMEC',
+                GESTOR: 'Diretor / Gestor Escolar',
+                SECRETARIO: 'Secretário Escolar',
+                PROFESSOR: 'Professor',
+              };
+              const salvando = salvandoPermissaoAno === anoItem.ano;
+
+              return (
+                <div
+                  key={anoItem.ano}
+                  className="rounded-xl border border-[var(--dd-border)] p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold dd-tabular text-[var(--dd-ink)]">
+                        Ano Letivo {anoItem.ano}
+                      </span>
+                      <StatusBadge tone="warning">Encerrado</StatusBadge>
+                    </div>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        disabled={salvando}
+                        onClick={async () => {
+                          setSalvandoPermissaoAno(anoItem.ano);
+                          try {
+                            await atualizarPermissaoEdicaoAnoEncerrado(anoItem.ano, selecionados);
+                            await recarregarAnos();
+                            showSuccess(`Permissões de edição do ano ${anoItem.ano} atualizadas!`);
+                          } catch (err) {
+                            console.error('Erro ao salvar permissões do ano encerrado:', err);
+                            showError('Não foi possível salvar as permissões de edição.');
+                          } finally {
+                            setSalvandoPermissaoAno(null);
+                          }
+                        }}
+                        className="dd-btn-primary h-8 px-3 text-xs disabled:opacity-50"
+                      >
+                        {salvando ? 'Salvando...' : 'Salvar permissões'}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    {PERFIS_EDICAO_ANO_ENCERRADO.map((perfil) => {
+                      const checked = selecionados.includes(perfil);
+                      return (
+                        <label
+                          key={perfil}
+                          className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${
+                            checked
+                              ? 'border-[var(--dd-primary)]/40 bg-[var(--dd-primary)]/5 text-[var(--dd-ink)]'
+                              : 'border-[var(--dd-border)] text-[var(--dd-ink-muted)]'
+                          } ${isAdmin ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'}`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={!isAdmin || salvando}
+                            checked={checked}
+                            onChange={(e) => {
+                              const marcado = e.target.checked;
+                              setPerfisPorAno((prev) => {
+                                const atuais = prev[anoItem.ano] || [];
+                                const proximos = marcado
+                                  ? Array.from(new Set([...atuais, perfil]))
+                                  : atuais.filter((p) => p !== perfil);
+                                return { ...prev, [anoItem.ano]: proximos };
+                              });
+                            }}
+                          />
+                          <span>{labelsPerfil[perfil]}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <ConfirmActionModal
         isOpen={confirmOpen}

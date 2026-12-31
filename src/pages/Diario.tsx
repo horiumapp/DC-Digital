@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { ArrowLeft, BookOpen, Folder, ChevronDown, ChevronUp, GraduationCap, Building2, Clock as ClockIcon, ArrowRight, Check, AlertTriangle, Circle, Calendar, Info } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTurma } from '../contexts/TurmaContext';
+import { useAuth } from '../contexts/AuthContext';
 import { useOffline } from '../contexts/OfflineContext';
 import { APP_CONFIG } from '../config/appConfig';
 import { useAnoLetivo } from '../contexts/AnoLetivoContext';
@@ -18,6 +19,7 @@ export default function Diario() {
   const [searchParams] = useSearchParams();
   const dateParam = searchParams.get('date');
 
+  const { user } = useAuth();
   const { turmaAtiva, lancamentos, avaliacoes, alunos, horarioTurma, fechamentos, verificarPeriodoFechado, loading } = useTurma();
   const { isOnline, connectionState, pendingCount } = useOffline();
   const { anoSelecionadoNum } = useAnoLetivo();
@@ -225,12 +227,12 @@ export default function Diario() {
   useEffect(() => {
     let ativo = true;
     if (turmaAtiva?.id) {
-      turmaEstaEmAnoEncerrado(String(turmaAtiva.id)).then((closed) => {
+      turmaEstaEmAnoEncerrado(String(turmaAtiva.id), null, user?.role).then((closed) => {
         if (ativo) setYearClosed(closed);
       });
     }
     return () => { ativo = false; };
-  }, [turmaAtiva?.id]);
+  }, [turmaAtiva?.id, user?.role]);
 
   const isAparataFechada = checarFechado(periodoSelecionadoId) || yearClosed;
   const horarioDoPeriodo = useMemo(
