@@ -11,7 +11,7 @@ const baseAlunoData = {
   escola_inep: '12345678',
   escola_diretor: 'FRANCISCO LOPES DE OLIVEIRA',
   escola_endereco: 'RUA IRMÃO JOSÉ MARTINEZ, SN',
-  turma_nome: '1º ANO A',
+  turma_nome: '6º ANO A',
   turma_turno: 'MANHÃ',
   turma_ano: '2026',
   matricula: '040.639.482-26',
@@ -20,7 +20,7 @@ const baseAlunoData = {
   endereco: 'Rua Central, 100',
   sexo: 'M',
   numero_aluno: 1,
-  ensino_modalidade: 'ENSINO FUNDAMENTAL I (EF1) 1º AO 5º ANO',
+  ensino_modalidade: 'ENSINO FUNDAMENTAL II (6º AO 9º ANO)',
 };
 
 describe('BoletimTab - Exibição de Secretário(a) e Diretor(a)', () => {
@@ -141,5 +141,36 @@ describe('BoletimTab - Exibição de Secretário(a) e Diretor(a)', () => {
 
     expect(screen.getAllByText('5.0').length).toBeGreaterThan(0);
     expect(screen.getAllByText('53.0').length).toBeGreaterThan(0);
+  });
+
+  it('nos Anos Iniciais exibe CÓDIGO INEP no cabeçalho, assinaturas no rodapé e calcula conceito AS/ANS', () => {
+    const alunoAnosIniciais = {
+      ...baseAlunoData,
+      turma_nome: '1º ANO A',
+      ensino_modalidade: 'ENSINO FUNDAMENTAL I (EF1) 1º AO 5º ANO',
+      escola_secretario: 'Vinicius',
+    };
+
+    render(
+      <BoletimTab
+        alunoData={alunoAnosIniciais}
+        notas={[
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 14.5, valor_maximo: 20, bimestre: '1º Bimestre', avaliacao_id: 1, parent_id: null },
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 10.0, valor_maximo: 20, bimestre: '2º Bimestre', avaliacao_id: 2, parent_id: null },
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 15.0, valor_maximo: 30, bimestre: '3º Bimestre', avaliacao_id: 3, parent_id: null },
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 8.5, valor_maximo: 30, bimestre: '4º Bimestre', avaliacao_id: 4, parent_id: null },
+          { disciplina: 'MATEMÁTICA', tipo: 'AV01', valor: 5.0, valor_maximo: 10, bimestre: 'Recuperação Final', avaliacao_id: 44, parent_id: null },
+        ]}
+        frequencias={[]}
+      />
+    );
+
+    expect(screen.getByText(/CÓDIGO INEP:/i)).toBeTruthy();
+    expect(screen.queryByText(/SECRETÁRIO\(A\):/i)).toBeNull();
+    expect(screen.getByText('SECRETÁRIO(A)')).toBeTruthy();
+    expect(screen.getByText('DIRETOR(A)')).toBeTruthy();
+    expect(screen.getAllByText('5.0').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('53.0').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('AS').length).toBeGreaterThan(0);
   });
 });

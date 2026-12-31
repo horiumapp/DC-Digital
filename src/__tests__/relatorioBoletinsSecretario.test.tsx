@@ -76,13 +76,14 @@ describe('BoletimDocumento e Impressão para Secretário Escolar', () => {
     expect(screen.queryByText('SEMED')).toBeNull();
     expect(screen.getByRole('img', { name: /Logo da E\.M\. FRANCISCA GOMES MENDES/i })).toBeTruthy();
 
-    // Equipe escolar
+    // Equipe escolar nas assinaturas e INEP no cabeçalho (Anos Iniciais)
+    expect(screen.getByText(/CÓDIGO INEP:/i)).toBeTruthy();
     expect(screen.getAllByText('FRANCISCO LOPES DE OLIVEIRA').length).toBeGreaterThan(0);
     expect(screen.getAllByText('MARIA DA SILVA SECRETARIA').length).toBeGreaterThan(0);
 
-    // Disciplinas
-    expect(screen.getByText('Matemática')).toBeTruthy();
-    expect(screen.getByText('Língua Portuguesa')).toBeTruthy();
+    // Disciplinas (componentes fixos dos Anos Iniciais)
+    expect(screen.getByText('MATEMÁTICA')).toBeTruthy();
+    expect(screen.getByText('LÍNGUA PORTUGUESA')).toBeTruthy();
   });
 
   it('deve aplicar a classe boletim-page quando pageBreak=true (impressão em lote)', () => {

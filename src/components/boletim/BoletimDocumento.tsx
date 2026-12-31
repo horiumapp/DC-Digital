@@ -93,52 +93,6 @@ const COMPONENTES_ANOS_INICIAIS: { label: string; aliases: string[] }[] = [
   { label: 'ENS. RELIGIOSO', aliases: ['ENS RELIGIOSO', 'ENSINO RELIGIOSO'] },
 ];
 
-const PREVIEW_FICTICIO_ANOS_INICIAIS = true;
-
-interface FicticioAnosIniciaisRow {
-  bimestres: Record<string, { nota: number; conceito: string; faltas: number }>;
-  totalGeral: number;
-  recup: number | null;
-  mediaFinal: number;
-  conceitoFinal: string;
-  resultado: string;
-}
-
-const DADOS_FICTICIOS_ANOS_INICIAIS: FicticioAnosIniciaisRow[] = [
-  {
-    bimestres: { '1º': { nota: 16.5, conceito: 'AS', faltas: 2 }, '2º': { nota: 17.0, conceito: 'AS', faltas: 1 }, '3º': { nota: 24.5, conceito: 'AS', faltas: 0 }, '4º': { nota: 25.0, conceito: 'AS', faltas: 2 } },
-    totalGeral: 83.0, recup: null, mediaFinal: 83.0, conceitoFinal: 'AS', resultado: 'APROVADO',
-  },
-  {
-    bimestres: { '1º': { nota: 8.5, conceito: 'ANS', faltas: 3 }, '2º': { nota: 9.0, conceito: 'ANS', faltas: 2 }, '3º': { nota: 12.0, conceito: 'ANS', faltas: 1 }, '4º': { nota: 14.5, conceito: 'ANS', faltas: 4 } },
-    totalGeral: 44.0, recup: 46.0, mediaFinal: 46.0, conceitoFinal: 'ANS', resultado: 'PERMANECE',
-  },
-  {
-    bimestres: { '1º': { nota: 14.0, conceito: 'AP', faltas: 1 }, '2º': { nota: 15.5, conceito: 'AS', faltas: 0 }, '3º': { nota: 22.0, conceito: 'AS', faltas: 2 }, '4º': { nota: 23.5, conceito: 'AS', faltas: 1 } },
-    totalGeral: 75.0, recup: null, mediaFinal: 75.0, conceitoFinal: 'AS', resultado: 'APROVADO',
-  },
-  {
-    bimestres: { '1º': { nota: 12.0, conceito: 'AP', faltas: 0 }, '2º': { nota: 11.5, conceito: 'AP', faltas: 1 }, '3º': { nota: 16.5, conceito: 'AP', faltas: 1 }, '4º': { nota: 19.0, conceito: 'AS', faltas: 3 } },
-    totalGeral: 59.0, recup: null, mediaFinal: 59.0, conceitoFinal: 'AP', resultado: 'APROVADO',
-  },
-  {
-    bimestres: { '1º': { nota: 9.5, conceito: 'ANS', faltas: 2 }, '2º': { nota: 10.5, conceito: 'AP', faltas: 0 }, '3º': { nota: 14.0, conceito: 'ANS', faltas: 1 }, '4º': { nota: 15.0, conceito: 'AP', faltas: 1 } },
-    totalGeral: 49.0, recup: 58.0, mediaFinal: 58.0, conceitoFinal: 'AP', resultado: 'APROVADO',
-  },
-  {
-    bimestres: { '1º': { nota: 18.0, conceito: 'AS', faltas: 0 }, '2º': { nota: 19.0, conceito: 'AS', faltas: 0 }, '3º': { nota: 27.0, conceito: 'AS', faltas: 1 }, '4º': { nota: 28.0, conceito: 'AS', faltas: 0 } },
-    totalGeral: 92.0, recup: null, mediaFinal: 92.0, conceitoFinal: 'AS', resultado: 'APROVADO',
-  },
-  {
-    bimestres: { '1º': { nota: 15.0, conceito: 'AS', faltas: 1 }, '2º': { nota: 16.0, conceito: 'AS', faltas: 0 }, '3º': { nota: 21.0, conceito: 'AS', faltas: 0 }, '4º': { nota: 22.5, conceito: 'AS', faltas: 1 } },
-    totalGeral: 74.5, recup: null, mediaFinal: 74.5, conceitoFinal: 'AS', resultado: 'APROVADO',
-  },
-  {
-    bimestres: { '1º': { nota: 17.5, conceito: 'AS', faltas: 0 }, '2º': { nota: 18.0, conceito: 'AS', faltas: 1 }, '3º': { nota: 26.0, conceito: 'AS', faltas: 0 }, '4º': { nota: 27.5, conceito: 'AS', faltas: 1 } },
-    totalGeral: 89.0, recup: null, mediaFinal: 89.0, conceitoFinal: 'AS', resultado: 'APROVADO',
-  },
-];
-
 const TURNO_ANOS_INICIAIS_MAP: Record<string, string> = {
   MANHA: 'MATUTINO',
   TARDE: 'VESPERTINO',
@@ -406,7 +360,7 @@ export default function BoletimDocumento({
             </tr>
           </thead>
           <tbody>
-            {COMPONENTES_ANOS_INICIAIS.map((comp, rowIdx) => {
+            {COMPONENTES_ANOS_INICIAIS.map((comp) => {
               const notasDisc = notas.filter(n => comp.aliases.includes(normalizarDisciplina(n.disciplina || '')));
               const freqDisc = frequencias.filter(f => comp.aliases.includes(normalizarDisciplina(f.disciplina || '')));
 
@@ -419,26 +373,21 @@ export default function BoletimDocumento({
                 totalFinal,
               } = calcularNotasDisciplinaBoletim(notasDisc);
 
-              const ficticio = PREVIEW_FICTICIO_ANOS_INICIAIS ? DADOS_FICTICIOS_ANOS_INICIAIS[rowIdx] : null;
               const possuiRegistros = notasDisc.length > 0 || freqDisc.length > 0;
-
-              const totalGeralExibir = ficticio ? ficticio.totalGeral : (bimestresComNota > 0 ? somaBimestres : null);
-              const recupExibir = ficticio ? ficticio.recup : recupFinal;
-              const mediaFinalExibir = ficticio ? ficticio.mediaFinal : totalFinal;
-              const conceitoFinalExibir = ficticio ? ficticio.conceitoFinal : '';
-              const resultadoExibir = ficticio
-                ? ficticio.resultado
-                : possuiRegistros
-                  ? definirSituacaoPeriodo({
+              const conceitoFinalExibir = bimestresComNota >= 4 && totalFinal !== null
+                ? (totalFinal >= 50 ? 'AS' : 'ANS')
+                : '';
+              const resultadoExibir = possuiRegistros
+                ? definirSituacaoPeriodo({
+                    etapa: etapaFrequencia,
+                    avaliacao: calcularFrequenciaLdb({
                       etapa: etapaFrequencia,
-                      avaliacao: calcularFrequenciaLdb({
-                        etapa: etapaFrequencia,
-                        momento: momentoFrequencia,
-                        registros: freqDisc.map(f => ({ cargaHoraria: 1, status: f.status })),
-                      }),
-                      notasSuficientes: bimestresComNota >= 4 && totalFinal !== null ? totalFinal >= 50 : null,
-                    })
-                  : '';
+                      momento: momentoFrequencia,
+                      registros: freqDisc.map(f => ({ cargaHoraria: 1, status: f.status })),
+                    }),
+                    notasSuficientes: bimestresComNota >= 4 && totalFinal !== null ? totalFinal >= 50 : null,
+                  })
+                : '';
 
               return (
                 <tr key={comp.label} className="border-b border-[#e5e5e0] last:border-0 h-[25px]">
@@ -446,15 +395,14 @@ export default function BoletimDocumento({
                     {comp.label}
                   </td>
                   {bimestres.map(bim => {
-                    const bimFicticio = ficticio?.bimestres[bim];
-                    const somaBim = bimFicticio ? bimFicticio.nota : (bimestresNotas[bim] ?? null);
-                    const conceitoBim = bimFicticio ? bimFicticio.conceito : '';
-                    const faltasBim = bimFicticio
-                      ? bimFicticio.faltas
-                      : freqDisc.filter(f =>
-                          faltaNaCarga(f.status) &&
-                          getBimestrePorData(f.data).startsWith(bim[0])
-                        ).length;
+                    const somaBim = bimestresNotas[bim] ?? null;
+                    const conceitoBim = somaBim !== null
+                      ? (somaBim >= limitePontosBimestre(bim) * 0.5 ? 'AS' : 'ANS')
+                      : '';
+                    const faltasBim = freqDisc.filter(f =>
+                      faltaNaCarga(f.status) &&
+                      getBimestrePorData(f.data).startsWith(bim[0])
+                    ).length;
 
                     return (
                       <React.Fragment key={`${comp.label}-${bim}`}>
@@ -470,14 +418,14 @@ export default function BoletimDocumento({
                       </React.Fragment>
                     );
                   })}
-                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={totalGeralExibir !== null && (ficticio || bimestresComNota >= 4) ? { color: corNota(totalGeralExibir, 100) } : undefined}>
-                    {totalGeralExibir !== null ? totalGeralExibir.toFixed(1) : ''}
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={bimestresComNota >= 4 ? { color: corNota(somaBimestres, 100) } : undefined}>
+                    {bimestresComNota > 0 ? somaBimestres.toFixed(1) : ''}
                   </td>
-                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={recupExibir !== null ? { color: corNota(recupExibir, ficticio ? 100 : recupMaximo) } : undefined}>
-                    {recupExibir !== null ? recupExibir.toFixed(1) : ''}
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-medium" style={recupFinal !== null ? { color: corNota(recupFinal, recupMaximo) } : undefined}>
+                    {recupFinal !== null ? recupFinal.toFixed(1) : ''}
                   </td>
-                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-black" style={mediaFinalExibir !== null ? { color: corNota(mediaFinalExibir, 100) } : undefined}>
-                    {mediaFinalExibir !== null ? mediaFinalExibir.toFixed(1) : ''}
+                  <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center font-black" style={totalFinal !== null ? { color: corNota(totalFinal, 100) } : undefined}>
+                    {totalFinal !== null ? totalFinal.toFixed(1) : ''}
                   </td>
                   <td className="border-r border-black px-0.5 py-0.5 text-[8px] text-center text-slate-600 font-medium">
                     {conceitoFinalExibir}
@@ -495,7 +443,7 @@ export default function BoletimDocumento({
                 colSpan={14}
                 className="bg-slate-50 print:bg-transparent border-t border-r border-black px-2 py-1.5 text-[8px] font-bold text-slate-700 align-middle"
               >
-                Situação Final:{PREVIEW_FICTICIO_ANOS_INICIAIS ? ' APROVADO' : ''}
+                Situação Final:
               </td>
               <td
                 colSpan={4}
@@ -503,7 +451,7 @@ export default function BoletimDocumento({
               >
                 <p className="text-[7px] font-bold uppercase leading-none mb-1 text-slate-500">Total de Faltas</p>
                 <p className="text-[11px] font-black leading-none text-right pr-2">
-                  {PREVIEW_FICTICIO_ANOS_INICIAIS ? 33 : frequencias.filter(f => faltaNaCarga(f.status)).length}
+                  {frequencias.filter(f => faltaNaCarga(f.status)).length}
                 </p>
               </td>
             </tr>

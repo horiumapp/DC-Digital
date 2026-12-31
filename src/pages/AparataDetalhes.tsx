@@ -478,7 +478,7 @@ export default function AparataDetalhes() {
                         <td className="cursor-pointer font-semibold text-[var(--dd-primary)] hover:underline">{aluno.nome}</td>
                         <td className="font-mono text-xs uppercase dd-tabular text-[var(--dd-ink-muted)]">{aluno.matricula}</td>
                         <td>
-                          <span className={`inline-block min-w-[42px] rounded-full px-2.5 py-0.5 text-center text-xs font-bold text-white dd-tabular ${classeElipseNota(parseFloat(aluno.somaParcial.replace(',', '.')), limitePontosBimestre(targetBimestreNum))}`}>
+                          <span className={`inline-block min-w-[42px] rounded-full px-2.5 py-0.5 text-center text-xs font-bold text-white dd-tabular ${classeElipseNota(parseFloat(aluno.somaParcial.replace(',', '.')), limitePontosBimestre(targetBimestreNum ?? 1))}`}>
                             {aluno.somaParcial}
                           </span>
                         </td>
@@ -788,7 +788,7 @@ export default function AparataDetalhes() {
             <tbody>
               {alunosDetalhados.map((aluno) => {
                 const pontos = parseFloat(aluno.somaParcial.replace(',', '.'));
-                const corSoma = corNota(pontos, limitePontosBimestre(targetBimestreNum));
+                const corSoma = corNota(pontos, limitePontosBimestre(targetBimestreNum ?? 1));
                 return (
                   <tr key={aluno.id}>
                     <td className="num">{String(aluno.n).padStart(2, '0')}</td>

@@ -31,6 +31,17 @@ const {
     syncQueue: [],
     cachedUsers: [],
     files: [],
+    pareceres_descritivos: [],
+    ofertas_escola: [],
+    regras_avaliacao: [],
+    calendarios_letivos: [],
+    calendario_periodos: [],
+    turma_series_anos: [],
+    etapas_ensino: [],
+    fases_ensino: [],
+    series_anos: [],
+    modalidades_ensino: [],
+    anos_letivos: [],
   };
   let autoId = 1;
 
@@ -214,6 +225,17 @@ const {
     syncQueue: createTableMock('syncQueue'),
     cachedUsers: createTableMock('cachedUsers'),
     files: createTableMock('files'),
+    pareceres_descritivos: createTableMock('pareceres_descritivos'),
+    ofertas_escola: createTableMock('ofertas_escola'),
+    regras_avaliacao: createTableMock('regras_avaliacao'),
+    calendarios_letivos: createTableMock('calendarios_letivos'),
+    calendario_periodos: createTableMock('calendario_periodos'),
+    turma_series_anos: createTableMock('turma_series_anos'),
+    etapas_ensino: createTableMock('etapas_ensino'),
+    fases_ensino: createTableMock('fases_ensino'),
+    series_anos: createTableMock('series_anos'),
+    modalidades_ensino: createTableMock('modalidades_ensino'),
+    anos_letivos: createTableMock('anos_letivos'),
     transaction: async (_mode: string, _tables: unknown, callback: () => Promise<unknown>) => {
       return await callback();
     },
@@ -239,6 +261,17 @@ const {
         syncQueue: [],
         cachedUsers: [],
         files: [],
+        pareceres_descritivos: [],
+        ofertas_escola: [],
+        regras_avaliacao: [],
+        calendarios_letivos: [],
+        calendario_periodos: [],
+        turma_series_anos: [],
+        etapas_ensino: [],
+        fases_ensino: [],
+        series_anos: [],
+        modalidades_ensino: [],
+        anos_letivos: [],
       };
       autoId = 1;
     },

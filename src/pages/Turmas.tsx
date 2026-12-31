@@ -192,7 +192,10 @@ export default function Turmas() {
                   .eq('turno', alocacaoAtiva.turno)
                   .order('nome');
                 if (error) throw error;
-                const list = (rows || []) as TurmaBD[];
+                const list: TurmaBD[] = (rows || []).map((r) => ({
+                  ...r,
+                  escolas: Array.isArray(r.escolas) ? (r.escolas[0] ?? { nome: '' }) : (r.escolas ?? { nome: '' }),
+                })) as unknown as TurmaBD[];
                 turmasEscolaTurnoCache.set(cacheKey, { ts: Date.now(), data: list });
                 return list;
               })().finally(() => {

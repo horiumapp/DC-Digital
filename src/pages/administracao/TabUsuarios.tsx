@@ -198,7 +198,7 @@ export default function TabUsuarios({ redeId }: { redeId?: string } = {}) {
   const confirmarRedefinicaoSenha = async () => {
     const alvo = usuarioParaRedefinir;
     if (!alvo?.email) return;
-    const novaSenha = gerarSenhaTemporaria(alvo.cargo === 'ALUNO' ? 12 : 10);
+    const novaSenha = gerarSenhaTemporaria();
     setRedefinindoId(alvo.id);
     try {
       const { data, error } = await supabase.functions.invoke('admin-create-user', {
