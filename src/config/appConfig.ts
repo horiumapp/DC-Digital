@@ -32,6 +32,7 @@ export const APP_CONFIG = {
     { id: '2. SEMESTRE', nome: '2º Semestre', label: '2. SEMESTRE', dataInicio: '2026-07-16', dataFim: '2026-12-14' },
     { id: 'ÚNICO', nome: 'Período Único', label: 'ÚNICO', dataInicio: '2026-02-05', dataFim: '2026-12-14' },
     { id: 'RECUPERAÇÃO', nome: 'Recuperação Final', label: 'RECUPERAÇÃO', dataInicio: '2026-12-15', dataFim: '2026-12-18' },
+    { id: 'FÉRIAS', nome: 'Férias de Meio de Ano', label: 'FÉRIAS', dataInicio: '2026-07-08', dataFim: '2026-07-15' },
   ],
   VERSION: '1.0.0'
 };

@@ -14,7 +14,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Calendar,
-  Copy
+  Copy,
+  Sun
 } from 'lucide-react';
 import { useToast } from '../../components/common/Toast';
 import { APP_CONFIG } from '../../config/appConfig';
@@ -177,9 +178,16 @@ export default function TabCalendario() {
     }
   };
 
-  // Separação entre Bimestres, Recuperação e outros períodos (Semestrais/Único)
+  // Separação entre Bimestres, Férias, Recuperação e outros períodos (Semestrais/Único)
   const bimestres = useMemo(() => {
     return periodos.filter(p => p.periodo.includes('BIMESTRE'));
+  }, [periodos]);
+
+  const feriasPeriodo = useMemo(() => {
+    return periodos.find(p => {
+      const upper = p.periodo.toUpperCase();
+      return upper.includes('FÉRIAS') || upper.includes('FERIAS');
+    }) || null;
   }, [periodos]);
 
   const recuperacaoPeriodo = useMemo(() => {
@@ -187,9 +195,10 @@ export default function TabCalendario() {
   }, [periodos]);
 
   const outrosPeriodos = useMemo(() => {
-    return periodos.filter(
-      p => !p.periodo.includes('BIMESTRE') && !p.periodo.toUpperCase().includes('RECUPERA'),
-    );
+    return periodos.filter(p => {
+      const upper = p.periodo.toUpperCase();
+      return !upper.includes('BIMESTRE') && !upper.includes('RECUPERA') && !upper.includes('FÉRIAS') && !upper.includes('FERIAS');
+    });
   }, [periodos]);
 
   // Função para identificar o status do período em relação à data de hoje
@@ -346,14 +355,14 @@ export default function TabCalendario() {
         </div>
       ) : (
         <div className="space-y-6">
-          <div>
-            <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--dd-ink)]">
+          <div className="space-y-4">
+            <h4 className="flex items-center gap-2 text-sm font-semibold text-[var(--dd-ink)]">
               <span>Bimestres de {selectedYear}</span>
               <span className="text-xs font-normal text-[var(--dd-ink-subtle)]">({bimestres.length} períodos)</span>
             </h4>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {bimestres.map((item, index) => {
+            {(() => {
+              const renderBimestreCard = (item: CalendarPeriodItem, numeroBimestre: number) => {
                 const status = getPeriodoStatus(item.dataInicio, item.dataFim);
                 const dias = calculateDays(item.dataInicio, item.dataFim);
                 const isInvalid = item.dataInicio && item.dataFim && item.dataInicio > item.dataFim;
@@ -366,7 +375,7 @@ export default function TabCalendario() {
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--dd-primary-solid)] text-xs font-bold dd-tabular text-[var(--dd-primary-fg)]">
-                          {index + 1}
+                          {numeroBimestre}
                         </span>
                         <div>
                           <h5 className="text-sm font-semibold text-[var(--dd-ink)]">{item.nome}</h5>
@@ -423,8 +432,104 @@ export default function TabCalendario() {
                     )}
                   </div>
                 );
-              })}
-            </div>
+              };
+
+              const segundoBim = bimestres[1];
+              const terceiroBim = bimestres[2];
+              const diasFerias = feriasPeriodo ? calculateDays(feriasPeriodo.dataInicio, feriasPeriodo.dataFim) : 0;
+              const feriasInvalidOrder = Boolean(feriasPeriodo && feriasPeriodo.dataFim < feriasPeriodo.dataInicio);
+              const feriasOverlaps = Boolean(
+                feriasPeriodo &&
+                !feriasInvalidOrder &&
+                ((segundoBim?.dataFim && feriasPeriodo.dataInicio <= segundoBim.dataFim) ||
+                  (terceiroBim?.dataInicio && feriasPeriodo.dataFim >= terceiroBim.dataInicio)),
+              );
+
+              return (
+                <>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {bimestres.slice(0, 2).map((item, idx) => renderBimestreCard(item, idx + 1))}
+                  </div>
+
+                  {feriasPeriodo && (
+                    <div className="dd-card space-y-4 border-amber-500/30 bg-amber-500/5 p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                            <Sun className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <h5 className="text-sm font-semibold text-[var(--dd-ink)]">
+                              {feriasPeriodo.nome}
+                            </h5>
+                            <p className="text-xs text-[var(--dd-ink-muted)]">
+                              Recesso escolar entre o 2º e o 3º Bimestre · {feriasPeriodo.periodo} · {selectedYear}
+                            </p>
+                          </div>
+                        </div>
+                        <StatusBadge tone="warning">
+                          {diasFerias} {diasFerias === 1 ? 'dia' : 'dias'}
+                        </StatusBadge>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-muted)]">
+                            Data de início
+                          </label>
+                          <input
+                            type="date"
+                            value={feriasPeriodo.dataInicio}
+                            onChange={(e) => handleDateChange(feriasPeriodo.periodo, 'dataInicio', e.target.value)}
+                            className="dd-input h-9 text-sm dd-tabular"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-[var(--dd-ink-muted)]">
+                            Data de término
+                          </label>
+                          <input
+                            type="date"
+                            value={feriasPeriodo.dataFim}
+                            onChange={(e) => handleDateChange(feriasPeriodo.periodo, 'dataFim', e.target.value)}
+                            className="dd-input h-9 text-sm dd-tabular"
+                          />
+                        </div>
+                      </div>
+
+                      {feriasInvalidOrder ? (
+                        <div className="flex items-center gap-1.5 pt-1 text-xs font-medium text-[var(--dd-danger)]">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                          Data de término deve ser posterior ou igual à data de início.
+                        </div>
+                      ) : (
+                        <>
+                          {feriasOverlaps && (
+                            <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                              Recomenda-se definir as férias entre o término do 2º Bimestre ({segundoBim?.dataFim.split('-').reverse().join('/')}) e o início do 3º Bimestre ({terceiroBim?.dataInicio.split('-').reverse().join('/')}).
+                            </div>
+                          )}
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--dd-border)] pt-2.5 text-xs text-[var(--dd-ink-muted)]">
+                            <span className="flex items-center gap-1.5 dd-tabular">
+                              <Clock className="h-3.5 w-3.5 text-[var(--dd-ink-subtle)]" />
+                              Duração: {diasFerias} dias corridos
+                            </span>
+                            <span className="dd-tabular text-[var(--dd-ink-subtle)]">
+                              {new Date(feriasPeriodo.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')} até {new Date(feriasPeriodo.dataFim + 'T12:00:00').toLocaleDateString('pt-BR')}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {bimestres.slice(2).map((item, idx) => renderBimestreCard(item, idx + 3))}
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           {recuperacaoPeriodo && (() => {
