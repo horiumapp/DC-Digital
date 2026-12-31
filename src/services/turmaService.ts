@@ -1,5 +1,6 @@
 import { readAllRows, readRowsInBatches } from './pagination';
 import { supabase } from '../lib/supabase';
+import { getAnoLetivoSelecionadoAtual } from '../contexts/AnoLetivoContext';
 import { getBimestrePorData } from '../utils/dateUtils';
 import { Aluno, Avaliacao, Conteudo, Horario, Lancamento } from '../contexts/TurmaContext';
 import { isAlunoAtivo } from '../constants/authConstants';
@@ -674,7 +675,8 @@ export const TurmaService = {
   fetchTurmasRelatorio: async (user: { id: string; role: string; name?: string; email?: string; escola_id?: string }): Promise<TurmaRelatorioInfo[]> => {
     if (!user) return [];
 
-    const cacheKey = `${user.id || ''}|${user.role || ''}|${user.escola_id || ''}`;
+    const anoFiltro = getAnoLetivoSelecionadoAtual();
+    const cacheKey = `${user.id || ''}|${user.role || ''}|${user.escola_id || ''}|${anoFiltro}`;
     const cached = turmasRelatorioCache.get(cacheKey);
     if (cached && Date.now() - cached.ts < TURMAS_RELATORIO_TTL_MS) {
       return cached.data;
@@ -688,7 +690,7 @@ export const TurmaService = {
     if (user.role === 'ADMIN' || user.role === 'GESTOR' || user.role === 'SECRETARIO') {
       let query = supabase
         .from('turmas')
-        .select('id, nome, turno, ensino, turma_codigo, escola_id, escolas(nome, logo_url, diretor, secretario)', { count: 'exact' })
+        .select('id, nome, turno, ano_letivo, ensino, turma_codigo, escola_id, escolas(nome, logo_url, diretor, secretario)', { count: 'exact' })
         .order('nome');
 
       if (user.role === 'SECRETARIO' || user.role === 'GESTOR') {
@@ -696,9 +698,19 @@ export const TurmaService = {
         query = query.eq('escola_id', user.escola_id);
       }
 
-      const { data: todasTurmas, error } = await readAllRows(query.order('id'));
+      const { data: todasTurmasRaw, error } = await readAllRows<{
+        id: string;
+        nome: string;
+        turno: string;
+        ano_letivo?: string | null;
+        ensino?: string | null;
+        turma_codigo?: string | null;
+        escola_id: string;
+        escolas?: unknown;
+      }>(query.order('id'));
       if (error) throw error;
-      if (!todasTurmas || todasTurmas.length === 0) return [];
+      const todasTurmas = (todasTurmasRaw || []).filter(t => !t.ano_letivo || String(t.ano_letivo) === anoFiltro);
+      if (todasTurmas.length === 0) return [];
 
       const turmaIds = todasTurmas.map(t => t.id);
 
@@ -882,15 +894,18 @@ export const TurmaService = {
 
         if (alocs && alocs.length > 0) {
           const orConditions = alocs.map(a => `and(escola_id.eq.${a.escola_id},turno.eq.${a.turno})`).join(',');
-          const { data: turmasAlocadas, error: turmasError } = await supabase
+          const { data: turmasAlocadasRaw, error: turmasError } = await supabase
             .from('turmas')
-            .select('id, nome, turno, ensino, turma_codigo, escola_id, escolas(nome, logo_url, diretor, secretario)')
+            .select('id, nome, turno, ano_letivo, ensino, turma_codigo, escola_id, escolas(nome, logo_url, diretor, secretario)')
             .or(orConditions)
             .order('nome');
 
           if (turmasError) throw turmasError;
 
-          if (turmasAlocadas) {
+          const turmasAlocadas = (turmasAlocadasRaw || []).filter(
+            (t: { ano_letivo?: string | null }) => !t.ano_letivo || String(t.ano_letivo) === anoFiltro,
+          );
+          if (turmasAlocadas.length > 0) {
             const equipePorEscola = await resolverEquipePorEscola(turmasAlocadas);
             const finalTurmas: TurmaRelatorioInfo[] = [];
             turmasAlocadas.forEach(t => {

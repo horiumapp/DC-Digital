@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, Lock } from 'lucide-react';
 import { useTurma } from '../contexts/TurmaContext';
 import { APP_CONFIG } from '../config/appConfig';
+import { useAnoLetivo } from '../contexts/AnoLetivoContext';
 import { getDayOfWeek, formatarDataParaExibicao, getPeriodoInfoPorData } from '../utils/dateUtils';
 import { filtrarHorarioParaPeriodo } from '../utils/horarioRecuperacao';
 import { listarAlunosEmRecuperacao } from '../utils/recuperacaoPeriodo';
@@ -49,10 +50,11 @@ export default function Frequencia() {
   const [entradaErro, setEntradaErro] = useState<string | null>(null);
   
   const [feriadosVersao, setFeriadosVersao] = useState(0);
+  const { anoSelecionadoNum, ehAnoEncerrado } = useAnoLetivo();
   const [anoEncerrado, setAnoEncerrado] = useState(false);
   React.useEffect(() => {
-    carregarFeriados(APP_CONFIG.YEAR).finally(() => setFeriadosVersao(valor => valor + 1));
-  }, []);
+    carregarFeriados(anoSelecionadoNum).finally(() => setFeriadosVersao(valor => valor + 1));
+  }, [anoSelecionadoNum]);
   React.useEffect(() => {
     let ativo = true;
     if (turmaAtiva?.id) {
@@ -109,7 +111,8 @@ export default function Frequencia() {
     void feriadosVersao;
     return nomeFeriado(selectedDate);
   }, [selectedDate, feriadosVersao]);
-  const somenteLeitura = isPeriodoFechado || Boolean(feriadoNome) || anoEncerrado;
+  const anoEncerradoEfetivo = ehAnoEncerrado || anoEncerrado;
+  const somenteLeitura = isPeriodoFechado || Boolean(feriadoNome) || anoEncerradoEfetivo;
   
   // Obter tempos válidos para o dia selecionado
   const dow = getDayOfWeek(selectedDate);
@@ -282,7 +285,7 @@ export default function Frequencia() {
         </AlertBanner>
       )}
 
-      {anoEncerrado && (
+      {anoEncerradoEfetivo && (
         <AlertBanner tone="warning" title="Arquivo histórico:">
           <span className="inline-flex items-center gap-1.5">
             <Lock size={14} className="shrink-0" />
@@ -379,7 +382,7 @@ export default function Frequencia() {
                 <AvaliacoesTab
                   selectedDate={selectedDate}
                   disabled={somenteLeitura}
-                  anoEncerrado={anoEncerrado}
+                  anoEncerrado={anoEncerradoEfetivo}
                   alunosFiltrados={isDataRecuperacao ? alunosEmRecuperacao : undefined}
                   isRecuperacao={isDataRecuperacao}
                 />

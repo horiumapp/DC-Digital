@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { OfflineProvider } from './contexts/OfflineContext';
 import { TurmaProvider } from './contexts/TurmaContext';
+import { AnoLetivoProvider } from './contexts/AnoLetivoContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import { ToastProvider } from './components/common/Toast';
 import { ADMIN_ROLES, REPORT_ROLES, SEMEC_ROLE, STAFF_ROLES } from './constants/authConstants';
@@ -73,11 +74,13 @@ function NotFoundPage() {
 
 function StaffProvidersWrapper() {
   return (
-    <OfflineProvider>
-      <TurmaProvider>
-        <Outlet />
-      </TurmaProvider>
-    </OfflineProvider>
+    <AnoLetivoProvider>
+      <OfflineProvider>
+        <TurmaProvider>
+          <Outlet />
+        </TurmaProvider>
+      </OfflineProvider>
+    </AnoLetivoProvider>
   );
 }
 

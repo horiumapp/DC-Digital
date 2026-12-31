@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTurma } from '../contexts/TurmaContext';
 import { useOffline } from '../contexts/OfflineContext';
 import { APP_CONFIG } from '../config/appConfig';
+import { useAnoLetivo } from '../contexts/AnoLetivoContext';
 import CalendarWidget from '../components/common/CalendarWidget';
 import type { DayDetails } from '../components/common/CalendarWidget';
 import { useTurmaProgress } from '../hooks/useTurmaProgress';
@@ -19,7 +20,8 @@ export default function Diario() {
 
   const { turmaAtiva, lancamentos, avaliacoes, alunos, horarioTurma, fechamentos, verificarPeriodoFechado, loading } = useTurma();
   const { isOnline, connectionState, pendingCount } = useOffline();
-  const year = APP_CONFIG.YEAR;
+  const { anoSelecionadoNum } = useAnoLetivo();
+  const year = anoSelecionadoNum;
   const [feriados, setFeriados] = useState<Record<string, string>>(() => mapaFeriados());
 
   useEffect(() => {

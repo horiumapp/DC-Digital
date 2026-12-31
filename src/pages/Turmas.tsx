@@ -3,6 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { AlertCircle, Pencil } from 'lucide-react';
 import { useNavigate, useSearchParams, Link, Navigate } from 'react-router-dom';
 import { APP_CONFIG } from '../config/appConfig';
+import { useAnoLetivo } from '../contexts/AnoLetivoContext';
 import { useTurma, Turma } from '../contexts/TurmaContext';
 import { useAuth, type Alocacao } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -22,6 +23,7 @@ interface TurmaBD {
   id: string;
   nome: string;
   turno: string;
+  ano_letivo?: string | null;
   ensino: string;
   etapa_id?: string | null;
   modalidade_id?: string | null;
@@ -51,6 +53,7 @@ const profAlocsInflight = new Map<string, Promise<{ profIds: string[]; disciplin
 
 export default function Turmas() {
   const { user, definirEscolaDeTrabalho } = useAuth();
+  const { anoSelecionado } = useAnoLetivo();
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const { selecionarTurma, turmaAtiva, limparTurmaAtiva } = useTurma();
@@ -177,7 +180,7 @@ export default function Turmas() {
 
       // Se online, faz fetch no Supabase (com deduplicação em andamento e colunas explícitas)
       const uid = userRef.current?.id || '';
-      const cacheKey = `${uid}|${alocacaoAtiva.escola_id}|${alocacaoAtiva.turno}`;
+      const cacheKey = `${uid}|${alocacaoAtiva.escola_id}|${alocacaoAtiva.turno}|${anoSelecionado}`;
       const mem = turmasEscolaTurnoCache.get(cacheKey);
       const turmasPromise = (mem && Date.now() - mem.ts < TURMAS_CACHE_TTL_MS)
         ? Promise.resolve(mem.data)
@@ -187,15 +190,17 @@ export default function Turmas() {
               inflight = (async () => {
                 const { data: rows, error } = await supabase
                   .from('turmas')
-                  .select('id, nome, turno, ensino, etapa_id, modalidade_id, regra_avaliacao_id, regime_multisseriado, escola_id, escolas(nome)')
+                  .select('id, nome, turno, ano_letivo, ensino, etapa_id, modalidade_id, regra_avaliacao_id, regime_multisseriado, escola_id, escolas(nome)')
                   .eq('escola_id', alocacaoAtiva.escola_id)
                   .eq('turno', alocacaoAtiva.turno)
                   .order('nome');
                 if (error) throw error;
-                const list: TurmaBD[] = (rows || []).map((r) => ({
-                  ...r,
-                  escolas: Array.isArray(r.escolas) ? (r.escolas[0] ?? { nome: '' }) : (r.escolas ?? { nome: '' }),
-                })) as unknown as TurmaBD[];
+                const list: TurmaBD[] = (rows || [])
+                  .filter((r) => !r.ano_letivo || String(r.ano_letivo) === anoSelecionado)
+                  .map((r) => ({
+                    ...r,
+                    escolas: Array.isArray(r.escolas) ? (r.escolas[0] ?? { nome: '' }) : (r.escolas ?? { nome: '' }),
+                  })) as unknown as TurmaBD[];
                 turmasEscolaTurnoCache.set(cacheKey, { ts: Date.now(), data: list });
                 return list;
               })().finally(() => {
@@ -283,9 +288,10 @@ export default function Turmas() {
         showError('Não foi possível carregar as turmas.');
       }
     }
-  }, [alocacaoAtiva, professorIds, showError]);
+  }, [alocacaoAtiva, professorIds, showError, anoSelecionado]);
 
   const fetchAlocacoes = React.useCallback(async () => {
+    void anoSelecionado;
     const user = userRef.current;
     if (!user || !user.email) return;
     

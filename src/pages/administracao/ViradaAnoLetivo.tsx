@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, CheckCircle2, Lock, RefreshCw, School, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useAnoLetivo } from '../../contexts/AnoLetivoContext';
 import { APP_CONFIG } from '../../config/appConfig';
 import { fetchEscolasAtivasRelatorio } from '../../services/turmaService';
 import {
@@ -28,6 +29,7 @@ interface MapeamentoTurmaState {
 
 export default function ViradaAnoLetivo() {
   const { user } = useAuth();
+  const { recarregarAnos } = useAnoLetivo();
   const { showError, showSuccess, showWarning } = useToast();
 
   const [etapa, setEtapa] = useState<1 | 2 | 3 | 4>(1);
@@ -146,6 +148,7 @@ export default function ViradaAnoLetivo() {
       }
 
       setResultado(res);
+      await recarregarAnos();
       showSuccess(`Virada de ${anoOrigem} para ${anoDestino} concluída com sucesso!`);
     } catch (err) {
       console.error('Erro na virada de ano letivo:', err);

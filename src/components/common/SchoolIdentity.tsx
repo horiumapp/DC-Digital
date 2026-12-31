@@ -4,7 +4,16 @@ import {supabase} from '../../lib/supabase';
 import {findSuggestedLogo,getEscolaLogo,LOGO_PADRAO_SEMED} from '../../utils/escolaUtils';
 
 interface SchoolInfo {id:string;nome:string;logo_url?:string|null;inep?:string|null;distrito?:string|null}
-interface SchoolIdentityProps {schoolId?:string;name:string;year:number;turn?:string;variant?:'banner'|'header'}
+interface SchoolIdentityProps {
+  schoolId?: string;
+  name: string;
+  year: number;
+  turn?: string;
+  variant?: 'banner' | 'header';
+  anosDisponiveis?: Array<{ ano: string; status: string }>;
+  onChangeYear?: (ano: string) => void;
+  isClosedYear?: boolean;
+}
 function SchoolMark({name,source}:{name:string;source:string}) {
   const [failedSources,setFailedSources]=useState<string[]>([]);
   const candidates=[...new Set([source,findSuggestedLogo(name),LOGO_PADRAO_SEMED].filter((candidate): candidate is string => Boolean(candidate)))];
@@ -49,7 +58,7 @@ function fetchSchoolInfoCached(schoolId: string): Promise<SchoolInfo | null> {
 }
 
 /** Reads the existing school registration; no record is created or changed. */
-export default function SchoolIdentity({schoolId,name,year,turn,variant='banner'}:SchoolIdentityProps) {
+export default function SchoolIdentity({schoolId,name,year,turn,variant='banner',anosDisponiveis,onChangeYear,isClosedYear}:SchoolIdentityProps) {
   const [record,setRecord]=useState<SchoolInfo|null>(()=>(schoolId?schoolInfoCache.get(schoolId)?.data||null:null));
   useEffect(()=>{
     let active=true;
@@ -68,5 +77,6 @@ export default function SchoolIdentity({schoolId,name,year,turn,variant='banner'
   const school=record?.id===schoolId?record:null;
   const schoolName=school?.nome?.trim()||name;
   const source=getEscolaLogo({logo_url:school?.logo_url,nome:schoolName});
-  return <section className={`portal-school-identity ${variant==='header'?'is-header':''}`} aria-label="Identificação da escola"><SchoolMark key={`${schoolId}:${schoolName}:${source}`} name={schoolName} source={source}/><div className="portal-school-name"><span className="portal-eyebrow"><Building2 size={13}/> SUA ESCOLA</span><h2>{schoolName}</h2><div className="portal-school-meta">{school?.distrito&&<span>{school.distrito}</span>}{school?.inep&&<span>INEP {school.inep}</span>}{turn&&<span>{turn}</span>}</div></div><div className="portal-school-year"><CalendarDays size={19}/><span>Ano letivo<strong>{year}</strong></span></div></section>;
+  const temSeletorAno = Boolean(onChangeYear && anosDisponiveis && anosDisponiveis.length > 0);
+  return <section className={`portal-school-identity ${variant==='header'?'is-header':''}`} aria-label="Identificação da escola"><SchoolMark key={`${schoolId}:${schoolName}:${source}`} name={schoolName} source={source}/><div className="portal-school-name"><span className="portal-eyebrow"><Building2 size={13}/> SUA ESCOLA</span><h2>{schoolName}</h2><div className="portal-school-meta">{school?.distrito&&<span>{school.distrito}</span>}{school?.inep&&<span>INEP {school.inep}</span>}{turn&&<span>{turn}</span>}</div></div><div className="portal-school-year"><CalendarDays size={19}/><span>Ano letivo{temSeletorAno ? (<select aria-label="Selecionar ano letivo" value={String(year)} onChange={(e) => onChangeYear?.(e.target.value)} className={`mt-0.5 block bg-transparent font-bold text-sm cursor-pointer focus:outline-none ${isClosedYear ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--dd-ink)]'}`}>{anosDisponiveis!.map((a) => (<option key={a.ano} value={a.ano}>{a.ano}{a.status === 'ENCERRADO' ? ' (Encerrado)' : ''}</option>))}</select>) : (<strong>{year}</strong>)}</span></div></section>;
 }

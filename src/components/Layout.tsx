@@ -29,6 +29,7 @@ import {
   ArrowUpRight,
   PanelLeftClose,
   PanelLeftOpen,
+  Lock,
 } from 'lucide-react';
 import ScheduleModal from './ScheduleModal';
 import ConnectionStatus from './common/ConnectionStatus';
@@ -38,7 +39,7 @@ import { useTurma } from '../contexts/TurmaContext';
 import { useToast } from './common/Toast';
 import { useOffline } from '../contexts/OfflineContext';
 import { ADMIN_ROLES, SEMEC_ROLE } from '../constants/authConstants';
-import { APP_CONFIG } from '../config/appConfig';
+import { useAnoLetivo } from '../contexts/AnoLetivoContext';
 import { nomeFeriado } from '../services/feriados';
 import {
   buildFrequenciaUltimaAulaUrl,
@@ -64,6 +65,7 @@ export default function Layout() {
   const location = useLocation();
   const { user, logout } = useAuth();
   const { turmaAtiva, horarioTurma, verificarPeriodoFechado } = useTurma();
+  const { anosDisponiveis, anoSelecionado, anoSelecionadoNum, anoAtivo, ehAnoEncerrado, selecionarAno } = useAnoLetivo();
   const { showInfo, showWarning } = useToast();
   const {
     isOnline,
@@ -440,7 +442,16 @@ export default function Layout() {
             >
               <Menu size={20} />
             </button>
-            <SchoolIdentity schoolId={headerSchoolId} name={headerSchoolName} year={APP_CONFIG.YEAR} turn={headerTurn} variant="header" />
+            <SchoolIdentity
+              schoolId={headerSchoolId}
+              name={headerSchoolName}
+              year={anoSelecionadoNum}
+              turn={headerTurn}
+              variant="header"
+              anosDisponiveis={anosDisponiveis}
+              onChangeYear={selecionarAno}
+              isClosedYear={ehAnoEncerrado}
+            />
             <div className="hidden lg:flex items-center gap-2 pl-3 ml-1 border-l border-[var(--dd-border)] min-w-0">
               <nav className="portal-breadcrumb" aria-label="Breadcrumb">
                 <Link to={homePath} className="hover:text-[var(--dd-ink)] transition-colors">
@@ -528,6 +539,26 @@ export default function Layout() {
           <div className="portal-system-alert" role="status">
             <AlertTriangle size={16} />
             Há {deadLetterCount} registro(s) com erro no envio. Verifique antes de sair.
+          </div>
+        )}
+
+        {ehAnoEncerrado && (
+          <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200" role="status">
+            <div className="flex items-center gap-2">
+              <Lock size={15} className="shrink-0 text-amber-700 dark:text-amber-400" />
+              <span>
+                <strong>Modo Somente Leitura</strong> — Ano Letivo {anoSelecionado} (Encerrado). Consultas e impressões liberadas; edições bloqueadas.
+              </span>
+            </div>
+            {anoAtivo !== anoSelecionado && (
+              <button
+                type="button"
+                onClick={() => selecionarAno(anoAtivo)}
+                className="rounded-lg bg-amber-700 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800 transition-colors"
+              >
+                Voltar para {anoAtivo}
+              </button>
+            )}
           </div>
         )}
 

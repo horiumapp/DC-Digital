@@ -21,6 +21,7 @@ import {
 } from '../utils/printRelatorio';
 import { useToast } from '../components/common/Toast';
 import { useTurma } from '../contexts/TurmaContext';
+import { useAnoLetivo } from '../contexts/AnoLetivoContext';
 import { ADMIN_ROLES } from '../constants/authConstants';
 import { EmptyPanel, Skeleton, StatusBadge } from '../components/ui/UIPrimitives';
 import { extrairEscolasRelatorio, filtrarTurmasRelatorioPorEscola } from '../utils/relatorioFiltro';
@@ -101,6 +102,7 @@ interface FrequenciaRow {
 export default function RelatorioBoletins() {
   const { user } = useAuth();
   const { turmaAtiva } = useTurma();
+  const { anoSelecionado } = useAnoLetivo();
   const { showError, showWarning } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -127,6 +129,7 @@ export default function RelatorioBoletins() {
   // Carregar lista de turmas acessíveis pelo usuário logado
   const carregarTurmas = useCallback(async () => {
     if (!user) return;
+    void anoSelecionado;
     setLoadingTurmas(true);
     try {
       const relatorioTurmas = await OfflineTurmaService.fetchTurmasRelatorio(user);
@@ -163,7 +166,12 @@ export default function RelatorioBoletins() {
     } finally {
       setLoadingTurmas(false);
     }
-  }, [user, paramTurmaId, selectedTurmaId, showError, turmaAtiva]);
+  }, [user, paramTurmaId, selectedTurmaId, showError, turmaAtiva, anoSelecionado]);
+
+  useEffect(() => {
+    setSelectedTurmaId(paramTurmaId || '');
+    setBoletins([]);
+  }, [anoSelecionado, paramTurmaId]);
 
   useEffect(() => {
     carregarTurmas();
