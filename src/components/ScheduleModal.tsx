@@ -3,6 +3,7 @@ import { X, BookOpen, Building2, Edit2, Check, Loader2, LogIn, RotateCw, Maximiz
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { useAnoLetivo } from '../contexts/AnoLetivoContext';
 import { db } from '../lib/db';
 import { useToast } from './common/Toast';
 import { APP_CONFIG } from '../config/appConfig';
@@ -48,6 +49,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const { user } = useAuth();
+  const { anoSelecionado, podeEditarAnoAtual } = useAnoLetivo();
 
   const schedule = tipoGrade === 'RECUPERACAO' ? recuperacaoSchedule : regularSchedule;
   const setSchedule = tipoGrade === 'RECUPERACAO' ? setRecuperacaoSchedule : setRegularSchedule;
@@ -132,7 +134,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
     };
   }, []);
 
-  const canEdit = ['ADMIN', 'GESTOR', 'SECRETARIO'].includes(user?.role || '');
+  const canEdit = ['ADMIN', 'GESTOR', 'SECRETARIO'].includes(user?.role || '') && podeEditarAnoAtual(user?.role);
 
   const fetchData = React.useCallback(async (pIds?: string | string[], eId?: string) => {
     // Garantir que pIds seja um array
@@ -145,11 +147,12 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
     try {
       if (!navigator.onLine) throw new Error('Offline');
 
-      // 1. Buscar Turmas desta escola
+      // 1. Buscar Turmas desta escola no ano letivo selecionado
       const { data: turmasData } = await supabase
         .from('turmas')
-        .select('id, nome, turno, escola_id')
-        .eq('escola_id', targetEscolaId);
+        .select('id, nome, turno, escola_id, ano_letivo')
+        .eq('escola_id', targetEscolaId)
+        .eq('ano_letivo', anoSelecionado);
       
       if (turmasData) {
         const sortedTurmas = [...turmasData].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
@@ -168,12 +171,13 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
       });
       setProfessorDisciplinas([...new Set(allDisciplinas)]);
 
-      // 3. Buscar Horários atuais de TODOS os perfis vinculados (Regular + Recuperação)
+      // 3. Buscar Horários atuais de TODOS os perfis vinculados (Regular + Recuperação) no ano letivo selecionado
       const { data: scheduleData } = await supabase
         .from('professor_horarios')
-        .select('dia_semana, tempo_ordem, componente, tipo_grade, turmas(id, nome, turno, escola_id)')
+        .select('dia_semana, tempo_ordem, componente, tipo_grade, ano_letivo, turmas(id, nome, turno, escola_id, ano_letivo)')
         .in('professor_id', targetProfIds)
-        .eq('escola_id', targetEscolaId);
+        .eq('escola_id', targetEscolaId)
+        .eq('ano_letivo', anoSelecionado);
 
       const mappedRegular: Record<string, ScheduleTurmaItem> = {};
       const mappedRecuperacao: Record<string, ScheduleTurmaItem> = {};
@@ -198,8 +202,11 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
       
       // Fallback local do IndexedDB
       try {
-        // 1. Buscar Turmas do IndexedDB
-        const localTurmas = await db.turmas.where('escola_id').equals(targetEscolaId).toArray();
+        // 1. Buscar Turmas do IndexedDB filtradas pelo ano letivo selecionado
+        const localTurmasAll = await db.turmas.where('escola_id').equals(targetEscolaId).toArray();
+        const localTurmas = localTurmasAll.filter(
+          (t) => !t.ano_letivo || String(t.ano_letivo) === String(anoSelecionado),
+        );
         const sortedLocalTurmas = [...localTurmas].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
         setTurmas(sortedLocalTurmas);
         
@@ -241,7 +248,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
       }
     }
     setLoading(false);
-  }, [professorId, escolaId]);
+  }, [professorId, escolaId, anoSelecionado]);
 
    
   const fetchProfessorContext = React.useCallback(async () => {
@@ -419,6 +426,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
         p_escola_id: targetEscolaId,
         p_horarios: inserts,
         p_tipo_grade: tipoGrade,
+        p_ano_letivo: anoSelecionado,
       });
 
       if (rpcError) throw rpcError;
@@ -464,7 +472,7 @@ const ScheduleModal = React.memo(function ScheduleModal({ isOpen, onClose, profe
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[var(--dd-ink)] leading-tight">Quadro de Horários</h2>
-              <p className="text-xs text-[var(--dd-ink-muted)] mt-0.5">Gestão de tempos e turmas</p>
+              <p className="text-xs text-[var(--dd-ink-muted)] mt-0.5">Gestão de tempos e turmas · Ano letivo {anoSelecionado}</p>
             </div>
           </div>
 
