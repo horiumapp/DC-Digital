@@ -13,6 +13,7 @@ import { hidePendingDeletes, hasPendingMutation, keepTransactionAlive, pruneSync
 import { getBimestrePorData } from '../utils/dateUtils';
 import { parentIdVinculado } from '../utils/parentId';
 import type { Aluno, Avaliacao, Conteudo, Horario, Lancamento } from '../contexts/TurmaContext';
+import { getAnoLetivoSelecionadoAtual } from '../contexts/AnoLetivoContext';
 import type { FrequenciaRecord, NotaRecord, TurmaRelatorioInfo } from './turmaService';
 export type { TurmaRelatorioInfo };
 import { TurmaService } from './turmaService';
@@ -68,7 +69,8 @@ export function setOnlineStatus(online: boolean): void {
 
 export async function getCachedTurmasRelatorio(user: { id: string; role: string; name?: string; email?: string; escola_id?: string }): Promise<TurmaRelatorioInfo[]> {
   try {
-    let localTurmas = await db.turmas.toArray();
+    const anoFiltro = getAnoLetivoSelecionadoAtual();
+    let localTurmas = (await db.turmas.toArray()).filter(t => !t.ano_letivo || String(t.ano_letivo) === anoFiltro);
     if (user.role === 'SECRETARIO' || user.role === 'GESTOR') {
       if (!user.escola_id) return [];
       localTurmas = localTurmas.filter(t => t.escola_id === user.escola_id);
