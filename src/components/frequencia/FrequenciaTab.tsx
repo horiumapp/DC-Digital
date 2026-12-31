@@ -43,6 +43,7 @@ export default function FrequenciaTab({
   const alunosBase = alunosFiltrados ?? alunos;
   
   const [studentData, setStudentData] = useState<Aluno[]>([]);
+  const [aplicarTodosTempos, setAplicarTodosTempos] = useState(true);
   const [isLaunching, setIsLaunching] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showDeleteFreqModal, setShowDeleteFreqModal] = useState(false);
@@ -127,16 +128,30 @@ export default function FrequenciaTab({
       if (turmaAtiva) {
         setIsSaving(true);
         try {
-          const ok = await salvarFrequencia(selectedDate, tempoAula, studentData);
-          if (ok) {
+          const temposAlvo = aplicarTodosTempos && disponiveisTempos.length > 1
+            ? disponiveisTempos
+            : [tempoAula];
+          let todosOk = true;
+          for (const tempoAlvo of temposAlvo) {
+            const ok = await salvarFrequencia(selectedDate, tempoAlvo, studentData);
+            if (!ok) {
+              todosOk = false;
+              break;
+            }
+          }
+          if (todosOk) {
             setIsLaunching(false);
             setCaptchaInput('');
             generateNewCaptcha();
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
-            const passo = proximoPassoAposFrequencia(disponiveisTempos, tempoAula, lancamentos, selectedDate);
-            if (passo.tipo === 'proximo-tempo') setTempoAula(passo.tempo);
-            else onDiaSemPendencia?.();
+            if (temposAlvo.length >= disponiveisTempos.length) {
+              onDiaSemPendencia?.();
+            } else {
+              const passo = proximoPassoAposFrequencia(disponiveisTempos, tempoAula, lancamentos, selectedDate);
+              if (passo.tipo === 'proximo-tempo') setTempoAula(passo.tempo);
+              else onDiaSemPendencia?.();
+            }
           }
         } finally {
           setIsSaving(false);
@@ -462,15 +477,30 @@ export default function FrequenciaTab({
           {/* Captcha & Save Action Bar */}
           <div className="portal-attendance-save bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
             {!disabled && (
-              <div className="max-w-md">
-                <Captcha
-                  generatedCaptcha={generatedCaptcha}
-                  captchaInput={captchaInput}
-                  setCaptchaInput={setCaptchaInput}
-                  captchaError={captchaError}
-                  generateNewCaptcha={generateNewCaptcha}
-                  className="mb-2"
-                />
+              <div className="space-y-3 max-w-lg">
+                {disponiveisTempos.length > 1 && (
+                  <label className="flex items-start gap-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-subtle)] p-3 text-xs font-medium text-[var(--dd-ink)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={aplicarTodosTempos}
+                      onChange={(e) => setAplicarTodosTempos(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      Aplicar esta frequência em todos os <strong>{disponiveisTempos.length} tempos</strong> do dia ({disponiveisTempos.join(', ')})
+                    </span>
+                  </label>
+                )}
+                <div className="max-w-md">
+                  <Captcha
+                    generatedCaptcha={generatedCaptcha}
+                    captchaInput={captchaInput}
+                    setCaptchaInput={setCaptchaInput}
+                    captchaError={captchaError}
+                    generateNewCaptcha={generateNewCaptcha}
+                    className="mb-2"
+                  />
+                </div>
               </div>
             )}
 
@@ -490,7 +520,9 @@ export default function FrequenciaTab({
                   ) : (
                     <>
                       <Check className="w-4 h-4" />
-                      Gravar {turmaAtiva?.fase || 'turma'} · {dataLegivel} · {tempoAula}
+                      {aplicarTodosTempos && disponiveisTempos.length > 1
+                        ? `Gravar ${turmaAtiva?.fase || 'turma'} · ${dataLegivel} · Todos os ${disponiveisTempos.length} tempos`
+                        : `Gravar ${turmaAtiva?.fase || 'turma'} · ${dataLegivel} · ${tempoAula}`}
                     </>
                   )}
                 </button>

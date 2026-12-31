@@ -203,6 +203,12 @@ export default function ObjetoConhecimentoTab({
   const [objetoObservacao, setObjetoObservacao] = useState('');
   const [objetoStatus, setObjetoStatus] = useState('Ministrado');
   const [modoTextoLivre, setModoTextoLivre] = useState(false);
+  const [aplicarTodosTempos, setAplicarTodosTempos] = useState(true);
+
+  const temposElegiveisReplicacao = React.useMemo(
+    () => disponiveisTempos.filter((t) => t === tempoAula || tempoTemFrequencia(selectedDate, t, lancamentos)),
+    [disponiveisTempos, tempoAula, selectedDate, lancamentos],
+  );
 
   const [showDeleteObjetoModal, setShowDeleteObjetoModal] = useState(false);
 
@@ -307,14 +313,22 @@ export default function ObjetoConhecimentoTab({
 
     setIsSaving(true);
     try {
-      const gravado = await salvarConteudo({
-        turmaId: String(turmaAtiva?.id || ''),
-        data: selectedDate,
-        tempo: tempoAula,
-        objetos: [objParaSalvar],
-        habilidades: [],
-        descricao: objetoObservacao
-      });
+      const temposAlvo = aplicarTodosTempos && temposElegiveisReplicacao.length > 1
+        ? temposElegiveisReplicacao
+        : [tempoAula];
+
+      let gravado = false;
+      for (const tempoAlvo of temposAlvo) {
+        gravado = await salvarConteudo({
+          turmaId: String(turmaAtiva?.id || ''),
+          data: selectedDate,
+          tempo: tempoAlvo,
+          objetos: [objParaSalvar],
+          habilidades: [],
+          descricao: objetoObservacao,
+        });
+        if (!gravado) break;
+      }
       // O contexto já exibiu o motivo (período fechado ou falha de gravação).
       // Sair sem limpar o formulário evita que o professor perca o texto digitado.
       if (!gravado) return;
@@ -332,11 +346,14 @@ export default function ObjetoConhecimentoTab({
       const previousTempos = currentIndex >= 0 ? disponiveisTempos.slice(0, currentIndex) : disponiveisTempos;
       const orderedTempos = [...subsequentTempos, ...previousTempos];
 
-      const nextPendingTempo = orderedTempos.find(t =>
-        t !== tempoAula &&
-        tempoTemFrequencia(selectedDate, t, lancamentos) &&
-        !lancamentos.some(l => l.data === selectedDate && l.tempo === t && l.tipo === 'conteudo')
-      );
+      const nextPendingTempo = temposAlvo.length >= disponiveisTempos.length
+        ? undefined
+        : orderedTempos.find(t =>
+            t !== tempoAula &&
+            !temposAlvo.includes(t) &&
+            tempoTemFrequencia(selectedDate, t, lancamentos) &&
+            !lancamentos.some(l => l.data === selectedDate && l.tempo === t && l.tipo === 'conteudo')
+          );
 
       if (nextPendingTempo) {
         setTempoAula(nextPendingTempo);
@@ -597,6 +614,19 @@ export default function ObjetoConhecimentoTab({
           </div>
 
           <div className="dd-card p-5 space-y-4">
+            {!disabled && temposElegiveisReplicacao.length > 1 && (
+              <label className="flex items-start gap-2.5 rounded-xl border border-[var(--dd-border)] bg-[var(--dd-surface-subtle)] p-3 text-xs font-medium text-[var(--dd-ink)] cursor-pointer max-w-lg">
+                <input
+                  type="checkbox"
+                  checked={aplicarTodosTempos}
+                  onChange={(e) => setAplicarTodosTempos(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  Replicar este conteúdo para todos os <strong>{temposElegiveisReplicacao.length} tempos</strong> do dia ({temposElegiveisReplicacao.join(', ')})
+                </span>
+              </label>
+            )}
             {!disabled && (
               <Captcha
                 generatedCaptcha={generatedCaptcha}
@@ -623,7 +653,9 @@ export default function ObjetoConhecimentoTab({
                   ) : (
                     <>
                       <Check className="w-4 h-4" />
-                      Confirmar e Gravar Conteúdo Ministrado
+                      {aplicarTodosTempos && temposElegiveisReplicacao.length > 1
+                        ? `Confirmar e Gravar em Todos os ${temposElegiveisReplicacao.length} Tempos`
+                        : 'Confirmar e Gravar Conteúdo Ministrado'}
                     </>
                   )}
                 </button>
