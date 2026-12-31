@@ -45,6 +45,7 @@ interface ObjetoConhecimentoTabProps {
   setTempoAula: (v: string) => void;
   disponiveisTempos: string[];
   disabled?: boolean;
+  onDiaSemPendencia?: () => void;
 }
 
 export default function ObjetoConhecimentoTab({
@@ -54,6 +55,7 @@ export default function ObjetoConhecimentoTab({
   setTempoAula,
   disponiveisTempos,
   disabled,
+  onDiaSemPendencia,
 }: ObjetoConhecimentoTabProps) {
   const navigate = useNavigate();
   const { registrarLancamento: _registrarLancamento, removerLancamento: _removerLancamento, salvarConteudo, buscarConteudo, removerConteudo, lancamentos, conteudos = [] } = useTurma();
@@ -205,10 +207,7 @@ export default function ObjetoConhecimentoTab({
   const [modoTextoLivre, setModoTextoLivre] = useState(false);
   const [aplicarTodosTempos, setAplicarTodosTempos] = useState(true);
 
-  const temposElegiveisReplicacao = React.useMemo(
-    () => disponiveisTempos.filter((t) => t === tempoAula || tempoTemFrequencia(selectedDate, t, lancamentos)),
-    [disponiveisTempos, tempoAula, selectedDate, lancamentos],
-  );
+  const temposElegiveisReplicacao = disponiveisTempos;
 
   const [showDeleteObjetoModal, setShowDeleteObjetoModal] = useState(false);
 
@@ -362,10 +361,14 @@ export default function ObjetoConhecimentoTab({
         setObjetoSalvo(false);
         setObjetoData(null);
       } else {
-        // Limpa o dirty de forma síncrona antes do navigate — senão o
+        // Limpa o dirty de forma síncrona antes de navegar/avançar — senão o
         // UnsavedNavigationGuard ainda vê alterações pendentes e mostra o modal.
         clearUnsavedWarning();
-        navigate(`/diario?date=${selectedDate}${turmaAtiva?.id ? `&turmaId=${turmaAtiva.id}` : ''}`);
+        if (onDiaSemPendencia) {
+          onDiaSemPendencia();
+        } else {
+          navigate(`/diario?date=${selectedDate}${turmaAtiva?.id ? `&turmaId=${turmaAtiva.id}` : ''}`);
+        }
       }
     } catch (err) {
       console.error('Erro ao salvar conteúdo ministrado:', err);

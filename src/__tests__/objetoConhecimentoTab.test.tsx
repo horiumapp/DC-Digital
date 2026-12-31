@@ -107,7 +107,43 @@ describe('ObjetoConhecimentoTab - Fluxo de tempos e navegação ao salvar', () =
     expect(screen.queryByPlaceholderText(/Digite o conteúdo ministrado/i)).toBeNull();
   });
 
-  it('quando há 2 tempos e o primeiro é salvo, deve avançar para o próximo tempo sem ir para o diário', async () => {
+  it('quando há 2 tempos e a replicação está ativa (padrão), deve salvar todos os tempos e concluir o dia', async () => {
+    const mockOnDiaSemPendencia = vi.fn();
+    mockLancamentos = [
+      { turmaId: 'turma-1', data: '2026-04-30', tipo: 'frequencia', tempo: '3º TEMPO' },
+      { turmaId: 'turma-1', data: '2026-04-30', tipo: 'frequencia', tempo: '4º TEMPO' },
+    ];
+
+    render(
+      <ObjetoConhecimentoTab
+        turmaAtiva={turmaMock}
+        selectedDate="2026-04-30"
+        tempoAula="3º TEMPO"
+        setTempoAula={mockSetTempoAula}
+        disponiveisTempos={['3º TEMPO', '4º TEMPO']}
+        onDiaSemPendencia={mockOnDiaSemPendencia}
+      />
+    );
+
+    const btnAdicionar = screen.getByText(/Adicionar Conteúdo/i);
+    fireEvent.click(btnAdicionar);
+
+    const inputConteudo = screen.getByPlaceholderText(/Digite o conteúdo ministrado/i);
+    fireEvent.change(inputConteudo, { target: { value: 'Frações e decimais' } });
+
+    const btnSalvar = screen.getByText(/Confirmar e Gravar em Todos os 2 Tempos/i);
+    fireEvent.click(btnSalvar);
+
+    await waitFor(() => {
+      expect(mockSalvarConteudo).toHaveBeenCalledTimes(2);
+    });
+    expect(mockSalvarConteudo).toHaveBeenNthCalledWith(1, expect.objectContaining({ tempo: '3º TEMPO' }));
+    expect(mockSalvarConteudo).toHaveBeenNthCalledWith(2, expect.objectContaining({ tempo: '4º TEMPO' }));
+    expect(mockOnDiaSemPendencia).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('quando o professor desmarca a replicação e há 2 tempos, deve salvar apenas o tempo atual e avançar para o próximo', async () => {
     mockLancamentos = [
       { turmaId: 'turma-1', data: '2026-04-30', tipo: 'frequencia', tempo: '3º TEMPO' },
       { turmaId: 'turma-1', data: '2026-04-30', tipo: 'frequencia', tempo: '4º TEMPO' },
@@ -123,15 +159,15 @@ describe('ObjetoConhecimentoTab - Fluxo de tempos e navegação ao salvar', () =
       />
     );
 
-    // Clicar em + Adicionar Conteúdo
     const btnAdicionar = screen.getByText(/Adicionar Conteúdo/i);
     fireEvent.click(btnAdicionar);
 
-    // Digitar conteúdo no modo texto livre
+    const checkbox = screen.getByRole('checkbox');
+    fireEvent.click(checkbox);
+
     const inputConteudo = screen.getByPlaceholderText(/Digite o conteúdo ministrado/i);
     fireEvent.change(inputConteudo, { target: { value: 'Frações e decimais' } });
 
-    // Clicar em Confirmar e Gravar
     const btnSalvar = screen.getByText(/Confirmar e Gravar Conteúdo Ministrado/i);
     fireEvent.click(btnSalvar);
 
@@ -139,15 +175,11 @@ describe('ObjetoConhecimentoTab - Fluxo de tempos e navegação ao salvar', () =
       expect(mockSalvarConteudo).toHaveBeenCalledTimes(1);
     });
 
-    // Deve avançar para o próximo tempo (4º TEMPO)
     expect(mockSetTempoAula).toHaveBeenCalledWith('4º TEMPO');
-
-    // NÃO deve redirecionar para o diário porque ainda resta o 4º TEMPO pendente
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('quando o último tempo pendente é salvo, deve redirecionar para o diário', async () => {
-    // 3º TEMPO já está registrado em lancamentos
     mockLancamentos = [
       { turmaId: 'turma-1', data: '2026-04-30', tipo: 'frequencia', tempo: '3º TEMPO' },
       { turmaId: 'turma-1', data: '2026-04-30', tipo: 'frequencia', tempo: '4º TEMPO' },
@@ -164,15 +196,15 @@ describe('ObjetoConhecimentoTab - Fluxo de tempos e navegação ao salvar', () =
       />
     );
 
-    // Clicar em + Adicionar Conteúdo
     const btnAdicionar = screen.getByText(/Adicionar Conteúdo/i);
     fireEvent.click(btnAdicionar);
 
-    // Digitar conteúdo
+    const checkbox = screen.getByRole('checkbox');
+    fireEvent.click(checkbox);
+
     const inputConteudo = screen.getByPlaceholderText(/Digite o conteúdo ministrado/i);
     fireEvent.change(inputConteudo, { target: { value: 'Resolução de problemas' } });
 
-    // Clicar em Confirmar e Gravar
     const btnSalvar = screen.getByText(/Confirmar e Gravar Conteúdo Ministrado/i);
     fireEvent.click(btnSalvar);
 
@@ -180,7 +212,6 @@ describe('ObjetoConhecimentoTab - Fluxo de tempos e navegação ao salvar', () =
       expect(mockSalvarConteudo).toHaveBeenCalledTimes(1);
     });
 
-    // Como 3º TEMPO já foi lançado e 4º TEMPO está sendo salvo, não há mais pendências
     expect(mockNavigate).toHaveBeenCalledWith('/diario?date=2026-04-30&turmaId=turma-1');
   });
 
