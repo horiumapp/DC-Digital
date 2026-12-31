@@ -143,6 +143,37 @@ describe('ObjetoConhecimentoTab - Fluxo de tempos e navegação ao salvar', () =
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
+  it('quando há 2 tempos com replicação ativa e sem onDiaSemPendencia, deve salvar todos os tempos e voltar direto para o diário na data preenchida', async () => {
+    mockLancamentos = [
+      { turmaId: 'turma-1', data: '2026-04-30', tipo: 'frequencia', tempo: '3º TEMPO' },
+      { turmaId: 'turma-1', data: '2026-04-30', tipo: 'frequencia', tempo: '4º TEMPO' },
+    ];
+
+    render(
+      <ObjetoConhecimentoTab
+        turmaAtiva={turmaMock}
+        selectedDate="2026-04-30"
+        tempoAula="3º TEMPO"
+        setTempoAula={mockSetTempoAula}
+        disponiveisTempos={['3º TEMPO', '4º TEMPO']}
+      />
+    );
+
+    const btnAdicionar = screen.getByText(/Adicionar Conteúdo/i);
+    fireEvent.click(btnAdicionar);
+
+    const inputConteudo = screen.getByPlaceholderText(/Digite o conteúdo ministrado/i);
+    fireEvent.change(inputConteudo, { target: { value: 'Frações e decimais' } });
+
+    const btnSalvar = screen.getByText(/Confirmar e Gravar em Todos os 2 Tempos/i);
+    fireEvent.click(btnSalvar);
+
+    await waitFor(() => {
+      expect(mockSalvarConteudo).toHaveBeenCalledTimes(2);
+    });
+    expect(mockNavigate).toHaveBeenCalledWith('/diario?date=2026-04-30&turmaId=turma-1');
+  });
+
   it('quando o professor desmarca a replicação e há 2 tempos, deve salvar apenas o tempo atual e avançar para o próximo', async () => {
     mockLancamentos = [
       { turmaId: 'turma-1', data: '2026-04-30', tipo: 'frequencia', tempo: '3º TEMPO' },
