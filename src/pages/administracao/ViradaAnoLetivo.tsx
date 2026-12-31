@@ -152,7 +152,10 @@ export default function ViradaAnoLetivo() {
       showSuccess(`Virada de ${anoOrigem} para ${anoDestino} concluída com sucesso!`);
     } catch (err) {
       console.error('Erro na virada de ano letivo:', err);
-      showError('Não foi possível executar a virada de ano letivo.');
+      const detalhe = err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
+        ? (err as { message: string }).message
+        : '';
+      showError(detalhe ? `Não foi possível executar a virada de ano letivo: ${detalhe}` : 'Não foi possível executar a virada de ano letivo.');
     } finally {
       setExecutando(false);
     }
