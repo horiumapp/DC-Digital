@@ -66,6 +66,13 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const { turmaAtiva, horarioTurma, verificarPeriodoFechado } = useTurma();
   const { anosDisponiveis, anoSelecionado, anoSelecionadoNum, anoAtivo, ehAnoEncerrado, selecionarAno } = useAnoLetivo();
+  const podeTrocarAno = Boolean(user && user.role !== 'PROFESSOR');
+
+  useEffect(() => {
+    if (user && !podeTrocarAno && anoSelecionado !== anoAtivo) {
+      selecionarAno(anoAtivo);
+    }
+  }, [user, podeTrocarAno, anoSelecionado, anoAtivo, selecionarAno]);
   const { showInfo, showWarning } = useToast();
   const {
     isOnline,
@@ -448,9 +455,9 @@ export default function Layout() {
               year={anoSelecionadoNum}
               turn={headerTurn}
               variant="header"
-              anosDisponiveis={anosDisponiveis}
-              onChangeYear={selecionarAno}
-              isClosedYear={ehAnoEncerrado}
+              anosDisponiveis={podeTrocarAno ? anosDisponiveis : undefined}
+              onChangeYear={podeTrocarAno ? selecionarAno : undefined}
+              isClosedYear={podeTrocarAno ? ehAnoEncerrado : false}
             />
             <div className="hidden lg:flex items-center gap-2 pl-3 ml-1 border-l border-[var(--dd-border)] min-w-0">
               <nav className="portal-breadcrumb" aria-label="Breadcrumb">
