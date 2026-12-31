@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, CheckCircle2, Lock, RefreshCw, School, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Copy, Lock, RefreshCw, School, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAnoLetivo } from '../../contexts/AnoLetivoContext';
 import { APP_CONFIG } from '../../config/appConfig';
@@ -44,7 +44,6 @@ export default function ViradaAnoLetivo() {
   const [pendencias, setPendencias] = useState<PendenciaVirada[]>([]);
   const [mapeamentos, setMapeamentos] = useState<MapeamentoTurmaState[]>([]);
 
-  const [ignorarPendencias, setIgnorarPendencias] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [executando, setExecutando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoViradaAno | null>(null);
@@ -111,14 +110,58 @@ export default function ViradaAnoLetivo() {
     };
   }, [alunos, mapeamentos]);
 
+  const pendenciasPorEscola = useMemo(() => {
+    const mapa = new Map<string, {
+      escola_id: string;
+      escola_nome: string;
+      diretor_nome: string | null;
+      itens: PendenciaVirada[];
+    }>();
+    pendencias.forEach((p) => {
+      const chave = p.escola_id || p.escola_nome || 'escola';
+      if (!mapa.has(chave)) {
+        mapa.set(chave, {
+          escola_id: p.escola_id,
+          escola_nome: p.escola_nome || 'Escola',
+          diretor_nome: p.diretor_nome ?? null,
+          itens: [],
+        });
+      }
+      mapa.get(chave)!.itens.push(p);
+    });
+    return Array.from(mapa.values()).sort((a, b) => a.escola_nome.localeCompare(b.escola_nome, 'pt-BR'));
+  }, [pendencias]);
+
+  const copiarAvisoDiretor = async (grupo: {
+    escola_nome: string;
+    diretor_nome: string | null;
+    itens: PendenciaVirada[];
+  }) => {
+    const linhas = grupo.itens.map(
+      (it) => `- ${it.turma_nome} | ${it.disciplina} | ${it.bimestre} | Prof.: ${it.professor_nome || 'Não vinculado'} | ${it.detalhe}`,
+    );
+    const texto = [
+      `Prezado(a) Diretor(a) ${grupo.diretor_nome || ''},`,
+      `A escola ${grupo.escola_nome} possui ${grupo.itens.length} pendência(s) no ano letivo ${anoOrigem} que impedem o encerramento do ano:`,
+      ...linhas,
+      'Por gentileza, solicite aos professores a regularização dos lançamentos de notas e fechamento das aparatas.',
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(texto);
+      showSuccess(`Aviso para ${grupo.escola_nome} copiado para a área de transferência!`);
+    } catch {
+      showError('Não foi possível copiar o aviso automaticamente.');
+    }
+  };
+
   if (!autorizado) {
     return <Navigate to="/administracao" replace />;
   }
 
   const handleExecutar = async () => {
     setConfirmOpen(false);
-    if (pendencias.length > 0 && !ignorarPendencias) {
-      showWarning('Há fechamentos em aberto. Conclua os fechamentos ou marque a opção de prosseguir mesmo assim.');
+    if (pendencias.length > 0) {
+      showWarning('Encerramento bloqueado: regularize todas as pendências de notas e aparatas nas escolas antes de virar o ano.');
       return;
     }
     setExecutando(true);
@@ -138,7 +181,7 @@ export default function ViradaAnoLetivo() {
           turma_origem_id: a.turma_id,
           decisao: a.decisao,
         })),
-        ignorarPendencias,
+        ignorarPendencias: false,
       });
 
       if (res.bloqueado_por_pendencias) {
@@ -273,15 +316,74 @@ export default function ViradaAnoLetivo() {
                 </div>
                 <div className="rounded-xl border border-[var(--dd-border)] p-4">
                   <div className="flex items-center gap-2 text-xs text-[var(--dd-ink-muted)]">
-                    <AlertTriangle className="h-4 w-4 text-amber-600" /> Fechamentos em aberto
+                    <AlertTriangle className="h-4 w-4 text-amber-600" /> Pendências (notas e aparatas)
                   </div>
-                  <p className="mt-1 text-2xl font-bold dd-tabular text-amber-600">{pendencias.length}</p>
+                  <p className={`mt-1 text-2xl font-bold dd-tabular ${pendencias.length > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                    {pendencias.length}
+                  </p>
                 </div>
               </div>
 
-              {pendencias.length > 0 && (
-                <AlertBanner tone="warning" title="Atenção:">
-                  Existem {pendencias.length} fechamento(s) bimestral(is) não encerrados em {anoOrigem}. Recomenda-se concluir os fechamentos antes da virada.
+              {pendencias.length > 0 ? (
+                <div className="space-y-4">
+                  <AlertBanner tone="danger" title="Encerramento bloqueado:">
+                    Foram encontradas <strong>{pendencias.length}</strong> pendência(s) de notas ou fechamento de aparata em{' '}
+                    <strong>{pendenciasPorEscola.length}</strong> escola(s) no ano {anoOrigem}. O encerramento só será liberado quando todas as escolas concluírem os lançamentos.
+                  </AlertBanner>
+
+                  {pendenciasPorEscola.map((grupo) => (
+                    <div key={grupo.escola_id || grupo.escola_nome} className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-sm font-bold text-[var(--dd-ink)]">{grupo.escola_nome}</h4>
+                          <p className="text-xs text-[var(--dd-ink-muted)]">
+                            Diretor(a): <strong>{grupo.diretor_nome || 'Não informado'}</strong> · {grupo.itens.length} pendência(s)
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void copiarAvisoDiretor(grupo)}
+                          className="dd-btn-secondary h-8 gap-1.5 px-3 text-xs"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          Copiar aviso para o Diretor
+                        </button>
+                      </div>
+
+                      <div className="max-h-60 overflow-y-auto rounded-lg border border-[var(--dd-border)] bg-[var(--dd-surface)]">
+                        <table className="dd-table w-full text-left text-xs">
+                          <thead>
+                            <tr>
+                              <th>Turma</th>
+                              <th>Disciplina</th>
+                              <th>Professor(a)</th>
+                              <th>Bimestre</th>
+                              <th>Pendência</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {grupo.itens.map((p, idx) => (
+                              <tr key={`${p.turma_id}-${p.disciplina}-${p.bimestre}-${p.tipo}-${idx}`}>
+                                <td className="font-semibold">{p.turma_nome}</td>
+                                <td>{p.disciplina}</td>
+                                <td className="text-[var(--dd-ink-muted)]">{p.professor_nome || 'Não vinculado'}</td>
+                                <td>{p.bimestre}</td>
+                                <td>
+                                  <StatusBadge tone={p.tipo === 'APARATA_ABERTA' ? 'warning' : 'danger'}>
+                                    {p.detalhe}
+                                  </StatusBadge>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <AlertBanner tone="success" title="Tudo em dia:">
+                  Todas as escolas concluíram o lançamento de notas e o fechamento das aparatas em {anoOrigem}. O encerramento do ano está liberado.
                 </AlertBanner>
               )}
 
@@ -467,16 +569,9 @@ export default function ViradaAnoLetivo() {
               </div>
 
               {pendencias.length > 0 && (
-                <label className="flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-medium text-amber-800 dark:text-amber-200 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={ignorarPendencias}
-                    onChange={(e) => setIgnorarPendencias(e.target.checked)}
-                  />
-                  <span>
-                    Estou ciente dos {pendencias.length} fechamento(s) em aberto e autorizo executar a virada mesmo assim.
-                  </span>
-                </label>
+                <AlertBanner tone="danger" title="Encerramento bloqueado:">
+                  Existem <strong>{pendencias.length}</strong> pendência(s) em <strong>{pendenciasPorEscola.length}</strong> escola(s) ({pendenciasPorEscola.map((g) => g.escola_nome).join(', ')}). Volte à Etapa 1 para copiar a lista e cobrar a regularização ao(à) Diretor(a).
+                </AlertBanner>
               )}
 
               {resultado && resultado.ok && (
@@ -501,9 +596,9 @@ export default function ViradaAnoLetivo() {
                 </button>
                 <button
                   type="button"
-                  disabled={executando || (pendencias.length > 0 && !ignorarPendencias)}
+                  disabled={executando || pendencias.length > 0}
                   onClick={() => setConfirmOpen(true)}
-                  className="dd-btn-primary gap-2"
+                  className="dd-btn-primary gap-2 disabled:opacity-50"
                 >
                   <Lock className="h-4 w-4" />
                   {executando ? 'Executando virada...' : `Encerrar ${anoOrigem} e gerar ${anoDestino}`}

@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import AvaliacoesTab from '../components/frequencia/AvaliacoesTab';
 import ViradaAnoLetivo from '../pages/administracao/ViradaAnoLetivo';
-import { sugerirProximaTurma } from '../services/anoLetivoService';
+import { carregarDiagnosticoVirada, sugerirProximaTurma } from '../services/anoLetivoService';
 
 const mockUseAuth = vi.fn();
 const mockUseTurma = vi.fn();
@@ -108,5 +108,52 @@ describe('Virada de Ano Letivo e Modo Somente Leitura', () => {
     expect(sql).toContain('trg_bloquear_ano_encerrado_fechamentos');
     expect(sql).toContain('executar_virada_ano_letivo');
     expect(sql).toContain("IN ('ADMIN', 'GESTOR_SEMEC')");
+  });
+
+  it('exibe escola, diretor, professor e bloqueia encerramento quando há pendências de notas ou aparata', async () => {
+    mockUseAuth.mockReturnValue({ user: { id: 'u2', role: 'ADMIN', name: 'Admin' } });
+    vi.mocked(carregarDiagnosticoVirada).mockResolvedValueOnce({
+      turmas: [
+        {
+          id: 't1',
+          nome: '5º Ano A',
+          turno: 'Manhã',
+          ano_letivo: '2026',
+          escola_id: 'e1',
+          escola_nome: 'E.M. Francisca Gomes Mendes',
+          total_alunos: 20,
+        },
+      ],
+      alunos: [],
+      pendencias: [
+        {
+          turma_id: 't1',
+          turma_nome: '5º Ano A',
+          escola_id: 'e1',
+          escola_nome: 'E.M. Francisca Gomes Mendes',
+          diretor_nome: 'Francisco Lopes de Oliveira',
+          professor_nome: 'Maria Silva',
+          disciplina: 'HISTÓRIA',
+          bimestre: '4º Bimestre',
+          status: 'PENDENTE',
+          tipo: 'SEM_NOTAS',
+          detalhe: 'Sem notas lançadas no bimestre',
+        },
+      ],
+    });
+
+    render(<ViradaAnoLetivo />);
+
+    await waitFor(() => {
+      expect(screen.getByText('E.M. Francisca Gomes Mendes')).toBeDefined();
+    });
+    expect(screen.getByText(/Francisco Lopes de Oliveira/i)).toBeDefined();
+    expect(screen.getByText('Maria Silva')).toBeDefined();
+    expect(screen.getByText('Sem notas lançadas no bimestre')).toBeDefined();
+
+    fireEvent.click(screen.getByText('Etapa 4'));
+    const btnEncerrar = screen.getByRole('button', { name: /Encerrar 2026 e gerar 2027/i }) as HTMLButtonElement;
+    expect(btnEncerrar.disabled).toBe(true);
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 });
