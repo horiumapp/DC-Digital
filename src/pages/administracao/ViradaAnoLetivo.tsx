@@ -558,10 +558,7 @@ export default function ViradaAnoLetivo() {
               <h3 className="text-sm font-bold text-[var(--dd-ink)]">4. Confirmação e execução</h3>
 
               <AlertBanner tone="warning" title="Modo somente leitura:">
-                <span className="inline-flex items-center gap-1.5">
-                  <Lock className="h-4 w-4 shrink-0" />
-                  Ao concluir a virada, o ano letivo <strong>{anoOrigem}</strong> será encerrado e ficará em modo somente leitura para a rede. O <strong>Administrador</strong> continua podendo editar e pode habilitar ou revogar a edição para outros perfis abaixo a qualquer momento.
-                </span>
+                Ao concluir a virada, o ano letivo <strong>{anoOrigem}</strong> será encerrado e ficará em modo somente leitura para a rede. O <strong>Administrador</strong> continua podendo editar e pode habilitar ou revogar a edição para outros perfis na seção abaixo a qualquer momento.
               </AlertBanner>
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 text-center">
