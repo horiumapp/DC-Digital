@@ -6,9 +6,14 @@ export interface PendenciaVirada {
   turma_id: string;
   turma_nome: string;
   escola_id: string;
+  escola_nome: string;
+  diretor_nome?: string | null;
+  professor_nome?: string | null;
   disciplina: string;
   bimestre: string;
   status: string;
+  tipo: 'APARATA_ABERTA' | 'SEM_NOTAS' | 'NOTAS_INCOMPLETAS';
+  detalhe: string;
 }
 
 export interface TurmaViradaDiagnostico {
@@ -119,7 +124,7 @@ export async function carregarDiagnosticoVirada(
 }> {
   let turmaQuery = supabase
     .from('turmas')
-    .select('id, nome, turno, ano_letivo, escola_id, etapa_id, modalidade_id, escolas(nome)')
+    .select('id, nome, turno, ano_letivo, escola_id, etapa_id, modalidade_id, escolas(nome, diretor)')
     .eq('ano_letivo', anoOrigem)
     .order('nome');
   if (escolaId) turmaQuery = turmaQuery.eq('escola_id', escolaId);
@@ -132,7 +137,7 @@ export async function carregarDiagnosticoVirada(
     escola_id: string;
     etapa_id?: string | null;
     modalidade_id?: string | null;
-    escolas?: { nome?: string } | Array<{ nome?: string }> | null;
+    escolas?: { nome?: string; diretor?: string | null } | Array<{ nome?: string; diretor?: string | null }> | null;
   }>(turmaQuery);
   if (turmasErr) throw turmasErr;
 
@@ -141,7 +146,7 @@ export async function carregarDiagnosticoVirada(
     return { turmas: [], alunos: [], pendencias: [] };
   }
 
-  const [alunosRes, fechRes] = await Promise.all([
+  const [alunosRes, horariosRes, fechRes, avRes] = await Promise.all([
     readAllRows<{ id: string; nome: string; matricula?: string | null; turma_id: string; escola_id: string; status?: string | null }>(
       supabase
         .from('alunos')
@@ -149,17 +154,59 @@ export async function carregarDiagnosticoVirada(
         .in('turma_id', turmaIds)
         .order('nome'),
     ),
+    readAllRows<{
+      turma_id: string;
+      componente?: string | null;
+      professores?: { nome?: string | null } | Array<{ nome?: string | null }> | null;
+    }>(
+      supabase
+        .from('professor_horarios')
+        .select('turma_id, componente, professores(nome)')
+        .in('turma_id', turmaIds),
+    ),
     readAllRows<{ turma_id: string; disciplina: string; bimestre: string; status: string }>(
       supabase
         .from('fechamentos_bimestres')
         .select('turma_id, disciplina, bimestre, status')
         .in('turma_id', turmaIds),
     ),
+    readAllRows<{ id: string; turma_id: string; disciplina: string; bimestre: string }>(
+      supabase
+        .from('avaliacoes')
+        .select('id, turma_id, disciplina, bimestre')
+        .in('turma_id', turmaIds),
+    ),
   ]);
 
+  const avIds = (avRes.data || []).map((a) => a.id);
+  const notasRows: Array<{ avaliacao_id: string; aluno_id: string; valor: number | null }> = [];
+  if (avIds.length > 0) {
+    const chunkSize = 200;
+    for (let i = 0; i < avIds.length; i += chunkSize) {
+      const batch = avIds.slice(i, i + chunkSize);
+      const { data: nBatch } = await readAllRows<{ avaliacao_id: string; aluno_id: string; valor: number | null }>(
+        supabase
+          .from('notas')
+          .select('avaliacao_id, aluno_id, valor')
+          .in('avaliacao_id', batch),
+      );
+      if (nBatch) notasRows.push(...nBatch);
+    }
+  }
+
   const countByTurma = new Map<string, number>();
+  const alunosAtivosPorTurma = new Map<string, Set<string>>();
   const turmaNomeMap = new Map<string, string>();
-  turmasRaw.forEach((t) => turmaNomeMap.set(t.id, t.nome));
+  const turmaEscolaMap = new Map<string, { escola_id: string; escola_nome: string; diretor_nome: string | null }>();
+  turmasRaw.forEach((t) => {
+    turmaNomeMap.set(t.id, t.nome);
+    const esc = Array.isArray(t.escolas) ? t.escolas[0] : t.escolas;
+    turmaEscolaMap.set(t.id, {
+      escola_id: t.escola_id,
+      escola_nome: esc?.nome || 'Escola',
+      diretor_nome: esc?.diretor ?? null,
+    });
+  });
 
   const alunos: AlunoViradaItem[] = (alunosRes.data || [])
     .filter((a) => {
@@ -168,6 +215,10 @@ export async function carregarDiagnosticoVirada(
     })
     .map((a) => {
       countByTurma.set(a.turma_id, (countByTurma.get(a.turma_id) || 0) + 1);
+      if (!alunosAtivosPorTurma.has(a.turma_id)) {
+        alunosAtivosPorTurma.set(a.turma_id, new Set());
+      }
+      alunosAtivosPorTurma.get(a.turma_id)!.add(a.id);
       const tNome = turmaNomeMap.get(a.turma_id) || 'Turma';
       const sug = sugerirProximaTurma(tNome);
       return {
@@ -182,30 +233,183 @@ export async function carregarDiagnosticoVirada(
     });
 
   const turmas: TurmaViradaDiagnostico[] = turmasRaw.map((t) => {
-    const esc = Array.isArray(t.escolas) ? t.escolas[0] : t.escolas;
+    const escInfo = turmaEscolaMap.get(t.id);
     return {
       id: t.id,
       nome: t.nome,
       turno: t.turno,
       ano_letivo: t.ano_letivo,
       escola_id: t.escola_id,
-      escola_nome: esc?.nome || 'Escola',
+      escola_nome: escInfo?.escola_nome || 'Escola',
       etapa_id: t.etapa_id ?? null,
       modalidade_id: t.modalidade_id ?? null,
       total_alunos: countByTurma.get(t.id) || 0,
     };
   });
 
-  const pendencias: PendenciaVirada[] = (fechRes.data || [])
-    .filter((f) => String(f.status || '').toUpperCase() !== 'FECHADO')
-    .map((f) => ({
-      turma_id: f.turma_id,
-      turma_nome: turmaNomeMap.get(f.turma_id) || 'Turma',
-      escola_id: turmasRaw.find((t) => t.id === f.turma_id)?.escola_id || '',
-      disciplina: f.disciplina,
-      bimestre: f.bimestre,
-      status: f.status,
-    }));
+  // Mapear disciplinas e professores responsáveis por turma
+  const disciplinasPorTurma = new Map<string, Map<string, Set<string>>>();
+  const addDisc = (tid: string, rawDisc?: string | null, prof?: string | null) => {
+    const disc = (rawDisc || '').trim();
+    if (!disc || disc.toUpperCase() === 'GERAL') return;
+    if (!disciplinasPorTurma.has(tid)) disciplinasPorTurma.set(tid, new Map());
+    const mapDisc = disciplinasPorTurma.get(tid)!;
+    const key = disc.toUpperCase();
+    if (!mapDisc.has(key)) mapDisc.set(key, new Set());
+    if (prof) mapDisc.get(key)!.add(prof.trim());
+  };
+
+  (horariosRes.data || []).forEach((h) => {
+    const pObj = Array.isArray(h.professores) ? h.professores[0] : h.professores;
+    addDisc(h.turma_id, h.componente, pObj?.nome || null);
+  });
+  (avRes.data || []).forEach((a) => addDisc(a.turma_id, a.disciplina, null));
+
+  // Indexar avaliações e notas por (turma_id, DISC_UPPER, bimDigit)
+  const extrairBimDigit = (bim?: string | null): string => {
+    const m = String(bim || '').match(/^[1-4]/);
+    return m ? m[0] : '';
+  };
+
+  const notasPorAv = new Map<string, Set<string>>();
+  notasRows.forEach((n) => {
+    if (n.valor === null || n.valor === undefined) return;
+    if (!notasPorAv.has(n.avaliacao_id)) notasPorAv.set(n.avaliacao_id, new Set());
+    notasPorAv.get(n.avaliacao_id)!.add(n.aluno_id);
+  });
+
+  const alunosComNotaPorChave = new Map<string, Set<string>>();
+  const avsPorChave = new Map<string, number>();
+  (avRes.data || []).forEach((av) => {
+    const dKey = (av.disciplina || '').trim().toUpperCase();
+    const bDigit = extrairBimDigit(av.bimestre);
+    if (!dKey || !bDigit) return;
+    const chave = `${av.turma_id}||${dKey}||${bDigit}`;
+    avsPorChave.set(chave, (avsPorChave.get(chave) || 0) + 1);
+    const setAlunosAv = notasPorAv.get(av.id);
+    if (setAlunosAv) {
+      if (!alunosComNotaPorChave.has(chave)) alunosComNotaPorChave.set(chave, new Set());
+      const dest = alunosComNotaPorChave.get(chave)!;
+      setAlunosAv.forEach((aid) => dest.add(aid));
+    }
+  });
+
+  const fechamentosMap = new Map<string, string>();
+  const pendencias: PendenciaVirada[] = [];
+
+  (fechRes.data || []).forEach((f) => {
+    const dKey = (f.disciplina || '').trim().toUpperCase();
+    const bDigit = extrairBimDigit(f.bimestre);
+    const st = String(f.status || '').toUpperCase();
+    if (bDigit) {
+      fechamentosMap.set(`${f.turma_id}||${dKey}||${bDigit}`, st);
+    } else if (st !== 'FECHADO') {
+      const esc = turmaEscolaMap.get(f.turma_id);
+      const profs = Array.from(disciplinasPorTurma.get(f.turma_id)?.get(dKey) || []);
+      pendencias.push({
+        turma_id: f.turma_id,
+        turma_nome: turmaNomeMap.get(f.turma_id) || 'Turma',
+        escola_id: esc?.escola_id || '',
+        escola_nome: esc?.escola_nome || 'Escola',
+        diretor_nome: esc?.diretor_nome ?? null,
+        professor_nome: profs.length > 0 ? profs.join(', ') : null,
+        disciplina: f.disciplina,
+        bimestre: f.bimestre,
+        status: f.status,
+        tipo: 'APARATA_ABERTA',
+        detalhe: `Aparata em status ${f.status}`,
+      });
+    }
+  });
+
+  const BIMESTRES_OFICIAIS = [
+    { digit: '1', label: '1º Bimestre' },
+    { digit: '2', label: '2º Bimestre' },
+    { digit: '3', label: '3º Bimestre' },
+    { digit: '4', label: '4º Bimestre' },
+  ];
+
+  turmasRaw.forEach((t) => {
+    const ativosSet = alunosAtivosPorTurma.get(t.id);
+    const totalAtivos = ativosSet ? ativosSet.size : 0;
+    if (totalAtivos === 0) return;
+
+    const esc = turmaEscolaMap.get(t.id);
+    const discMap = disciplinasPorTurma.get(t.id);
+    if (!discMap || discMap.size === 0) return;
+
+    discMap.forEach((profsSet, dKey) => {
+      const professorNome = profsSet.size > 0 ? Array.from(profsSet).join(', ') : null;
+      BIMESTRES_OFICIAIS.forEach(({ digit, label }) => {
+        const chave = `${t.id}||${dKey}||${digit}`;
+
+        // 1) Checar lançamento de notas
+        const qtdAvs = avsPorChave.get(chave) || 0;
+        const alunosComNota = alunosComNotaPorChave.get(chave);
+        let comNotaAtivos = 0;
+        if (alunosComNota && ativosSet) {
+          ativosSet.forEach((aid) => {
+            if (alunosComNota.has(aid)) comNotaAtivos += 1;
+          });
+        }
+
+        if (qtdAvs === 0 || comNotaAtivos === 0) {
+          pendencias.push({
+            turma_id: t.id,
+            turma_nome: t.nome,
+            escola_id: t.escola_id,
+            escola_nome: esc?.escola_nome || 'Escola',
+            diretor_nome: esc?.diretor_nome ?? null,
+            professor_nome: professorNome,
+            disciplina: dKey,
+            bimestre: label,
+            status: 'PENDENTE',
+            tipo: 'SEM_NOTAS',
+            detalhe: 'Sem notas lançadas no bimestre',
+          });
+        } else if (comNotaAtivos < totalAtivos) {
+          pendencias.push({
+            turma_id: t.id,
+            turma_nome: t.nome,
+            escola_id: t.escola_id,
+            escola_nome: esc?.escola_nome || 'Escola',
+            diretor_nome: esc?.diretor_nome ?? null,
+            professor_nome: professorNome,
+            disciplina: dKey,
+            bimestre: label,
+            status: 'PENDENTE',
+            tipo: 'NOTAS_INCOMPLETAS',
+            detalhe: `Notas incompletas (${comNotaAtivos}/${totalAtivos} alunos)`,
+          });
+        }
+
+        // 2) Checar fechamento de aparata
+        const fechStatus = fechamentosMap.get(chave);
+        if (fechStatus !== 'FECHADO') {
+          pendencias.push({
+            turma_id: t.id,
+            turma_nome: t.nome,
+            escola_id: t.escola_id,
+            escola_nome: esc?.escola_nome || 'Escola',
+            diretor_nome: esc?.diretor_nome ?? null,
+            professor_nome: professorNome,
+            disciplina: dKey,
+            bimestre: label,
+            status: fechStatus || 'NAO_FECHADA',
+            tipo: 'APARATA_ABERTA',
+            detalhe: fechStatus ? `Aparata em status ${fechStatus}` : 'Aparata não fechada',
+          });
+        }
+      });
+    });
+  });
+
+  pendencias.sort((a, b) =>
+    a.escola_nome.localeCompare(b.escola_nome, 'pt-BR') ||
+    a.turma_nome.localeCompare(b.turma_nome, 'pt-BR') ||
+    a.disciplina.localeCompare(b.disciplina, 'pt-BR') ||
+    a.bimestre.localeCompare(b.bimestre, 'pt-BR'),
+  );
 
   return { turmas, alunos, pendencias };
 }
