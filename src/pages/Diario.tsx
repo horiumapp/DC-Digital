@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { ArrowLeft, BookOpen, Folder, ChevronDown, ChevronUp, GraduationCap, Building2, Clock as ClockIcon, ArrowRight, Check, AlertTriangle, Circle, Calendar, Info } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTurma } from '../contexts/TurmaContext';
-import { useAuth } from '../contexts/AuthContext';
+import { useOptionalAuth } from '../contexts/AuthContext';
 import { useOffline } from '../contexts/OfflineContext';
 import { APP_CONFIG } from '../config/appConfig';
 import { useAnoLetivo } from '../contexts/AnoLetivoContext';
@@ -19,7 +19,8 @@ export default function Diario() {
   const [searchParams] = useSearchParams();
   const dateParam = searchParams.get('date');
 
-  const { user } = useAuth();
+  const auth = useOptionalAuth();
+  const user = auth?.user;
   const { turmaAtiva, lancamentos, avaliacoes, alunos, horarioTurma, fechamentos, verificarPeriodoFechado, loading } = useTurma();
   const { isOnline, connectionState, pendingCount } = useOffline();
   const { anoSelecionadoNum } = useAnoLetivo();
