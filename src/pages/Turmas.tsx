@@ -464,7 +464,7 @@ export default function Turmas() {
         setLoading(false);
       }
     }
-  }, [showError, publicarLotacoes]);
+  }, [showError, publicarLotacoes, anoSelecionado]);
 
    
   React.useEffect(() => {

@@ -45,7 +45,7 @@ describe('AnoLetivoContext e Seletor Global de Ano Letivo', () => {
   beforeEach(() => {
     sessionStorage.clear();
     mockSincronizarAnos.mockResolvedValue([
-      { ano: '2027', status: 'ATIVO', encerrado_em: null },
+      { ano: '2027', status: 'ABERTO', encerrado_em: null },
       { ano: '2026', status: 'ENCERRADO', encerrado_em: '2026-12-31T23:59:59Z' },
     ]);
   });
@@ -84,7 +84,7 @@ describe('AnoLetivoContext e Seletor Global de Ano Letivo', () => {
         name="Escola Teste"
         year={2027}
         anosDisponiveis={[
-          { ano: '2027', status: 'ATIVO' },
+          { ano: '2027', status: 'ABERTO' },
           { ano: '2026', status: 'ENCERRADO' },
         ]}
         onChangeYear={onChangeYear}

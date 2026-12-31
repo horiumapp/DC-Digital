@@ -32,7 +32,7 @@ export interface AnoLetivoContextValue {
 const DEFAULT_ANO = String(APP_CONFIG.YEAR);
 
 const defaultContextValue: AnoLetivoContextValue = {
-  anosDisponiveis: [{ ano: DEFAULT_ANO, status: 'ATIVO', encerrado_em: null }],
+  anosDisponiveis: [{ ano: DEFAULT_ANO, status: 'ABERTO', encerrado_em: null }],
   anoSelecionado: DEFAULT_ANO,
   anoSelecionadoNum: APP_CONFIG.YEAR,
   anoAtivo: DEFAULT_ANO,
@@ -44,13 +44,13 @@ const defaultContextValue: AnoLetivoContextValue = {
 const AnoLetivoContext = createContext<AnoLetivoContextValue>(defaultContextValue);
 
 function garantirListaAnos(lista: LocalAnoLetivo[]): LocalAnoLetivo[] {
-  const base = lista.length > 0 ? [...lista] : [{ ano: DEFAULT_ANO, status: 'ATIVO' as const, encerrado_em: null }];
+  const base = lista.length > 0 ? [...lista] : [{ ano: DEFAULT_ANO, status: 'ABERTO' as const, encerrado_em: null }];
   return base.sort((a, b) => Number(b.ano) - Number(a.ano));
 }
 
 export function AnoLetivoProvider({ children }: { children: React.ReactNode }) {
   const [anosDisponiveis, setAnosDisponiveis] = useState<LocalAnoLetivo[]>(() =>
-    garantirListaAnos([{ ano: DEFAULT_ANO, status: 'ATIVO', encerrado_em: null }]),
+    garantirListaAnos([{ ano: DEFAULT_ANO, status: 'ABERTO', encerrado_em: null }]),
   );
   const [anoSelecionado, setAnoSelecionado] = useState<string>(() => getAnoLetivoSelecionadoAtual());
 
@@ -66,7 +66,7 @@ export function AnoLetivoProvider({ children }: { children: React.ReactNode }) {
       }
     })();
 
-    const anoAtivoLista = lista.find((a) => a.status === 'ATIVO')?.ano || lista[0]?.ano || DEFAULT_ANO;
+    const anoAtivoLista = lista.find((a) => a.status === 'ABERTO')?.ano || lista[0]?.ano || DEFAULT_ANO;
     if (salvo && lista.some((a) => a.ano === salvo)) {
       setAnoSelecionado(salvo);
     } else {
@@ -108,7 +108,7 @@ export function AnoLetivoProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<AnoLetivoContextValue>(() => {
-    const anoAtivo = anosDisponiveis.find((a) => a.status === 'ATIVO')?.ano || DEFAULT_ANO;
+    const anoAtivo = anosDisponiveis.find((a) => a.status === 'ABERTO')?.ano || DEFAULT_ANO;
     const registroAtual = anosDisponiveis.find((a) => a.ano === anoSelecionado);
     const ehAnoEncerrado = registroAtual?.status === 'ENCERRADO';
     const parsed = parseInt(anoSelecionado, 10);
