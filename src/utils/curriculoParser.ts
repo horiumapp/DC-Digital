@@ -100,6 +100,20 @@ export function getModalidadeForAno(ano: string): string {
 }
 
 /**
+ * Normaliza a modalidade (tratando ° vs º, acentos e espaços) para os rótulos oficiais do sistema.
+ */
+export function normalizeModalidade(raw: string, anoFallback?: string): string {
+  const clean = cleanHeaderString(raw).replace(/[°º]/g, '');
+  if (!clean) return getModalidadeForAno(anoFallback || '');
+  if (clean.includes('INFANTIL')) return 'Educação Infantil';
+  if (clean.includes('INICIAIS') || clean.includes('1 AO 5')) return 'Fundamental Anos Iniciais (1° ao 5° ANO)';
+  if (clean.includes('FINAIS') || clean.includes('6 AO 9')) return 'Fundamental Anos Finais (6° ao 9° ANO)';
+  if (clean.includes('EJA') || clean.includes('JOVENS')) return 'EJA (Educação de Jovens e Adultos)';
+  if (clean.includes('MEDIO')) return 'Médio';
+  return (raw || '').trim();
+}
+
+/**
  * Limpa o texto de um conteúdo ministrado, removendo marcadores, traços ou numerações.
  */
 export function cleanContentText(str: string): string {
@@ -187,7 +201,7 @@ function parseLineByLineFormat(lines: string[], headerCells: string[]): Curricul
     const disciplina = normalizeDisciplina(rawDisc);
     const ano = normalizeAno(rawAno);
     const bimestre = normalizeBimestre(rawBim);
-    const modalidade = rawMod || getModalidadeForAno(ano);
+    const modalidade = normalizeModalidade(rawMod, ano);
     const conteudo = cleanContentText(rawCont);
 
     if (!conteudo) continue;
