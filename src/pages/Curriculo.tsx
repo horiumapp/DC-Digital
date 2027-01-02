@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Save, BookOpen, Filter, Check, RotateCcw, Pencil, Upload, Download } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { db } from '../lib/db';
 import { useToast } from '../components/common/Toast';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import ImportarCurriculoModal from '../components/curriculo/ImportarCurriculoModal';
-import { exportCurriculoToCsv, downloadCsvFile } from '../utils/curriculoParser';
+import { exportCurriculoToCsv, downloadCsvFile, normalizeModalidade } from '../utils/curriculoParser';
 import { EmptyPanel, Skeleton, StatusBadge } from '../components/ui/UIPrimitives';
 
 interface Unidade {
@@ -67,6 +68,7 @@ export default function Curriculo() {
   const [newObjetos, setNewObjetos] = useState<string[]>([""]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
@@ -77,7 +79,16 @@ export default function Curriculo() {
         .from('curriculo_unidades')
         .select('*, objetos:curriculo_objetos(*), habilidades:curriculo_habilidades(*)');
 
-      if (filterModalidade) query = query.eq('modalidade', filterModalidade);
+      if (filterModalidade) {
+        const variantesModalidade = Array.from(
+          new Set([
+            filterModalidade,
+            filterModalidade.replace(/°/g, 'º'),
+            filterModalidade.replace(/º/g, '°'),
+          ]),
+        );
+        query = query.in('modalidade', variantesModalidade);
+      }
       if (filterAno) query = query.eq('ano', filterAno);
       if (filterDisciplina) query = query.eq('disciplina', filterDisciplina);
       if (filterBimestre) query = query.eq('bimestre', filterBimestre);
@@ -149,6 +160,7 @@ export default function Curriculo() {
       setEditingId(null);
       setNewUnidade({ ...newUnidade, nome: "" });
       setNewObjetos([""]);
+      await db.curriculos.clear().catch(() => {});
       await fetchUnidades();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Erro desconhecido';
@@ -162,7 +174,7 @@ export default function Curriculo() {
   function handleEdit(u: Unidade) {
     setEditingId(u.id);
     setNewUnidade({
-      modalidade: u.modalidade,
+      modalidade: normalizeModalidade(u.modalidade, u.ano),
       ano: u.ano,
       disciplina: u.disciplina,
       bimestre: u.bimestre,
@@ -188,6 +200,7 @@ export default function Curriculo() {
       });
 
       if (error) throw error;
+      await db.curriculos.clear().catch(() => {});
       showSuccess('Removido com sucesso');
       fetchUnidades();
     } catch (err) {
@@ -196,6 +209,28 @@ export default function Curriculo() {
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
+    }
+  }
+
+  async function handleDeleteAllListed() {
+    if (unidades.length === 0) return;
+    setDeleting(true);
+    try {
+      for (const unidade of unidades) {
+        const { error } = await supabase.rpc('delete_curriculo_unidade', {
+          p_unidade_id: unidade.id,
+        });
+        if (error) throw error;
+      }
+      await db.curriculos.clear().catch(() => {});
+      showSuccess(`${unidades.length} registro(s) curricular(es) removido(s) com sucesso!`);
+      await fetchUnidades();
+    } catch (err) {
+      console.error(err);
+      showError('Erro ao remover os registros listados.');
+    } finally {
+      setDeleting(false);
+      setDeleteAllOpen(false);
     }
   }
 
@@ -434,6 +469,18 @@ export default function Curriculo() {
             >
               <RotateCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
+            {unidades.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setDeleteAllOpen(true)}
+                disabled={deleting}
+                className="dd-btn-secondary h-9 gap-1.5 px-3 text-xs text-[var(--dd-danger)] hover:bg-[var(--dd-danger-soft)]"
+                title="Excluir todos os registros exibidos atualmente"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Excluir listados ({unidades.length})
+              </button>
+            )}
           </div>
 
           <div className="space-y-4">
@@ -515,6 +562,15 @@ export default function Curriculo() {
         onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
         title="Excluir Registro Curricular"
         message="Tem certeza que deseja excluir este registro curricular? Esta ação não pode ser desfeita."
+        loading={deleting}
+      />
+      <ConfirmActionModal
+        isOpen={deleteAllOpen}
+        onClose={() => setDeleteAllOpen(false)}
+        onConfirm={() => void handleDeleteAllListed()}
+        title="Excluir Registros Listados"
+        message={`Tem certeza que deseja excluir todos os ${unidades.length} registro(s) curricular(es) exibidos atualmente? Esta ação não pode ser desfeita.`}
+        confirmLabel={`Excluir ${unidades.length} registro(s)`}
         loading={deleting}
       />
       <ImportarCurriculoModal
