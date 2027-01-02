@@ -15,6 +15,10 @@ interface ConfirmActionModalProps {
   variant?: 'danger' | 'warning';
   /** Mostra spinner no botão de confirmação */
   loading?: boolean;
+  /** Desabilita o botão de confirmação por travas extras */
+  confirmDisabled?: boolean;
+  /** Conteúdo extra exibido entre a mensagem e os botões */
+  children?: React.ReactNode;
 }
 
 export default function ConfirmActionModal({
@@ -27,6 +31,8 @@ export default function ConfirmActionModal({
   confirmLabel = 'Sim, excluir',
   variant = 'danger',
   loading = false,
+  confirmDisabled = false,
+  children,
 }: ConfirmActionModalProps) {
   if (!isOpen) return null;
 
@@ -58,7 +64,8 @@ export default function ConfirmActionModal({
           {icon || defaultIcon}
         </div>
         <h3 id="confirm-modal-title" className="text-base font-bold text-[var(--dd-ink)] mb-1.5">{title}</h3>
-        <p className="text-sm text-[var(--dd-ink-muted)] leading-relaxed mb-6">{message}</p>
+        <p className="text-sm text-[var(--dd-ink-muted)] leading-relaxed mb-4">{message}</p>
+        {children && <div className="mb-5 text-left">{children}</div>}
         <div className="flex gap-2.5 justify-center">
           <button
             type="button"
@@ -71,7 +78,7 @@ export default function ConfirmActionModal({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             className={`flex-1 px-4 py-2.5 text-sm font-semibold text-white ${colors.btn} rounded-xl transition-colors shadow-sm disabled:opacity-50 flex items-center justify-center gap-2`}
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}

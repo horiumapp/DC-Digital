@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase';
 import { db } from '../lib/db';
 import { useToast } from '../components/common/Toast';
 import ConfirmActionModal from '../components/ConfirmActionModal';
+import Captcha from '../components/common/Captcha';
+import { useCaptcha } from '../hooks/useCaptcha';
 import ImportarCurriculoModal from '../components/curriculo/ImportarCurriculoModal';
 import { exportCurriculoToCsv, downloadCsvFile, normalizeModalidade } from '../utils/curriculoParser';
 import { EmptyPanel, Skeleton, StatusBadge } from '../components/ui/UIPrimitives';
@@ -69,7 +71,16 @@ export default function Curriculo() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [deleteAllOpen, setDeleteAllOpen] = useState(false);
+  const [confirmDeleteAllChecked, setConfirmDeleteAllChecked] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const {
+    generatedCaptcha,
+    captchaInput,
+    setCaptchaInput,
+    captchaError,
+    generateNewCaptcha,
+    validateCaptcha,
+  } = useCaptcha();
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const fetchUnidades = React.useCallback(async () => {
@@ -214,6 +225,14 @@ export default function Curriculo() {
 
   async function handleDeleteAllListed() {
     if (unidades.length === 0) return;
+    if (!confirmDeleteAllChecked) {
+      showWarning('Marque a caixa de confirmação antes de excluir.');
+      return;
+    }
+    if (!validateCaptcha()) {
+      showError('Código de confirmação incorreto. Tente novamente.');
+      return;
+    }
     setDeleting(true);
     try {
       for (const unidade of unidades) {
@@ -224,15 +243,36 @@ export default function Curriculo() {
       }
       await db.curriculos.clear().catch(() => {});
       showSuccess(`${unidades.length} registro(s) curricular(es) removido(s) com sucesso!`);
+      setDeleteAllOpen(false);
+      setConfirmDeleteAllChecked(false);
+      setCaptchaInput('');
       await fetchUnidades();
     } catch (err) {
       console.error(err);
       showError('Erro ao remover os registros listados.');
     } finally {
       setDeleting(false);
-      setDeleteAllOpen(false);
     }
   }
+
+  const abrirModalExcluirListados = () => {
+    setConfirmDeleteAllChecked(false);
+    setCaptchaInput('');
+    generateNewCaptcha();
+    setDeleteAllOpen(true);
+  };
+
+  const filtrosAtivosResumo = [
+    filterModalidade && `Modalidade: ${filterModalidade}`,
+    filterAno && `Série/Ano: ${filterAno}`,
+    filterDisciplina && `Disciplina: ${filterDisciplina}`,
+    filterBimestre && `Bimestre: ${filterBimestre}`,
+  ].filter(Boolean) as string[];
+
+  const podeConfirmarExclusaoEmLote =
+    confirmDeleteAllChecked &&
+    captchaInput.trim().length === 4 &&
+    captchaInput.trim() === generatedCaptcha;
 
   function handleExport() {
     if (unidades.length === 0) {
@@ -472,7 +512,7 @@ export default function Curriculo() {
             {unidades.length > 0 && (
               <button
                 type="button"
-                onClick={() => setDeleteAllOpen(true)}
+                onClick={abrirModalExcluirListados}
                 disabled={deleting}
                 className="dd-btn-secondary h-9 gap-1.5 px-3 text-xs text-[var(--dd-danger)] hover:bg-[var(--dd-danger-soft)]"
                 title="Excluir todos os registros exibidos atualmente"
@@ -566,13 +606,57 @@ export default function Curriculo() {
       />
       <ConfirmActionModal
         isOpen={deleteAllOpen}
-        onClose={() => setDeleteAllOpen(false)}
+        onClose={() => {
+          setDeleteAllOpen(false);
+          setConfirmDeleteAllChecked(false);
+          setCaptchaInput('');
+        }}
         onConfirm={() => void handleDeleteAllListed()}
         title="Excluir Registros Listados"
-        message={`Tem certeza que deseja excluir todos os ${unidades.length} registro(s) curricular(es) exibidos atualmente? Esta ação não pode ser desfeita.`}
+        message={`Confirme os dados abaixo para excluir os ${unidades.length} registro(s) curricular(es) exibidos atualmente.`}
         confirmLabel={`Excluir ${unidades.length} registro(s)`}
+        confirmDisabled={!podeConfirmarExclusaoEmLote}
         loading={deleting}
-      />
+      >
+        <div className="space-y-3">
+          {filtrosAtivosResumo.length === 0 ? (
+            <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-medium text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200">
+              Atenção: nenhum filtro ativo — <strong>TODOS os {unidades.length} registros</strong> do currículo serão excluídos permanentemente.
+            </div>
+          ) : (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+              <strong className="block mb-1">Filtros aplicados:</strong>
+              <ul className="list-disc pl-4 space-y-0.5">
+                {filtrosAtivosResumo.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <label className="flex items-start gap-2 rounded-xl border border-[var(--dd-border)] p-2.5 text-xs text-[var(--dd-ink)] cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-0.5 shrink-0"
+              checked={confirmDeleteAllChecked}
+              onChange={(e) => setConfirmDeleteAllChecked(e.target.checked)}
+              disabled={deleting}
+            />
+            <span>
+              Entendo que esta ação é irreversível e excluirá permanentemente os {unidades.length} registro(s).
+            </span>
+          </label>
+
+          <Captcha
+            generatedCaptcha={generatedCaptcha}
+            captchaInput={captchaInput}
+            setCaptchaInput={setCaptchaInput}
+            captchaError={captchaError}
+            generateNewCaptcha={generateNewCaptcha}
+            className="mx-auto"
+          />
+        </div>
+      </ConfirmActionModal>
       <ImportarCurriculoModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
